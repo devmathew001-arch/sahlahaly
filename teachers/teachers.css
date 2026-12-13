@@ -573,3 +573,36 @@ body.app-body:not(.s-shell) .strip-item span{display:block;padding:8px 10px;font
 /* list rows inside cards: no pale overlay, just a hairline divider */
 .t-card .att-row,.t-card .row-item{background:transparent;border:0;border-bottom:1px solid #F1F5F9;border-radius:0;padding:12px 0}
 .t-card .att-row:last-child,.t-card .row-item:last-child{border-bottom:0;padding-bottom:0}
+
+/* ---------- forms pass: one field style everywhere ---------- */
+.field-block{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.field-block>label{font-size:.8rem;font-weight:600;color:#334155;margin:0}
+.field-block input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.field-block textarea,
+.field-block select{
+  width:100%;background:#fff;border:1px solid #E5E7EB;border-radius:12px;
+  padding:11px 13px;font:inherit;font-size:.9rem;color:#111827;min-height:44px;
+  box-shadow:0 1px 2px rgba(16,24,40,.03);transition:border-color .15s ease,box-shadow .15s ease;
+}
+.field-block textarea{min-height:112px;line-height:1.65;resize:vertical}
+.field-block input::placeholder,.field-block textarea::placeholder{color:#94A3B8}
+.field-block input:focus,.field-block textarea:focus,.field-block select:focus{outline:0;border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.field-block input:disabled,.field-block textarea:disabled{background:#F8FAFC;color:#94A3B8}
+.field-block .fhint{font-size:.75rem;color:#64748B;margin:0}
+.form-grid2{display:grid;gap:0 14px}
+@media (min-width:720px){.form-grid2{grid-template-columns:1fr 1fr}}
+.form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.upload{border:1px dashed #CBD5E1;border-radius:12px;padding:12px 14px;background:#F8FAFC;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.upload .fname{font-size:.8rem;color:#64748B}
+.upload input[type=file]{display:none}
+.qtype-card{border:1px solid #E5E7EB;border-radius:14px;background:#fff;padding:12px 14px;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.qtype-card.on,.qtype-card:has(input:checked){border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.1);background:#F8FAFC}
+.qtype-card b{display:block;font-size:.86rem;color:#111827;margin-bottom:2px}
+.qtype-card span{font-size:.76rem;color:#64748B}
+.check-row{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:.86rem;color:#111827;padding:10px 12px;border:1px solid #E5E7EB;border-radius:12px;background:#fff}
+.check-list{display:grid;gap:8px;margin-top:10px}
+@media (min-width:900px){.check-list{grid-template-columns:1fr 1fr}}
+.note{display:flex;gap:10px;align-items:flex-start;background:#EFF6FF;border:1px solid #DBEAFE;color:#1E3A8A;border-radius:14px;padding:12px 14px;font-size:.84rem}
+.note svg{width:16px;height:16px;stroke:#2563EB;fill:none;stroke-width:2;flex:0 0 auto;margin-top:2px}
+.warn-line{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:14px;padding:12px 14px;font-size:.84rem}
+.warn-line a{color:#B45309;text-decoration:underline}

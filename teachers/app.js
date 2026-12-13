@@ -1584,7 +1584,7 @@ function field(opts) {
   return '<div class="field-block"><label for="' + opts.name + '">' + esc(opts.label) + (opts.required ? ' *' : '') + '</label>' + input + errFor(opts.name) + (opts.hint ? '<p class="fhint" style="font-size:.74rem;color:var(--muted);margin:0">' + esc(opts.hint) + '</p>' : '') + '</div>';
 }
 function selectField(opts) {
-  var html = '<div class="field-block"><label for="' + opts.name + '">' + esc(opts.label) + (opts.required ? ' *' : '') + '</label><select id="' + opts.name + '" name="' + opts.name + '"' + (opts.required ? ' required' : '') + ' style="width:100%;padding:12px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:.92rem">';
+  var html = '<div class="field-block"><label for="' + opts.name + '">' + esc(opts.label) + (opts.required ? ' *' : '') + '</label><select class="inp" id="' + opts.name + '" name="' + opts.name + '"' + (opts.required ? ' required' : '') + '>';
   html += '<option value="">' + esc(opts.empty || 'اختار') + '</option>';
   opts.options.forEach(function (o) {
     html += '<option value="' + esc(o.value) + '"' + (o.value === opts.value ? ' selected' : '') + '>' + esc(o.label) + '</option>';
