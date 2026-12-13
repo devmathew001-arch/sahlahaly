@@ -641,3 +641,8 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .pub-lesson p{margin:0 0 8px;font-size:.8rem;color:#64748B}
 .tp-foot{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:14px;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .pub-reg{max-width:900px;margin:16px auto 90px;background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:18px}
+.tp-head{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+.tp-cover{width:100%!important;height:200px!important}
+.tp-cover img{width:100%!important;height:100%!important;object-fit:cover!important;display:block}
+.tp-logo{align-self:center;margin:-44px auto 0!important}
+.tp-name,.tp-tag,.tp-sub{text-align:center}
