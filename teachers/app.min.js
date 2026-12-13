@@ -3127,7 +3127,7 @@ function tLessons(t) {
           field({ name: 'capacity', label: 'أقصى عدد (لو ليها عدد)', type: 'number', value: L.capacity || '', hint: 'بتظهر للطالب كعدد الأماكن.' }) +
         '</div>' +
         '<div data-when="live"' + (kind === 'live' ? '' : ' hidden') + '>' +
-          field({ name: 'streamUrl', label: 'لينك البث', placeholder: 'https://meet.google.com/…', value: L.streamUrl || '', hint: 'زووم أو جوجل ميت. زرار البث عند الطالب بيفتح اللينك ده على طول.' }) +
+          field({ name: 'streamUrl', label: 'لينك الحصة (Zoom أو Google Meet)', placeholder: 'https://meet.google.com/…', value: L.streamUrl || '', hint: 'اللينك ده بيتحفظ على الحصة نفسها، وطالب الحصة بس هو اللي بيشوف زرار «ادخل البث».' }) +
         '</div>' +
         '<div data-when="recorded"' + (kind === 'recorded' ? '' : ' hidden') + '>' +
           selectField({ name: 'videoSource', label: 'الفيديو منين؟', value: L.videoSource || 'youtube', empty: '', options: [
@@ -3183,7 +3183,7 @@ function tLessons(t) {
           '<p class="lc-meta">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة' + (g ? ' · ' + esc(g.name) : '') + '</p>' +
           (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
           '<div class="lc-tags">' +
-            (l.kind === 'live' && l.streamUrl ? '<span class="pill ghost">فيه لينك بث</span>' : '') +
+            (l.kind === 'live' && l.streamUrl ? '<span class="pill ok">لينك الحصة · ' + esc(meetingHostLabel(l.streamUrl)) + '</span>' : '') +
             (l.kind === 'recorded' && l.videoUrl ? '<span class="pill ghost">فيه فيديو</span>' : '') +
             (l.kind === 'centre' && l.location ? '<span class="pill ghost">' + esc(l.location) + '</span>' : '') +
             (getFile(l.handoutId) ? '<a class="pill" href="' + esc(getFile(l.handoutId).url || getFile(l.handoutId).dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
@@ -3192,7 +3192,9 @@ function tLessons(t) {
           (l.kind === 'recorded' && gs.length ? '<div class="lc-progress"><i style="width:' + Math.round(watched / gs.length * 100) + '%"></i></div>' +
             '<p class="muted-line sm" style="margin-top:6px">' + watched + ' من ' + gs.length + ' طالب بدأوا يتفرجوا</p>' : '') +
           '<div class="lc-actions">' +
-            (l.kind === 'live' && l.streamUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' : '') +
+            (l.kind === 'live' && l.streamUrl ? '<a class="btn ' + (lessonJoinOpen(l) ? 'btn-solid' : 'btn-glass') + ' btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' +
+              '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(l.streamUrl) + '">انسخ اللينك</button>' : '') +
+            (l.kind === 'live' && !l.streamUrl ? '<a class="btn btn-glass btn-sm" href="#/teacher/lessons/' + esc(l.id) + '">حط لينك الحصة</a>' : '') +
             (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
             '<a class="btn btn-glass btn-sm" href="#/teacher/attendance/' + esc(l.id) + '">الحضور</a>' +
             '<button type="button" class="btn btn-glass btn-sm" data-act="edit-lesson" data-id="' + esc(l.id) + '">تعديل</button>' +
@@ -4475,6 +4477,17 @@ function sLessonsVisible(s) {
     .sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
 }
 
+function meetingHostLabel(url) {
+  var u = String(url || '');
+  if (!u) return '';
+  if (/meet\.google\.com/i.test(u)) return 'Google Meet';
+  if (/zoom\.us/i.test(u)) return 'Zoom';
+  if (/teams\.microsoft\.com/i.test(u)) return 'Teams';
+  if (/whereby\.com/i.test(u)) return 'Whereby';
+  if (/jitsi|8x8\.vc/i.test(u)) return 'Jitsi';
+  var m = u.match(/^https?:\/\/([^\/]+)/i);
+  return m ? m[1] : '';
+}
 function lessonJoinOpen(l) {
   if (!l.streamUrl) return false;
   var start = new Date(l.startsAt).getTime();
@@ -4589,8 +4602,12 @@ function lessonCard(l, s, big) {
     head = '<div class="lc-top"><span class="pill">في المركز</span>' + (past ? '<span class="pill ghost">خلصت</span>' : '<span class="pill">' + esc(until(l.startsAt)) + '</span>') + '</div>';
   }
   var actions = '';
+  var joinNote = '';
   if (isLive && l.streamUrl && lessonJoinOpen(l)) {
     actions += '<a class="btn btn-solid btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">ادخل البث</a>';
+    joinNote = '<p class="muted-line sm lc-join-note">البث بيفتح على ' + esc(meetingHostLabel(l.streamUrl)) + ' في تاب جديد.</p>';
+  } else if (isLive && !l.streamUrl) {
+    joinNote = '<p class="muted-line sm lc-join-note">المدرس لسه محطّش لينك البث. هتلاقي الزرار هنا أول ما يحطه.</p>';
   }
   if (l.kind === 'recorded') {
     actions += '<a class="btn btn-solid btn-sm" href="#/student/watch/' + esc(l.id) + '">شوف الحصة المسجلة</a>';
@@ -4618,6 +4635,7 @@ function lessonCard(l, s, big) {
       '</div>' +
       progBlock +
       '<div class="lc-actions">' + actions + '</div>' +
+      joinNote +
     '</div>' +
   '</article>';
 }
@@ -5747,6 +5765,7 @@ function onSubmit(e) {
     if (!d.startsAt) ui.err.startsAt = 'حدد الميعاد.';
     if (!d.kind) ui.err.kind = 'اختار نوع الحصة.';
     if (d.kind === 'live' && !d.streamUrl) ui.err.streamUrl = 'حصة أونلاين محتاجة لينك بث.';
+    if (d.streamUrl && !/^https?:\/\/[^\s.]+\.[^\s]+/i.test(String(d.streamUrl))) ui.err.streamUrl = 'اللينك لازم يبدأ بـ https:// ويكون رابط كامل.';
     if (d.kind === 'centre' && !d.location) ui.err.location = 'اكتب مكان المركز.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
     var payload = {
