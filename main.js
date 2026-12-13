@@ -1,0 +1,425 @@
+/* ==========================================================================
+   sahlahaly — page behaviour
+   - renders the offer list from content.js
+   - language switch (Arabic RTL by default, English LTR on demand)
+   - the device that morphs phone -> tablet -> laptop every 3 seconds
+   - scroll reveals, card tilt, sticky nav
+   - boots the WebGL background; the page works fine without it
+   ========================================================================== */
+
+import { modules, icons, packages, launchOffer } from './content.js?v=4';
+import { initLiquid } from './liquid.js';
+
+const root = document.documentElement;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- render the offer list ---------- */
+
+const VISUALS = {
+  book: `<div class="vis vis-book" aria-hidden="true">
+      <div class="vb-head"><b><span class="i18n-ar">الحجوزات</span><span class="i18n-en">Bookings</span></b><i></i></div>
+      <div class="vb-week"><span>س</span><span>ح</span><span class="on">ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span></div>
+      <div class="vb-slots"><i class="on">٩</i><i></i><i class="on">١١</i><i class="booked">١٢</i><i></i><i class="on">٣</i></div>
+    </div>`,
+  menu: `<div class="vis vis-menu" aria-hidden="true">
+      <div class="vm-head"><b><span class="i18n-ar">المنيو</span><span class="i18n-en">Menu</span></b><span class="vm-cart"></span></div>
+      <div class="vm-row"><span class="vm-thumb"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٤٥</span></div>
+      <div class="vm-row"><span class="vm-thumb alt"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٧٠</span></div>
+      <div class="vm-row"><span class="vm-thumb warm"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٣٥</span></div>
+    </div>`,
+  site: `<div class="vis vis-site" aria-hidden="true">
+      <div class="vs-bar"><i></i><i></i><i></i><span class="vs-url"></span></div>
+      <div class="vs-body"><span class="vs-play"></span><span class="vs-lines"><i></i><i class="short"></i><i class="short"></i></span></div>
+      <div class="vs-chips"><i></i><i></i><i></i></div>
+    </div>`,
+  invite: `<div class="vis vis-invite" aria-hidden="true">
+      <div class="vi-card"><span class="vi-bow"></span><i class="vi-kicker"></i><span class="vi-date">١٢ رجب ١٤٤٧</span><span class="vi-date greg">١ يناير ٢٠٢٦</span><i></i><i class="short"></i><span class="vi-seal"></span></div>
+      <span class="vi-dot d1"></span><span class="vi-dot d2"></span><span class="vi-dot d3"></span><span class="vi-dot d4"></span><span class="vi-dot d5"></span><span class="vi-dot d6"></span>
+    </div>`
+};
+
+function renderModules() {
+  const grid = document.getElementById('modules-grid');
+  if (!grid) return;
+  const accents = [
+    'rgba(110, 168, 255, 0.55)',
+    'rgba(255, 176, 120, 0.45)',
+    'rgba(110, 240, 208, 0.42)',
+    'rgba(255, 140, 190, 0.44)'
+  ];
+  grid.innerHTML = modules.map((m, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    return `
+      <article class="card reveal" data-tilt data-system="${m.id}" role="button" tabindex="0"
+               data-visual="${m.visual}" data-title-ar="${m.ar.title}" data-title-en="${m.en.title}"
+               data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}" data-demo="${m.demo || ''}"
+               data-demo-label-ar="${(m.demoLabel || {}).ar || ''}" data-demo-label-en="${(m.demoLabel || {}).en || ''}"
+               data-state-ar="${(m.state || {}).ar || ''}" data-state-en="${(m.state || {}).en || ''}"
+               data-note-ar="${(m.note || {}).ar || ''}" data-note-en="${(m.note || {}).en || ''}"
+               aria-label="${m.en.title}" style="--d:${i}; --a:${accents[i % accents.length]}">
+        <div class="card-tile">
+          <span class="card-tile-sheen"></span>
+          ${VISUALS[m.visual] || ''}
+          <span class="card-tile-num">${num}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[m.icon] || ''}</svg>
+            </span>
+            <span class="card-open" aria-hidden="true">
+              <span class="i18n-ar">افتح</span><span class="i18n-en">Open</span>
+            </span>
+          </div>
+          <h3><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span></h3>
+          <p><span class="i18n-ar">${m.ar.desc}</span><span class="i18n-en">${m.en.desc}</span></p>
+          ${m.demo ? `<a class="card-demo" href="${m.demo}" target="_blank" rel="noopener"><span class="i18n-ar">${(m.demoLabel || {}).ar || 'شوف دعوة حقيقية'}</span><span class="i18n-en">${(m.demoLabel || {}).en || 'See a real invitation'}</span></a>` : ''}
+        </div>
+      </article>`;
+  }).join('');
+}
+
+function renderTicker() {
+  const track = document.getElementById('ticker-track');
+  if (!track) return;
+  const words = modules.map(m => `<span><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span><i></i></span>`);
+  const row = words.join('');
+  track.innerHTML = row + row; /* duplicated so the loop is seamless */
+}
+
+/* ---------- language ---------- */
+
+const STORE_KEY = 'sahlahaly-lang';
+
+function setLang(lang) {
+  const next = lang === 'en' ? 'en' : 'ar';
+  root.lang = next;
+  root.dir = next === 'en' ? 'ltr' : 'rtl';
+  const label = document.getElementById('lang-label');
+  if (label) label.textContent = next === 'en' ? 'عربي' : 'EN';
+  try { localStorage.setItem(STORE_KEY, next); } catch (e) { /* private mode */ }
+}
+
+function initLang() {
+  let saved = null;
+  try { saved = localStorage.getItem(STORE_KEY); } catch (e) { /* ignore */ }
+  setLang(saved || 'ar');
+  const btn = document.getElementById('lang');
+  if (btn) btn.addEventListener('click', () => setLang(root.lang === 'ar' ? 'en' : 'ar'));
+}
+
+/* ---------- the morphing device ---------- */
+
+function initDevice() {
+  const device = document.getElementById('device-frame');
+  const stage = document.getElementById('device-stage');
+  const dots = document.getElementById('device-dots');
+  if (!device) return;
+
+  const states = ['state-phone', 'state-tablet', 'state-laptop'];
+  let index = 0;
+  let timer = null;
+
+  function paint(next) {
+    index = next;
+    device.className = `device ${states[index]}`;
+    if (dots) {
+      Array.from(dots.children).forEach((dot, i) => dot.classList.toggle('on', i === index));
+    }
+  }
+
+  if (reduceMotion) {
+    paint(2);
+    return;
+  }
+
+  function tick() {
+    paint((index + 1) % states.length);
+  }
+  function start() {
+    if (timer) return;
+    timer = setInterval(tick, 3000);
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+  }
+
+  paint(0);
+  if ('IntersectionObserver' in window && stage) {
+    new IntersectionObserver((entries) => {
+      entries.forEach(entry => (entry.isIntersecting ? start() : stop()));
+    }, { threshold: 0.25 }).observe(stage);
+  } else {
+    start();
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+}
+
+/* ---------- reveals ---------- */
+
+let observer = null;
+function watchReveals() {
+  const items = document.querySelectorAll('.reveal:not(.in)');
+  if (reduceMotion || !('IntersectionObserver' in window)) {
+    items.forEach(el => el.classList.add('in'));
+    return;
+  }
+  if (!observer) {
+    observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.08 });
+  }
+  items.forEach((el, i) => {
+    /* the hero sets its own --d so the entrance runs in sequence */
+    if (!el.style.getPropertyValue('--d')) {
+      el.style.transitionDelay = `${Math.min(i % 6, 5) * 70}ms`;
+    }
+    observer.observe(el);
+  });
+}
+
+/* ---------- card tilt ---------- */
+
+function initTilt() {
+  if (reduceMotion || window.matchMedia('(hover: none)').matches) return;
+  document.querySelectorAll('[data-tilt]').forEach(card => {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      card.style.setProperty('--rx', `${(0.5 - py) * 7}deg`);
+      card.style.setProperty('--ry', `${(px - 0.5) * 9}deg`);
+      card.style.setProperty('--ty', '-6px');
+      card.style.setProperty('--mx', `${px * 100}%`);
+      card.style.setProperty('--my', `${py * 100}%`);
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+      card.style.setProperty('--ty', '0px');
+    });
+  });
+}
+
+
+/* ---------- the card opens into the system view ---------- */
+
+function initSystems() {
+  const view = document.getElementById('system-view');
+  if (!view) return;
+  const panel = view.querySelector('.system-panel');
+  const mount = document.getElementById('system-mount');
+  const title = document.getElementById('sv-title');
+  const closeBtn = document.getElementById('system-close');
+  let opener = null;
+  let closing = false;
+
+  /* the prices live in here, inside the offer the visitor opened, not on the
+     section itself: pick a system, see what it costs, start buying */
+  /* one price source: the plans table the console writes to. Falls back to
+     the number this page shipped with when the table has not answered yet. */
+  function planPrice(id, fallback) {
+    const v = window.SAH && window.SAH.price ? window.SAH.price(id) : null;
+    return v == null ? fallback : v;
+  }
+
+  /* the invitation, as the guest receives it: shown in the panel so the thing
+     being priced is the thing on screen */
+  const INVITE_CARD = `<div class="of-invite">
+      <div class="of-invite-card">
+        <span class="of-invite-kicker">دعوة زفاف</span>
+        <span class="of-invite-names">طارق <i>✦</i> ياسمين</span>
+        <span class="of-invite-date">٧ محرم ١٤٤٩</span>
+        <span class="of-invite-greg">١٢ يونيو ٢٠٢٧</span>
+        <span class="of-invite-venue">قاعة اللؤلؤة الكبرى · الإسكندرية</span>
+        <span class="of-invite-rsvp">افتح الدعوة</span>
+        <span class="of-invite-seal"></span>
+      </div>
+    </div>`;
+
+  function fill(card) {
+    const d = card.dataset;
+    const visual = d.visual || 'book';
+    const demo = d.demo || '';
+    const demoLabel = { ar: d.demoLabelAr || 'شوف دعوة حقيقية', en: d.demoLabelEn || 'See a real invitation' };
+    const stateLabel = {
+      ar: d.stateAr || (demo ? 'نموذج شغال' : 'نسخة تجريبية قيد التجهيز'),
+      en: d.stateEn || (demo ? 'A working sample' : 'Trial version in preparation')
+    };
+    const noteText = {
+      ar: d.noteAr || (demo
+        ? 'دي دعوة حقيقية شغالة. افتحها من موبايلك وجرب التأكيد والعدّاد بنفسك.'
+        : 'دي معاينة لشكل النظام. دوس ابدأ واملا بياناتك، وتشوف باقات النظام وأسعاره، والطلب بيوصل لصاحب النظام على طول.'),
+      en: d.noteEn || (demo
+        ? 'A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.'
+        : 'This is a preview of how the system looks. Press Start, fill in your details, and you see the plans and prices; the request reaches the owner straight away.')
+    };
+    const heroHtml = d.system === 'invites' ? INVITE_CARD : (VISUALS[visual] || '');
+    title.innerHTML = `<span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span>`;
+    mount.dataset.system = d.system || '';
+    mount.innerHTML = `
+      <div class="system-hero">${heroHtml}</div>
+      <div class="system-info">
+        <span class="system-state ${demo ? 'is-live' : ''}"><span class="i18n-ar">${stateLabel.ar}</span><span class="i18n-en">${stateLabel.en}</span></span>
+        <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
+        <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
+        <p class="system-note"><span class="i18n-ar">${noteText.ar}</span><span class="i18n-en">${noteText.en}</span></p>
+        <div class="system-actions">
+          <a class="btn btn-solid" href="${d.system === 'bookings' ? 'setup.html' : (d.system === 'invites' ? 'invite-setup.html' : (d.system === 'teachers' ? 'teacher-join.html' : 'start.html?system=' + encodeURIComponent(d.system || '')))}">
+            <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
+          </a>
+          ${demo ? `<a class="btn btn-glass" href="${demo}" target="_blank" rel="noopener"><span class="i18n-ar">${demoLabel.ar}</span><span class="i18n-en">${demoLabel.en}</span></a>` : ''}
+          <button class="btn btn-glass" type="button" id="system-back">
+            <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function open(card) {
+    if (!card.dataset.system) return;
+    opener = card;
+    fill(card);
+    view.hidden = false;
+    document.body.style.overflow = 'hidden';
+    const r = card.getBoundingClientRect();
+    const pr = panel.getBoundingClientRect();
+    const dx = (r.left + r.width / 2) - (pr.left + pr.width / 2);
+    const dy = (r.top + r.height / 2) - (pr.top + pr.height / 2);
+    const sx = Math.max(r.width / pr.width, 0.16);
+    const sy = Math.max(r.height / pr.height, 0.16);
+    panel.style.transition = 'none';
+    panel.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+    panel.style.opacity = '0.25';
+    requestAnimationFrame(() => {
+      panel.style.transition = '';
+      panel.style.transform = 'none';
+      panel.style.opacity = '1';
+      closeBtn.focus({ preventScroll: true });
+    });
+  }
+
+  function close() {
+    if (view.hidden || closing) return;
+    closing = true;
+    const card = opener;
+    if (card) {
+      const r = card.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      const dx = (r.left + r.width / 2) - (pr.left + pr.width / 2);
+      const dy = (r.top + r.height / 2) - (pr.top + pr.height / 2);
+      panel.style.transform = `translate(${dx}px, ${dy}px) scale(${Math.max(r.width / pr.width, 0.16)}, ${Math.max(r.height / pr.height, 0.16)})`;
+      panel.style.opacity = '0.2';
+    }
+    setTimeout(() => {
+      view.hidden = true;
+      document.body.style.overflow = '';
+      panel.style.transition = 'none';
+      panel.style.transform = 'none';
+      panel.style.opacity = '';
+      closing = false;
+      if (card) card.focus({ preventScroll: true });
+    }, 420);
+  }
+
+  document.querySelectorAll('[data-system]').forEach(card => {
+    if (card.closest('.system-view')) return;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return; /* the demo link inside the card goes to the demo */
+      open(card);
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); }
+    });
+  });
+
+  view.addEventListener('click', (e) => {
+    if (e.target.dataset.close || e.target.closest('#system-back')) close();
+  });
+  closeBtn.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+}
+
+/* ---------- nav ---------- */
+
+function initNav() {
+  const nav = document.getElementById('nav');
+  if (!nav) return;
+  const onScroll = () => nav.classList.toggle('is-stuck', window.scrollY > 24);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+/* ---------- the entrance sound ----------
+   Browsers keep audio silent until the visitor touches the page, so the sound
+   waits for the first tap, key or scroll instead of trying to autoplay. It plays
+   once, quietly, and never holds the page up. */
+
+function initEntranceSound() {
+  if (reduceMotion) return;
+  const audio = new Audio('assets/enter.wav');
+  audio.preload = 'auto';
+  audio.volume = 0.18;
+  let played = false;
+  const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+  function fire() {
+    if (played) return;
+    played = true;
+    events.forEach(name => window.removeEventListener(name, fire));
+    const attempt = audio.play();
+    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
+  }
+  events.forEach(name => window.addEventListener(name, fire, { passive: true }));
+}
+
+/* ---------- boot ---------- */
+
+function initProgress() {
+  const bar = document.getElementById('progress');
+  if (!bar) return;
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.setProperty('--p', max > 0 ? Math.min(window.scrollY / max, 1) : 0);
+  };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+}
+
+function boot() {
+  renderModules();
+  renderTicker();
+  initLang();
+  initNav();
+  initDevice();
+  watchReveals();
+  initTilt();
+  initProgress();
+  initSystems();
+  initEntranceSound();
+
+  const year = document.getElementById('year');
+  if (year) year.textContent = new Date().getFullYear();
+
+  if (document.getElementById('liquid')) {
+    try { initLiquid(); } catch (e) { /* the CSS gradient stays as the background */ }
+  }
+
+  if (document.getElementById('gl')) {
+    import('./scene.js')
+      .then(mod => mod.initScene())
+      .catch(() => root.classList.add('no-gl'));
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}

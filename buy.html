@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>اطلب نظامك — سهلهالي</title>
+<meta name="description" content="اطلب نظامك من سهلهالي: ابعت بيانات شغلك، ونرد عليك بالسعر وتفاصيل النظام. الدفع بالكارت مش على الموقع، والتحويل بيتسجل كطلب مستني موافقة." />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=17" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script src="site.js?v=3"></script>
+</head>
+<body>
+
+<canvas id="liquid" aria-hidden="true"></canvas>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">
+    <img class="brand-mark" src="assets/logo-256.png" alt="سهلهالي" width="36" height="36" />
+    <span class="brand-word">
+      <span class="i18n-ar">سهلهالي</span>
+      <span class="i18n-en">sahlahaly</span>
+    </span>
+  </a>
+
+  <nav class="nav-links" aria-label="Sections">
+    <a href="index.html#platform"><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></a>
+    <a href="index.html#device"><span class="i18n-ar">من أي حتة</span><span class="i18n-en">Anywhere</span></a>
+    <a href="index.html#faq"><span class="i18n-ar">الأسئلة</span><span class="i18n-en">FAQ</span></a>
+    <a href="buy.html"><span class="i18n-ar">الشراء</span><span class="i18n-en">Buy</span></a>
+  </nav>
+
+  <div class="nav-actions">
+    <button class="lang" id="lang" type="button" aria-label="Switch language">
+      <span id="lang-label">EN</span>
+    </button>
+    <a class="btn btn-glass btn-sm" href="index.html">
+      <span class="i18n-ar">رجوع للموقع</span>
+      <span class="i18n-en">Back to site</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="buy-hero">
+    <div class="wrap">
+      <h1>
+        <span class="i18n-ar">اطلب نظامك</span>
+        <span class="i18n-en">Order your system</span>
+      </h1>
+      <p>
+        <span class="i18n-ar">اختار النظام، اكتب بيانات شغلك، وابعت الطلب. بنرد عليك بالسعر وتفاصيل النظام. الدفع بالكارت مش على الموقع ده، ولو حوّلت فطلبك بيتسجل مستني موافقة.</span>
+        <span class="i18n-en">Pick the system, add your business details, send the order. We reply with the price and the details of the system. No payment happens on this site.</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="packs" id="packs">
+    <div class="wrap">
+      <div class="packs-head">
+        <h2>
+          <span class="i18n-ar">باقات الدعوات</span>
+          <span class="i18n-en">Invitation packages</span>
+        </h2>
+        <p>
+          <span class="i18n-ar">الدعوة بتتشرى مرة واحدة وبتفضل شغالة لحد ٣ أيام بعد الفرح (بريميوم ٩٠ يوم). عدد الضيوف مش بيغيّر السعر.</span>
+          <span class="i18n-en">An invitation is bought once and stays live until three days after the wedding (90 days on Premium). The guest count does not change the price.</span>
+        </p>
+      </div>
+
+      <p class="launch" id="launch">
+        <span class="launch-dot" aria-hidden="true"></span>
+        <span class="i18n-ar">عرض الافتتاح: أول ٥ دعوات بنص السعر — <b>فاضل <span id="spots">5</span> أماكن من 5</b></span>
+        <span class="i18n-en">Launch offer: the first five invitations at half price — <b><span id="spots-en">5</span> of 5 spots left</b></span>
+      </p>
+
+      <div class="pack-grid" id="packs-grid"></div>
+
+      <p class="packs-foot">
+        <span class="i18n-ar">أرقام كبيرة؟ ٦٠٠ دعوة أو أكثر بتتحسب بالعدد، فاطلب عرض سعر من نفس الفورم تحت واختار «دعوات بالجملة».</span>
+        <span class="i18n-en">Big numbers? 600 invitations or more are priced by count, so ask for a quote in the same form below and pick “Bulk invitations”.</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="buy-main">
+    <div class="wrap buy-grid">
+
+      <div class="panel">
+        <h2>
+          <span class="i18n-ar">١ · اختار النظام</span>
+          <span class="i18n-en">1 · Choose the system</span>
+        </h2>
+        <div class="pick" id="pick"></div>
+
+        <h2>
+          <span class="i18n-ar">٢ · بياناتك</span>
+          <span class="i18n-en">2 · Your details</span>
+        </h2>
+        <form id="order-form" novalidate>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="name"><span class="i18n-ar">الاسم بالكامل</span><span class="i18n-en">Full name</span></label>
+              <input id="name" name="name" type="text" autocomplete="name" required />
+            </div>
+            <div class="field-block" id="f-business">
+              <label for="business"><span class="i18n-ar">اسم النشاط</span><span class="i18n-en">Business name</span></label>
+              <input id="business" name="business" type="text" autocomplete="organization" required />
+            </div>
+            <div class="field-block">
+              <label for="phone"><span class="i18n-ar">رقم الموبايل</span><span class="i18n-en">Mobile number</span></label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required />
+            </div>
+            <div class="field-block">
+              <label for="email"><span class="i18n-ar">الإيميل</span><span class="i18n-en">Email</span></label>
+              <input id="email" name="email" type="email" autocomplete="email" required />
+            </div>
+            <div class="field-block full">
+              <label for="notes"><span class="i18n-ar">حاجة تحب تضيفها؟ (اختياري)</span><span class="i18n-en">Anything to add? (optional)</span></label>
+              <textarea id="notes" name="notes"></textarea>
+            </div>
+          </div>
+
+          <div class="bulk-fields" id="bulk-fields" hidden>
+            <div class="field-block">
+              <label for="guests"><span class="i18n-ar">عدد الدعوات المطلوب</span><span class="i18n-en">How many invitations</span></label>
+              <input id="guests" name="guests" type="number" inputmode="numeric" min="600" step="50" placeholder="600" />
+            </div>
+            <div class="field-block">
+              <label for="event-date"><span class="i18n-ar">تاريخ المناسبة (اختياري)</span><span class="i18n-en">Date of the event (optional)</span></label>
+              <input id="event-date" name="event-date" type="date" />
+            </div>
+          </div>
+
+          <p class="pack-chip" id="pack-chip" hidden></p>
+
+          <div class="pay-block">
+            <h3 class="pay-head"><span class="i18n-ar">طريقة الدفع</span><span class="i18n-en">Payment</span></h3>
+            <label class="pay-opt">
+              <input type="radio" name="pay" value="wa" checked />
+              <span><span class="i18n-ar">أبعت الطلب على واتساب وأدفع بعد ما نتفق</span><span class="i18n-en">Send it on WhatsApp and pay once we agree</span></span>
+            </label>
+            <label class="pay-opt">
+              <input type="radio" name="pay" value="transfer" />
+              <span><span class="i18n-ar">تحويل بنكي أو إنستاباي مع إثبات التحويل</span><span class="i18n-en">Bank transfer or InstaPay, with proof of transfer</span></span>
+            </label>
+            <div class="transfer-box" id="transfer-box" hidden>
+              <div class="bank-info" id="bank-info"></div>
+              <div class="field-block">
+                <label for="pay-plan"><span class="i18n-ar">الباقة اللي بتحوّل عليها</span><span class="i18n-en">The package you are paying for</span></label>
+                <select id="pay-plan"></select>
+                <p class="pay-amount"><span class="i18n-ar">المبلغ</span><span class="i18n-en">Amount</span>: <b id="pay-amount">—</b> <span class="i18n-ar">ج.م</span><span class="i18n-en">EGP</span></p>
+              </div>
+              <div class="field-block">
+                <label for="proof"><span class="i18n-ar">صورة التحويل</span><span class="i18n-en">Screenshot of the transfer</span></label>
+                <input id="proof" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" />
+              </div>
+              <div class="field-block">
+                <label for="ref"><span class="i18n-ar">رقم التحويل أو المرجع (اختياري)</span><span class="i18n-en">Transfer reference (optional)</span></label>
+                <input id="ref" type="text" dir="ltr" />
+              </div>
+              <p class="field-err" id="pay-err" hidden></p>
+              <p class="buy-hint">
+                <span class="i18n-ar">المبلغ بيتحدد من الباقة على السيرفر، وصورة التحويل صورة أو PDF لحد ٨ ميجا. والطلب بيدخل «مستني موافقة» لحد ما المالك يراجع التحويل ويقبله.</span>
+                <span class="i18n-en">The amount comes from the package on the server, the proof is an image or a PDF up to 8 MB, and the order stays pending until the owner reviews the transfer and approves it.</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="buy-actions">
+            <button class="btn btn-solid" type="submit">
+              <span class="i18n-ar" id="submit-ar">ابعت الطلب على واتساب</span>
+              <span class="i18n-en" id="submit-en">Send the order on WhatsApp</span>
+            </button>
+            <a class="btn btn-glass" href="index.html">
+              <span class="i18n-ar">لسه بشوف</span>
+              <span class="i18n-en">Still looking</span>
+            </a>
+          </div>
+          <p class="buy-hint">
+            <span class="i18n-ar">الطلب بيتبعت على واتساب برسالة جاهزة فيها كل بياناتك. ولو اخترت التحويل، الطلب بيتسجل مستني موافقة المالك على إثبات التحويل.</span>
+            <span class="i18n-en">The order opens in WhatsApp as a ready message with all your details. No payment and no transfer happens on this site.</span>
+          </p>
+          <p class="mail-alt">
+            <span class="i18n-ar">أو ابعتنا إيميل على</span>
+            <span class="i18n-en">Or email us at</span>
+            <a id="mail-fallback" href="mailto:sahlahaly@zohomail.com">sahlahaly@zohomail.com</a>
+          </p>
+
+          <div class="done" id="done" role="status">
+            <h3 id="done-head">
+              <span class="i18n-ar">افتح واتساب وابعت الرسالة</span>
+              <span class="i18n-en">Open WhatsApp and send the message</span>
+            </h3>
+            <p>
+              <span class="i18n-ar">واتساب اتفتح في تاب جديد برسالة فيها كل تفاصيلك — دوس إرسال وخلاص. ولو مفتحش، ابعت نفس التفاصيل على sahlahaly@zohomail.com واكتب رقم الطلب.</span>
+              <span class="i18n-en">WhatsApp opened in a new tab with a message holding all your details, so just press send. If it did not open, send the same details to sahlahaly@zohomail.com with the order reference.</span>
+            </p>
+          </div>
+        </form>
+      </div>
+
+      <aside class="panel">
+        <h2>
+          <span class="i18n-ar">الطلب بيمشي إزاي</span>
+          <span class="i18n-en">How the order works</span>
+        </h2>
+        <ol class="steps">
+          <li>
+            <span class="i18n-ar">تبعت الطلب ببيانات شغلك.</span>
+            <span class="i18n-en">You send the order with your business details.</span>
+          </li>
+          <li>
+            <span class="i18n-ar">نرد عليك بالسعر وتفاصيل النظام اللي اخترته.</span>
+            <span class="i18n-en">We reply with the price and the details of the system you picked.</span>
+          </li>
+          <li>
+            <span class="i18n-ar">بعد ما توافق، بيتفعّل حسابك وتدخل من موبايلك أو لابتوبك.</span>
+            <span class="i18n-en">Once you agree, your account is set up and you sign in from your phone or laptop.</span>
+          </li>
+        </ol>
+        <div class="order-now">
+          <strong><span class="i18n-ar">الطلب على واتساب</span><span class="i18n-en">Ordering happens on WhatsApp</span></strong>
+          <span><span class="i18n-ar">اختار النظام وابعت بياناتك، وبنرد عليك بالسعر والتفاصيل على نفس الرقم.</span><span class="i18n-en">Pick the system and send your details, and we reply with the price and the details on the same number.</span></span>
+        </div>
+      </aside>
+
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <img src="assets/logo-256.png" alt="سهلهالي" width="44" height="44" />
+      <p class="footer-name"><span class="i18n-ar">سهلهالي</span><span class="i18n-en">sahlahaly</span></p>
+      <p class="footer-note">
+        <span class="i18n-ar">أنظمة سحابية جاهزة للأعمال الصغيرة والمتوسطة.</span>
+        <span class="i18n-en">Ready-made cloud systems for small and mid-size businesses.</span>
+      </p>
+    </div>
+    <div class="footer-col">
+      <h3><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></h3>
+      <a href="index.html#platform"><span class="i18n-ar">الوحدات</span><span class="i18n-en">Modules</span></a>
+      <a href="index.html#live"><span class="i18n-ar">معادي</span><span class="i18n-en">Miaadi</span></a>
+    </div>
+    <div class="footer-col">
+      <h3><span class="i18n-ar">تواصل</span><span class="i18n-en">Contact</span></h3>
+      <a class="footer-wa" href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3.4a8.5 8.5 0 0 0-7.3 12.8L3.4 20.6l4.5-1.2A8.5 8.5 0 1 0 12 3.4Zm4.5 11.9c-.2.6-1.1 1.1-1.6 1.1-.4 0-1.6-.2-3.2-1.3-1.7-1.2-2.7-2.8-3-3.3-.3-.5-.6-1-.6-1.5 0-.4.2-.8.4-1 .2-.2.4-.3.6-.3h.4c.2 0 .3 0 .5.4l.6 1.5c.1.2 0 .4-.1.5l-.4.5c-.1.1-.2.3 0 .5.3.5.7 1 1.2 1.4.5.4 1 .7 1.4.9.2.1.4.1.5 0l.5-.6c.1-.2.3-.2.5-.1l1.4.7c.2.1.3.2.3.4 0 .1 0 .4-.1.7Z"/></svg><span class="i18n-ar">واتساب</span><span class="i18n-en">WhatsApp</span></a>
+      <a href="mailto:sahlahaly@zohomail.com">sahlahaly@zohomail.com</a>
+      <a href="index.html"><span class="i18n-ar">الموقع</span><span class="i18n-en">The site</span></a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>© <span id="year">2026</span>
+      <span class="i18n-ar">سهلهالي. كل الحقوق محفوظة.</span>
+      <span class="i18n-en">sahlahaly. All rights reserved.</span>
+    </p>
+    <p>
+      <span class="i18n-ar">أنظمة سحابية · سهلهالي</span>
+      <span class="i18n-en">Cloud systems · sahlahaly</span>
+    </p>
+  </div>
+</footer>
+
+<script type="module" src="buy.js?v=5"></script>
+<script src="footer.js" defer></script>
+</body>
+</html>
