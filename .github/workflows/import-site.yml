@@ -19,11 +19,62 @@ jobs:
       - name: Copy site files
         run: |
           rsync -a --delete --exclude '.git' --exclude '.github' src/sahlahaly/ out/
+      - name: Rewrite absolute URLs for root hosting
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          root = pathlib.Path('out')
+          full = 'https://devmathew001-arch.github.io/mathew/sahlahaly/'
+          path = '/mathew/sahlahaly/'
+          def fix(text):
+              return text.replace(full, 'https://sahlahaly.com/').replace(path, '/')
+          text_ext = {'.html', '.js', '.css', '.json', '.webmanifest', '.md', '.txt', '.sql'}
+          changed = 0
+          for p in sorted(root.rglob('*')):
+              if not p.is_file():
+                  continue
+              if p.suffix.lower() in text_ext:
+                  t = p.read_text(encoding='utf-8')
+                  n = fix(t)
+                  if n != t:
+                      p.write_text(n, encoding='utf-8')
+                      changed += 1
+          for p in sorted(root.rglob('*.ics')):
+              raw = p.read_text(encoding='utf-8')
+              unfolded = []
+              for line in raw.splitlines():
+                  if line[:1] in (' ', '\t') and unfolded:
+                      unfolded[-1] += line[1:]
+                  else:
+                      unfolded.append(line)
+              folded = []
+              for line in unfolded:
+                  b = fix(line).encode('utf-8')
+                  first = True
+                  while b:
+                      limit = 75 if first else 74
+                      cut = b[:limit]
+                      while True:
+                          try:
+                              s = cut.decode('utf-8')
+                              break
+                          except UnicodeDecodeError:
+                              cut = cut[:-1]
+                      if not cut:
+                          s = b[:1].decode('utf-8', 'ignore')
+                          cut = b[:1]
+                      folded.append(('' if first else ' ') + s)
+                      b = b[len(cut):]
+                      first = False
+              p.write_text('\r\n'.join(folded) + '\r\n', encoding='utf-8')
+              changed += 1
+          print('files updated:', changed)
+          PY
       - name: Commit and push
         run: |
           cd out
           git config user.name "sahlahaly-import"
           git config user.email "actions@users.noreply.github.com"
           git add -A
-          git commit -m "Import Sahlahaly site from mathew/sahlahaly" || echo "no changes"
+          git commit -m "Import Sahlahaly site for root hosting on sahlahaly.com" || echo "no changes"
           git push
