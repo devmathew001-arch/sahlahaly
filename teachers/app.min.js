@@ -3868,7 +3868,7 @@ function tReviews(t) {
         '<div class="post-head">' +
           '<img class="post-avatar" src="' + esc((st && st.photo) || 'img/avatar-blank.svg') + '" alt="" />' +
           '<div class="grow"><b>' + esc(st ? st.name : 'طالب') + '</b>' +
-            '<span>' + esc(stg || 'طالب') + ' · ' + esc(when(c.at)) + '</span></div>' +
+            '<span>' + esc(stg || 'طالب') + '</span></div>' +
           (c.rating ? stars(Number(c.rating)) : '<span class="pill ghost">رأي</span>') +
         '</div>' +
         '<div class="post-body"><p>' + esc(c.body) + '</p></div>' +
