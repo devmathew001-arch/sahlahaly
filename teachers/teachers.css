@@ -481,3 +481,25 @@ body.app-body:not(.s-shell) .pay-shot{width:100%;max-height:220px;object-fit:cov
 body.app-body:not(.s-shell) .pay-actions{display:flex;gap:8px}
 body.app-body:not(.s-shell) .set-stack{display:grid;gap:14px}
 body.app-body:not(.s-shell) .set-stack .t-card{margin:0}
+/* plan cards on the new system */
+body.app-body:not(.s-shell) .plan-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px}
+body.app-body:not(.s-shell) .plan-card{background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--sh)}
+body.app-body:not(.s-shell) .plan-card.on{border-color:#C7D2FE;background:var(--accent-soft)}
+body.app-body:not(.s-shell) .plan-card b{font-size:.9rem;color:var(--ink)}
+body.app-body:not(.s-shell) .plan-card .plan-sub{font-size:.75rem;color:var(--sub)}
+body.app-body:not(.s-shell) .plan-card .plan-price{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+body.app-body:not(.s-shell) .plan-card .plan-price b{font-size:1.6rem;font-weight:700;color:var(--ink)}
+body.app-body:not(.s-shell) .plan-card .plan-price span{font-size:.75rem;color:var(--sub)}
+body.app-body:not(.s-shell) .plan-card .plan-year{font-size:.72rem;color:var(--sub)}
+body.app-body:not(.s-shell) .plan-card .btn{margin-top:auto}
+body.app-body:not(.s-shell) .fhint{font-size:.76rem;color:var(--sub);margin:10px 0 0}
+body.app-body:not(.s-shell) .warn-line{background:var(--warn-soft);border:1px solid #FDE68A;color:#92400E;border-radius:var(--r-sm);padding:10px 12px;font-size:.8rem;margin:10px 0 0}
+/* tables on phone: keep the important columns readable */
+@media (max-width:700px){
+  body.app-body:not(.s-shell) .tbl th:nth-child(3),body.app-body:not(.s-shell) .tbl td:nth-child(3),
+  body.app-body:not(.s-shell) .tbl th:nth-child(4),body.app-body:not(.s-shell) .tbl td:nth-child(4){display:none}
+  body.app-body:not(.s-shell) .tbl th,body.app-body:not(.s-shell) .tbl td{padding:9px 6px;font-size:.78rem}
+  body.app-body:not(.s-shell) .card-h{flex-wrap:wrap}
+  body.app-body:not(.s-shell) .card-h .inp{max-width:none!important;width:100%}
+  body.app-body:not(.s-shell) .stats{grid-template-columns:1fr 1fr}
+}
