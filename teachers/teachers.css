@@ -621,3 +621,23 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .check-row em{font-size:.75rem;color:#64748B;font-style:normal}
 .check-row input[type=checkbox]{width:18px;height:18px;accent-color:#2563EB;flex:0 0 auto}
 .lc-join-note{margin:6px 0 0;font-size:.76rem}
+
+/* ---------- public teacher page: desktop layout ---------- */
+.pub-wrap{max-width:900px;margin:0 auto;padding:18px;display:block}
+.tp-cover{height:220px;overflow:hidden;border-radius:16px}
+.tp-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.tp-logo{width:88px;height:88px;border-width:4px;margin-top:-44px;margin-inline-start:18px;position:relative;z-index:2}
+.tp-head{background:#fff;border:1px solid #E5E7EB;border-radius:18px;padding:0 0 18px;overflow:visible;text-align:center}
+.tp-name{margin:10px 18px 0}
+.tp-tag{margin:2px 18px 0}
+.tp-sub{margin:2px 18px 0}
+.tp-cta{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.pub-block{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04);margin:16px 0 0}
+.pub-block h2{font-size:1rem;margin:0 0 8px;color:#111827}
+.pub-block .pub-sub{margin:0 0 10px}
+.pub-group,.pub-lesson{background:#F8FAFC;border:1px solid #EEF2F7;border-radius:12px;padding:12px 14px;margin-top:10px}
+.pub-group .pg-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pub-lesson b{display:block;margin:6px 0 2px;color:#111827}
+.pub-lesson p{margin:0 0 8px;font-size:.8rem;color:#64748B}
+.tp-foot{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:14px;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pub-reg{max-width:900px;margin:16px auto 90px;background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:18px}

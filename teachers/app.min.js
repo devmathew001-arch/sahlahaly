@@ -2004,7 +2004,7 @@ function pubProfileBlock(t) {
   var out = '';
 
   if (t.logo || t.desc) {
-    out += '<section class="pub-block pub-brandline">' +
+    out += '<section class="pub-block pub-side pub-brandline">' +
       (t.logo ? '<img class="pub-logo" src="' + esc(t.logo) + '" alt="' + esc(t.name) + '" />' : '') +
       '<div><b>بصمة ' + esc(t.name || '') + '</b>' +
       (t.desc ? '<p>' + esc(t.desc) + '</p>' : '') +
@@ -2015,7 +2015,7 @@ function pubProfileBlock(t) {
 
   var chips = (t.subjects && t.subjects.length) ? t.subjects : [];
   if (chips.length) {
-    out += '<section class="pub-block"><h2>المواد</h2><div class="chip-wrap">' +
+    out += '<section class="pub-block pub-side"><h2>المواد</h2><div class="chip-wrap">' +
       chips.map(function (x) { return '<span class="pill">' + esc(x) + '</span>'; }).join('') +
     '</div></section>';
   }
@@ -2025,7 +2025,7 @@ function pubProfileBlock(t) {
   if (pay.monthly) prices.push(['الاشتراك الشهري', pay.monthly + ' ج.م']);
   if (pay.term && pay.term.price) prices.push(['الترم', pay.term.price + ' ج.م']);
   if (prices.length) {
-    out += '<section class="pub-block"><h2>الأسعار</h2>' + prices.map(function (row) {
+    out += '<section class="pub-block pub-side"><h2>الأسعار</h2>' + prices.map(function (row) {
       return '<div class="pub-group"><div class="pg-head"><b>' + esc(row[0]) + '</b><span class="pill">' + esc(row[1]) + '</span></div></div>';
     }).join('') + '</section>';
   }
@@ -2037,7 +2037,7 @@ function pubProfileBlock(t) {
   if (collect.wallet && collect.wallet.v) ways.push(['wallet', 'محفظة إلكترونية', collect.wallet.v]);
   if (collect.fawry && collect.fawry.code) ways.push(['fawry', 'فوري', collect.fawry.code]);
   if (ways.length) {
-    out += '<section class="pub-block"><h2>الدفع</h2><p class="pub-sub">الدفع بيتم مع المدرس مباشرة، وهو بيأكد التحويل من نظامه.</p>' +
+    out += '<section class="pub-block pub-side"><h2>الدفع</h2><p class="pub-sub">الدفع بيتم مع المدرس مباشرة، وهو بيأكد التحويل من نظامه.</p>' +
       '<div class="pay-list">' + ways.map(function (w) {
         return '<div class="pay-card"><span class="pay-logo">' + payMark(w[0]) + '</span>' +
           '<div class="pay-txt"><b>' + esc(w[1]) + '</b><span dir="ltr">' + esc(String(w[2])) + '</span></div></div>';
@@ -2046,7 +2046,7 @@ function pubProfileBlock(t) {
 
   /* when he works */
   if (t.hours) {
-    out += '<section class="pub-block"><h2>المواعيد</h2>';
+    out += '<section class="pub-block pub-side"><h2>المواعيد</h2>';
     var DAY_AR = { sat: 'السبت', sun: 'الأحد', mon: 'الاثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة' };
     var openDays = (t.hoursGrid || []).filter(function (d) { return d && d.on && d.from && d.to; });
     if (openDays.length) {
@@ -2066,7 +2066,7 @@ function pubProfileBlock(t) {
   if (social.tiktok) links.push(['TikTok', social.tiktok]);
   if (social.whatsapp) links.push(['واتساب', 'https://wa.me/20' + String(social.whatsapp).replace(/^0+/, '')]);
   if (links.length) {
-    out += '<section class="pub-block"><h2>تابع المدرس</h2><div class="form-actions">' +
+    out += '<section class="pub-block pub-side"><h2>تابع المدرس</h2><div class="form-actions">' +
       links.map(function (l) { return '<a class="btn btn-glass btn-sm" href="' + esc(l[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(l[0]) + '</a>'; }).join('') +
     '</div></section>';
   }
@@ -2151,7 +2151,7 @@ function viewPublicTeacher(slug) {
   var DEFAULT_COVER = '../assets/mail/cover.jpg';
   var waDigits = String(t.whatsapp || '').replace(/[^0-9]/g, '');
   var waLink = waDigits ? 'https://wa.me/' + (waDigits.indexOf('20') === 0 ? waDigits : '20' + waDigits.replace(/^0/, '')) : '';
-  var html = pubTheme(t) + ownBanner +
+  var html = pubTheme(t) + '<div class="pub-wrap">' + ownBanner +
     '<section class="tp-head">' +
       '<div class="tp-cover"><img src="' + esc(t.cover || DEFAULT_COVER) + '" alt="" /></div>' +
       (t.cover ? '<img class="tp-logo" src="' + esc(t.logo || DEFAULT_LOGO) + '" alt="' + esc(t.name) + '" />' : '') +
@@ -2172,6 +2172,7 @@ function viewPublicTeacher(slug) {
     '</section>';
 
 
+  html += '</div>';   /* /pub-wrap: closed before the registration form */
   if (t.demo) {
     html += '<section class="pub-block"><p class="demo-line">الصفحة دي تجريبية: الأسماء والأرقام والصور فيها أمثلة للعرض. صفحة المدرس الحقيقية بتعرض بياناته هو ومحتواه.</p></section>';
   }
@@ -2589,7 +2590,19 @@ function tClassrooms(t) {
         '<button class="btn btn-solid" type="submit">' + (editing ? 'احفظ التعديل' : 'ضيف الفصل') + '</button>' +
         (editing ? '<button type="button" class="btn btn-glass" data-act="classroom-cancel">إلغاء</button>' : '') +
       '</div>' +
-    '</form></section></div>';
+    '</form></section>' +
+    (list.length ? '<section class="t-card"><div class="card-head"><h3>الأماكن</h3><span class="pill">' + list.length + '</span></div>' +
+      '<p class="muted-line">كام طالب في كل فصل، وكام مكان فاضي.</p>' +
+      list.map(function (g) {
+        var n = groupStudents(g.id).length;
+        var cap = Number(g.capacity || 0);
+        var pct = cap ? Math.min(100, Math.round((n / cap) * 100)) : 0;
+        return '<div class="row-item"><div class="grow"><b>' + esc(g.name || '') + '</b>' +
+          '<p>' + n + ' طالب' + (cap ? ' · ' + Math.max(0, cap - n) + ' مكان فاضي من ' + cap : ' · من غير حد أقصى') + '</p>' +
+          (cap ? '<div class="lc-progress" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>' : '') +
+        '</div></div>';
+      }).join('') + '</section>' : '') +
+    '</div>';
   return html;
 }
 
@@ -3353,7 +3366,15 @@ function tHandouts(t) {
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ارفع الملزمة</button></div>' +
     '</form></section>';
   if (!list.length) return '<div class="t-split even">' + html + '<section class="t-card"><h3>اللي رفعته</h3>' + emptyBox('مفيش ملازم لسه', 'ارفع أول ملزمة من الفورم اللي جنبه.') + '</section></div>';
-  return '<div class="t-split even">' + html + '<section class="t-card"><h3>اللي رفعته</h3>' + list.map(function (h) {
+  var covered = {};
+  list.forEach(function (h) { if (h.groupId) covered[h.groupId] = 1; });
+  var lastUp = list[0];
+  var statsCard = '<section class="t-card"><div class="card-head"><h3>ملخص</h3></div>' +
+    '<div class="row-item"><div class="grow"><b>' + list.length + ' ملزمة</b><p>اترفعت لـ ' + Object.keys(covered).length + ' مرحلة من مراحلك.</p></div></div>' +
+    (lastUp ? '<div class="row-item"><div class="grow"><b>آخر رفع</b><p>' + esc(lastUp.title) + ' · ' + esc(when(lastUp.at)) + '</p></div></div>' : '') +
+    '<div class="row-item"><div class="grow"><b>الطلبة بيشوفوا إيه؟</b><p>كل ملزمة بتظهر لطلبة مرحلتها بس، في صفحة «الملازم» عندهم، وينزّلوها PDF.</p></div></div>' +
+  '</section>';
+  return '<div class="t-split even">' + html + '<div>' + '<section class="t-card"><h3>اللي رفعته</h3>' + list.map(function (h) {
     var f = getFile(h.fileId);
     return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
       '<p>' + (h.groupId && getGroup(h.groupId) ? esc(getGroup(h.groupId).name) + ' · ' : '') + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'الملف مش موجود') + ' · ' + esc(when(h.at)) + '</p>' +
@@ -3361,7 +3382,7 @@ function tHandouts(t) {
         (f ? '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتح</a>' +
              '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّل</a>' : '') +
       '</div></div></div>';
-  }).join('') + '</section></div>';
+  }).join('') + '</section>' + statsCard + '</div></div>';
 }
 function sHandouts(s) {
   var list = (db.handouts || []).filter(function (h) { return h.teacherId === s.teacherId && (!h.groupId || studentGroupIds(s).indexOf(h.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
