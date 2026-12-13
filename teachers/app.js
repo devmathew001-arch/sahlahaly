@@ -2278,7 +2278,8 @@ function tClassrooms(t) {
   var list = myClassrooms(t);
   var editing = ui.editId ? list.filter(function (g) { return g.id === ui.editId; })[0] : null;
   var C = editing || {};
-  var html = '<section class="t-card">' +
+  var html = '<div class="t-split">' +
+    '<section class="t-card">' +
     '<div class="card-head"><h3>الفصول</h3><span class="pill">' + list.length + '</span></div>' +
     '<p class="muted-line">كل فصل بمرحلته وميعاده ومكانه وعدد أماكنه. الفصل ده هو اللي الطالب بيدخل عليه، والحصص والمذكرات بتتنشر له.</p>' +
     (list.length ? list.map(function (g) {
@@ -2310,7 +2311,7 @@ function tClassrooms(t) {
         '<button class="btn btn-solid" type="submit">' + (editing ? 'احفظ التعديل' : 'ضيف الفصل') + '</button>' +
         (editing ? '<button type="button" class="btn btn-glass" data-act="classroom-cancel">إلغاء</button>' : '') +
       '</div>' +
-    '</form></section>';
+    '</form></section></div>';
   return html;
 }
 
@@ -2936,13 +2937,21 @@ function tRequests(t) {
   var pending = reqs.filter(function (r) { return r.status === 'pending'; });
   var done = reqs.filter(function (r) { return r.status !== 'pending'; });
 
-  var html = '<section class="t-card">' +
+  var approvedN = done.filter(function (r) { return r.status === 'approved'; }).length;
+  var stats = '<div class="stats s4">' +
+    statCell(pending.length, 'مستني ردك', '#/teacher/requests') +
+    statCell(approvedN, 'اتقبلوا', '#/teacher/students') +
+    statCell(done.length - approvedN, 'اترفضوا', '#/teacher/requests') +
+    statCell(myStudents(t.id).length, 'طلبة عندك', '#/teacher/students') +
+  '</div>';
+  var html = stats + '<section class="t-card">' +
     '<div class="card-head"><h3>طلبات التسجيل</h3><span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + pending.length + ' مستني</span></div>' +
     '<p class="muted-line">الطالب بيبعت طلب، وإنت اللي بتقبله. مش بيتعمل حساب غير لما توافق.</p>' +
     (planAtCap(t) ? '<p class="warn-line">وصلت لحد خطتك: ' + planOf(t).cap + ' طالب. الطلبات الجديدة بتستنى هنا، وتقدر تترقّى من <a href="#/teacher/settings">الإعدادات</a>.</p>' : '');
   if (!pending.length) {
     html += '<div style="margin-top:14px">' + emptyBox('مفيش طلبات جديدة', 'لما طالب يسجل من صفحتك، طلبه هيظهر هنا.') + '</div>';
   } else {
+    html += '<div class="req-grid">';
     pending.forEach(function (r) {
       var g = r.groupId ? getGroup(r.groupId) : null;
       html += '<div class="req-card">' +
@@ -2961,7 +2970,7 @@ function tRequests(t) {
           var gs = myGroups(t.id);
           if (!gs.length) return '<p class="fhint" style="margin:12px 0 0">لسه مفيش مراحل. اكتب مراحلك من الإعدادات الأول، وبعدها اقبل الطالب فيها.</p>';
           return '<div class="field-block" style="margin-top:12px"><label>هيدخل مرحلة إيه؟ *</label>' +
-            '<select id="rg-' + esc(r.id) + '" name="rgroup" style="width:100%;padding:12px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:.92rem">' +
+            '<select id="rg-' + esc(r.id) + '" name="rgroup" class="inp">' +
             gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === r.groupId ? ' selected' : '') + '>' + esc(g.name) + (g.from ? ' · ' + esc(g.from) + (g.to ? '–' + esc(g.to) : '') : '') + '</option>'; }).join('') +
             '</select><p class="fhint">الطالب هيشوف حصص ومهام ومذكرات مرحلته بس.</p></div>';
         })() +
@@ -2971,6 +2980,7 @@ function tRequests(t) {
         '</div>' +
       '</div>';
     });
+    html += '</div>';
   }
   html += '</section>';
 
@@ -3054,8 +3064,8 @@ function tHandouts(t) {
       fileSlot('hfile', 'الملف', 'PDF أو صورة، لحد 1.5 ميجا', '') +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ارفع الملزمة</button></div>' +
     '</form></section>';
-  if (!list.length) return html + '<section class="t-card">' + emptyBox('مفيش ملازم لسه', 'ارفع أول ملزمة من الفورم اللي فوق.') + '</section>';
-  return html + '<section class="t-card"><h3>اللي رفعته</h3>' + list.map(function (h) {
+  if (!list.length) return '<div class="t-split even">' + html + '<section class="t-card"><h3>اللي رفعته</h3>' + emptyBox('مفيش ملازم لسه', 'ارفع أول ملزمة من الفورم اللي جنبه.') + '</section></div>';
+  return '<div class="t-split even">' + html + '<section class="t-card"><h3>اللي رفعته</h3>' + list.map(function (h) {
     var f = getFile(h.fileId);
     return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
       '<p>' + (h.groupId && getGroup(h.groupId) ? esc(getGroup(h.groupId).name) + ' · ' : '') + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'الملف مش موجود') + ' · ' + esc(when(h.at)) + '</p>' +
@@ -3063,7 +3073,7 @@ function tHandouts(t) {
         (f ? '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتح</a>' +
              '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّل</a>' : '') +
       '</div></div></div>';
-  }).join('') + '</section>';
+  }).join('') + '</section></div>';
 }
 function sHandouts(s) {
   var list = (db.handouts || []).filter(function (h) { return h.teacherId === s.teacherId && (!h.groupId || studentGroupIds(s).indexOf(h.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
@@ -3129,7 +3139,36 @@ function tWork(t, kind) {
     '</section>';
   }
 
-  var html = '<section class="t-card"><div class="card-head"><h3>' + (isExam ? 'الامتحانات' : 'الواجبات') + ' (' + list.length + ')</h3>' +
+  var subsTotal = 0, openNow = 0, publishedCount = 0, queue = [];
+  list.forEach(function (w) {
+    var subs = subsFor(kind, w.id);
+    subsTotal += subs.length;
+    subs.forEach(function (sub) { queue.push({ w: w, sub: sub }); });
+    if (w.published) publishedCount++;
+    if (new Date(w.opensAt) <= new Date() && new Date(w.dueAt) > new Date()) openNow++;
+  });
+  queue.sort(function (a, b) { return byDate(b.sub.submittedAt, a.sub.submittedAt); });
+  var base = '#/teacher/' + (isExam ? 'exams' : 'homework');
+  var side = '<section class="t-card"><div class="card-head"><h3>آخر التسليمات</h3>' +
+      '<span class="pill ' + (queue.length ? 'ok' : 'ghost') + '">' + queue.length + '</span></div>' +
+    (queue.length ? queue.slice(0, 6).map(function (x) {
+      var st = getStudent(x.sub.studentId);
+      return '<div class="att-row"><div class="grow"><b>' + esc(st ? st.name : 'طالب') + '</b>' +
+        '<p>' + esc(x.w.title) + ' · ' + esc(when(x.sub.submittedAt)) + '</p></div>' +
+        '<a class="btn btn-glass btn-sm" href="#/teacher/grades">صحّح</a></div>';
+    }).join('') : emptyBox('مفيش تسليمات لسه', 'أول ما طالب يسلّم، التسليم هيظهر هنا.')) +
+    '<div class="form-actions" style="margin-top:12px">' +
+      '<a class="btn btn-glass btn-sm" href="#/teacher/grades">افتح التصحيح</a>' +
+      '<a class="btn btn-glass btn-sm" href="#/teacher/grades">طابور الدرجات</a>' +
+    '</div></section>';
+  var html = '<div class="stats s4">' +
+    statCell(list.length, isExam ? 'امتحان' : 'واجب', base) +
+    statCell(openNow, 'مفتوح دلوقتي', base) +
+    statCell(publishedCount, 'منشور', base) +
+    statCell(subsTotal, 'تسليم', '#/teacher/grades') +
+  '</div>' +
+  '<div class="t-split">' +
+  '<section class="t-card"><div class="card-head"><h3>' + (isExam ? 'الامتحانات' : 'الواجبات') + ' (' + list.length + ')</h3>' +
     '<button type="button" class="btn btn-solid btn-sm" data-act="new-work" data-kind="' + kind + '">' + (isExam ? 'امتحان جديد' : 'واجب جديد') + '</button></div>';
   if (!list.length) {
     html += emptyBox(isExam ? 'مفيش امتحانات' : 'مفيش واجبات', isExam ? 'اعمل امتحان إلكتروني بأسئلة، أو ارفع امتحان ورقي ممسوح.' : 'اعمل واجب بأسئلة أو بملف.');
@@ -3156,7 +3195,7 @@ function tWork(t, kind) {
       '</div></div>';
     });
   }
-  html += '</section>';
+  html += '</section>' + side + '</div>';
   if (!isExam) html += workHistory(t);
   return html;
 }

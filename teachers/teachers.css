@@ -541,3 +541,32 @@ body.app-body:not(.s-shell) .lesson-strip{display:grid;grid-template-columns:rep
 body.app-body:not(.s-shell) .strip-item{display:block;border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;text-decoration:none;background:#fff}
 body.app-body:not(.s-shell) .strip-item img{width:100%;height:90px;object-fit:cover;display:block}
 body.app-body:not(.s-shell) .strip-item span{display:block;padding:8px 10px;font-size:.78rem;color:var(--ink)}
+
+/* ---------- internal page layout helpers ---------- */
+.t-split{display:grid;gap:16px}
+@media (min-width:1000px){.t-split{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}.t-split.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.t-split>.t-card{margin:0}
+.stats.s4{grid-template-columns:repeat(2,1fr)}
+@media (min-width:760px){.stats.s4{grid-template-columns:repeat(4,1fr)}}
+.req-grid{display:grid;gap:14px;margin-top:14px}
+@media (min-width:1100px){.req-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.work-grid{display:grid;gap:12px;margin-top:4px}
+@media (min-width:1000px){.work-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.work-card{border:1px solid var(--bd,#E5E7EB);border-radius:14px;padding:14px;background:#fff}
+.work-card .grow{min-width:0}
+.req-card{border:1px solid var(--bd,#E5E7EB);border-radius:16px;background:#fff;padding:14px}
+.t-card .empty{margin-top:12px;padding:26px 16px}
+/* requests + stats alignment */
+.stats{width:100%;max-width:none;margin-inline:0}
+.req-grid{grid-template-columns:1fr}
+.rq-facts{grid-template-columns:repeat(3,minmax(0,1fr))!important;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:12px;padding:14px;gap:12px;margin-top:12px}
+.rq-facts div{border:0;background:transparent;padding:0}
+.rq-facts span{color:#64748B;font-size:.72rem;margin-bottom:2px}
+.rq-facts b{color:#111827;font-size:.92rem;font-weight:600}
+@media (max-width:700px){.rq-facts{grid-template-columns:1fr 1fr!important}}
+.field-block select,.req-card select{background:#fff;border:1px solid #E5E7EB;color:#111827;border-radius:12px;padding:11px 13px;width:100%;font:inherit;font-size:.88rem}
+/* KPI strip must use exactly its own column count */
+.stats.s4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media (max-width:760px){.stats.s4{grid-template-columns:1fr 1fr!important}}
+/* light select boxes inside forms */
+.field-block select,.req-card select{background:#fff!important;border:1px solid #E5E7EB!important;color:#111827!important;border-radius:12px!important;padding:11px 13px!important;min-height:44px;width:100%!important;font:inherit!important;font-size:.88rem!important}
