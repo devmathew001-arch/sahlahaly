@@ -152,6 +152,24 @@ function migrateDB() {
     if (l.trial === undefined) { l.trial = false; changed = true; }
     if (l.mapUrl === undefined) { l.mapUrl = ''; changed = true; }
   });
+  (function () {
+    var demo = null;
+    db.teachers.forEach(function (t) { if (t.demo) demo = t; });
+    if (!demo) return;
+    var stages = stageList(demo);
+    if (!stages.length) return;
+    var mine = (db.groups || []).filter(function (g) { return g.teacherId === demo.id; });
+    var times = [['18:00', '20:00', ['السبت', 'الثلاثاء']], ['16:00', '17:30', ['الأحد', 'الأربعاء']]];
+    stages.forEach(function (name, i) {
+      var has = false;
+      mine.forEach(function (g) { if (g.name === name) has = true; });
+      if (has) return;
+      var tt = times[i % times.length];
+      if (!db.groups) db.groups = [];
+      db.groups.push({ id: 'g-demo-' + (i + 1), teacherId: demo.id, name: name, days: tt[2], from: tt[0], to: tt[1], duration: 90, place: 'مركز النور', capacity: 30, mapUrl: '', createdAt: demo.createdAt || nowISO() });
+      changed = true;
+    });
+  })();
   if (changed) saveDB();
 }
 
