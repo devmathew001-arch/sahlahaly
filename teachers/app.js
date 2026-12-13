@@ -1286,6 +1286,17 @@ function previewHTML(code, auto) {
 
 function onInput(e) {
   var el = e.target;
+  if (el && el.getAttribute && el.getAttribute('data-search')) {
+    var box = document.querySelector(el.getAttribute('data-search'));
+    if (box) {
+      var q = (el.value || '').trim().toLowerCase();
+      Array.prototype.forEach.call(box.querySelectorAll('[data-row]'), function (row) {
+        var txt = (row.getAttribute('data-text') || '').toLowerCase();
+        row.style.display = (!q || txt.indexOf(q) > -1) ? '' : 'none';
+      });
+    }
+    return;
+  }
   if (!el || !el.id) return;
   var form = el.form;
   if (!form || form.getAttribute('data-form') !== 'teacher-signup') return;
@@ -2196,6 +2207,7 @@ var T_NAV = [
   ]},
   { g: 'إدارة التعليم', items: [
     ['students', 'الطلبة', 'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 20v-2a4 4 0 0 0-3-3.9'],
+    ['reviews', 'آراء الطلبة', 'M12 4l2.4 5 5.6.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.6-.8z'],
     ['requests', 'الطلبات', 'M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0'],
     ['classrooms', 'الفصول', 'M4 6h7v12H4zM13 6h7v12h-7z'],
     ['lessons', 'الحصص', 'M4 5h16v11H4zM8 20h8'],
@@ -2207,6 +2219,7 @@ var T_NAV = [
   ]},
   { g: 'إدارة الأعمال', items: [
     ['pay', 'المدفوعات', 'M3 7h18v10H3zM3 11h18'],
+    ['subs', 'الاشتراكات', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6'],
     ['chat', 'الرسائل', 'M4 5h16v10H9l-5 4z'],
     ['announcements', 'الإعلانات', 'M4 10v4l12 5V5L4 10zM18 9v6']
   ]},
@@ -2316,6 +2329,8 @@ function viewTeacher(tab) {
     case 'exams': html += tWork(t, 'exam'); break;
     case 'homework': html += tWork(t, 'homework'); break;
     case 'students': html += tStudents(t); break;
+    case 'reviews': html += tReviews(t); break;
+    case 'subs': html += tSubs(t); break;
     case 'pay': html += tPay(t); break;
     case 'attendance': html += tAttendance(t); break;
     case 'grades': html += tGrades(t); break;
@@ -2836,11 +2851,22 @@ function tLessons(t) {
       '</form></section>';
   }
 
-  var html = '<section class="t-card"><div class="card-head"><h3>الحصص (' + lessons.length + ')</h3>' +
-    '<button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">حصة جديدة</button></div>';
+  var kinds = [['', 'الكل'], ['live', 'بث مباشر'], ['recorded', 'مسجلة'], ['centre', 'في المركز']];
+  var curKind = ui.lessonKind || '';
+  var shownLessons = curKind ? lessons.filter(function (l) { return l.kind === curKind; }) : lessons;
+  var html = '<section class="pg-head"><div class="pg-head-t"><h1>الحصص</h1><p>' + lessons.length + ' حصة على النظام · ' + lessons.filter(function (l) { return new Date(l.startsAt) > new Date(); }).length + ' جاية</p></div>' +
+    '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">حصة جديدة</button></div></section>';
+  html += '<section class="card"><div class="card-h"><div><h3>' + (curKind ? kinds.filter(function (k) { return k[0] === curKind; })[0][1] : 'كل الحصص') + '</h3><p class="card-sub">' + shownLessons.length + ' حصة</p></div>' +
+    '<input class="inp" type="search" placeholder="دوّر بعنوان الحصة" data-search="#lessons-list" style="max-width:240px"></div>' +
+    '<div class="seg">' + kinds.map(function (k) {
+      var n = k[0] ? lessons.filter(function (l) { return l.kind === k[0]; }).length : lessons.length;
+      return '<button type="button" class="seg-i' + (k[0] === curKind ? ' on' : '') + '" data-act="lesson-kind" data-id="' + k[0] + '">' + k[1] + ' <b>' + n + '</b></button>';
+    }).join('') + '</div>';
+  lessons = shownLessons;
   if (!lessons.length) {
     html += emptyBox('مفيش حصص', 'اعمل أول حصة: عنوان ووقت ونوع، وارفع ورقة الحصة.');
   } else {
+    html += '<div id="lessons-list">';
     lessons.forEach(function (l) {
       var g = l.groupId ? getGroup(l.groupId) : null;
       var past = new Date(l.startsAt) < new Date();
@@ -2874,6 +2900,7 @@ function tLessons(t) {
         '</div>' +
       '</article>';
     });
+    html += '</div>';
   }
   html += '</section>';
   return html;
@@ -3366,103 +3393,198 @@ function studentAvg(st) {
   return max ? Math.round((got / max) * 100) + '%' : null;
 }
 
-function tStudents(t) {
-  var studs = myStudents(t.id), groups = myGroups(t.id);
+function tSubs(t) {
+  var studs = myStudents(t.id);
+  function stLabel(st) {
+    var p = studentPayState(st);
+    if (st.state === 'pending') return ['مستني تفعيل', ''];
+    if (p.pending) return ['دفع مستني تأكيد', 'centre'];
+    if (p.paid) return ['نشط', 'ok'];
+    return ['مدفعش', ''];
+  }
+  var active = studs.filter(function (st) { return studentPayState(st).paid && st.state !== 'pending'; }).length;
+  var waiting = studs.filter(function (st) { return studentPayState(st).pending; }).length;
+  var plan = (t.plan && t.plan.key) ? PLANS.filter(function (x) { return x.key === t.plan.key; })[0] : null;
+  var expires = t.plan && t.plan.expiresAt ? new Date(t.plan.expiresAt) : null;
+
+  function kpi(label, val, unit, note, tone, icon) {
+    return '<div class="st"><div class="st-h"><span class="st-ic ' + tone + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + icon + '"/></svg></span>' +
+      '<span class="st-l">' + esc(label) + '</span></div>' +
+      '<div class="st-v">' + val + (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</div>' +
+      '<div class="st-n">' + note + '</div></div>';
+  }
+
+  var html = '<section class="pg-head"><div class="pg-head-t"><h1>الاشتراكات</h1>' +
+    '<p>' + studs.length + ' طالب · ' + active + ' نشط · ' + waiting + ' مستني</p></div>' +
+    '<div class="pg-actions"><a class="btn btn-glass btn-sm" href="#/teacher/pay">المدفوعات</a></div></section>';
+
+  html += '<section class="stats" style="grid-template-columns:repeat(3,1fr)">' +
+    kpi('اشتراكات نشطة', active, 'طالب', 'دفعهم متأكد', 'g', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6') +
+    kpi('مستنية', waiting, 'طالب', 'دفعوا ومستنيين تأكيدك', 'a', 'M12 8v5M12 16.4v.2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') +
+    kpi('خطتك', plan ? plan.cap : '—', 'طالب', (t.plan && t.plan.active ? 'مفعّلة' : 'مش مفعّلة') + (expires ? ' · لحد ' + expires.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : ''), 'b', 'M4 7h16v10H4zM4 11h16') +
+  '</section>';
+
+  html += '<section class="card"><div class="card-h"><div><h3>اشتراك كل طالب</h3><p class="card-sub">الحالة بتتغير لما تأكد الدفع</p></div>' +
+    (studs.length ? '<input class="inp" type="search" placeholder="دوّر باسم الطالب" data-search="#subs-rows" style="max-width:240px">' : '') + '</div>';
+  if (!studs.length) {
+    html += '<div class="empty"><b>مفيش طلبة لسه</b><span>لما طالب يسجل، اشتراكه يظهر هنا.</span><button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>';
+  } else {
+    html += '<table class="tbl" id="subs-rows"><thead><tr><th>الطالب</th><th>المرحلة</th><th>الحالة</th><th>آخر دفعة</th><th></th></tr></thead><tbody>' +
+      studs.map(function (st) {
+        var lab = stLabel(st);
+        var p = studentPayState(st);
+        return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name) + '</span></div></td>' +
+          '<td class="muted">' + esc(st.grade || '—') + '</td>' +
+          '<td><span class="pill-s ' + lab[1] + '">' + lab[0] + '</span></td>' +
+          '<td class="muted">' + (p.last && p.last.at ? esc(new Date(p.last.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + ' · ' + Number(p.last.amount || 0).toLocaleString('en-US') + ' ج.م' : '—') + '</td>' +
+          '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  html += '</section>';
+  return html;
+}
+
+function tReviews(t) {
+  var studs = myStudents(t.id);
   var feed = (db.comments || []).filter(function (c) { return c.teacherId === t.id; })
     .sort(function (a, b) { return byDate(b.at, a.at); });
   var lessons = myLessons(t.id).filter(function (l) { return l.cover; }).slice(0, 6);
+  var html = '<section class="pg-head"><div class="pg-head-t"><h1>آراء الطلبة</h1><p>اللي الطلبة كتبوه عنك بعد الحصص</p></div></section>';
+  html += '<section class="card">';
+  if (!feed.length) html += '<div class="empty"><b>مفيش آراء لسه</b><span>لما طالب يكتب رأيه من صفحته هيظهر هنا.</span></div>';
+  else html += '<ul class="people">' + feed.map(function (c) {
+    var st = getStudent(c.studentId);
+    return '<li data-act="open-student" data-id="' + esc(c.studentId) + '" style="align-items:flex-start">' +
+      '<img src="' + esc((st && st.photo) || 'img/avatar-blank.svg') + '" alt="">' +
+      '<div style="flex:1;min-width:0"><b>' + esc(st ? st.name : 'طالب') + '</b>' +
+      '<span style="white-space:normal;line-height:1.7;margin-top:4px;color:#475569">' + esc(c.body) + '</span></div>' +
+      '<span class="people-w">' + esc(when(c.at)) + '</span></li>';
+  }).join('') + '</ul>';
+  html += '</section>';
+  if (lessons.length) {
+    html += '<section class="card" style="margin-top:14px"><div class="card-h"><div><h3>حصص نزلتها</h3><p class="card-sub">آخر الحصص المسجلة على صفحتك</p></div></div>' +
+      '<div class="lesson-strip">' + lessons.map(function (l) {
+        return '<a class="strip-item" href="#/teacher/lessons"><img src="' + esc(l.cover) + '" alt=""><span>' + esc(l.title) + '</span></a>';
+      }).join('') + '</div></section>';
+  }
+  return html;
+}
 
-  var html = '<section class="t-card"><div class="card-head"><h3>آراء الطلبة</h3>' +
-    '<button type="button" class="btn btn-glass btn-sm" data-act="toggle-roster">كل الطلبة (' + studs.length + ')</button></div>' +
-    '<p class="muted-line">اللي الطلبة بيكتبوه عنك، وآخر حصص نزلتها.</p>';
+function tStudents(t) {
+  var studs = myStudents(t.id);
+  var stages = stageList(t);
+  var cur = ui.rosterStage || '';
+  var shown = cur ? studs.filter(function (x) { return x.grade === cur; }) : studs;
+
+  var html = '<section class="pg-head">' +
+    '<div class="pg-head-t"><h1>الطلبة</h1><p>' + studs.length + ' طالب مسجل على النظام</p></div>' +
+    '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>' +
+  '</section>';
 
   if (ui.compose === 'student') {
-    html += '<form data-form="student-add" novalidate style="margin-top:16px">' +
+    html += '<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>طالب جديد</h3><p class="card-sub">الاسم والموبايل مطلوبين، والباقي اختياري</p></div></div>' +
+      '<form data-form="student-add" novalidate>' +
       '<div class="form-grid2">' +
         field({ name: 'name', label: 'اسم الطالب', required: true }) +
         field({ name: 'phone', label: 'رقم الطالب', placeholder: '01xxxxxxxxx', required: true }) +
         field({ name: 'guardian', label: 'اسم ولي الأمر', required: true }) +
         field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', required: true }) +
-        selectField({ name: 'grade', label: 'المرحلة', value: stageList(t)[0] || '', empty: 'اختار', options: stageList(t).map(function (x) { return { value: x, label: x }; }) }) +
+        selectField({ name: 'grade', label: 'المرحلة', value: stages[0] || '', empty: 'اختار', options: stages.map(function (x) { return { value: x, label: x }; }) }) +
       '</div>' +
       photoPicker('ns-photo', '', 'صورة الطالب (اختياري)') +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف الطالب</button>' +
-      '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
-    '</form>';
+      '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div></form></section>';
   }
 
-  if (!feed.length) {
-    html += '<div style="margin-top:14px">' + emptyBox('مفيش آراء لسه', 'لما طالب يكتب رأيه من صفحته هيظهر هنا.') + '</div>';
-  } else {
-    html += '<div class="feed">' + feed.map(function (c) {
-      var st = getStudent(c.studentId);
-      return '<div class="feed-item" data-act="open-student" data-id="' + esc(c.studentId) + '">' +
-        '<img class="avatar" src="' + esc((st && st.photo) || '') + '" alt="" />' +
-        '<div class="grow"><div class="feed-head"><b>' + esc(st ? st.name : 'طالب') + '</b><span>' + esc(when(c.at)) + '</span></div>' +
-        '<p>' + esc(c.body) + '</p></div></div>';
-    }).join('') + '</div>';
-  }
-  html += '</section>';
-
-  if (lessons.length) {
-    html += '<section class="t-card"><h3>حصص نزلتها</h3><div class="lesson-strip">' + lessons.map(function (l) {
-      return '<a class="strip-item" href="#/teacher/lessons">' +
-        '<img src="' + esc(l.cover) + '" alt="" />' +
-        '<span>' + esc(l.title) + '</span>' +
-        (l.trial ? '<i class="pill trial">تجريبية</i>' : '') +
-      '</a>';
-    }).join('') + '</div></section>';
-  }
-
-  if (ui.roster) {
-    var stageNames = stageList(t);
-    var curStage = ui.rosterStage || (stageNames[0] || '');
-    var shown = studs.filter(function (x) { return !curStage || x.grade === curStage; });
-    html += '<section class="t-card"><div class="card-head"><h3>الطلبة (' + studs.length + ')</h3>' +
-      '<button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>' +
-      (stageNames.length ? '<div class="stage-tabs">' + stageNames.map(function (g) {
-        var n = studs.filter(function (x) { return x.grade === g; }).length;
-        return '<button type="button" class="stage-tab' + (g === curStage ? ' on' : '') + '" data-act="roster-stage" data-id="' + esc(g) + '">' + esc(g) + ' <b>' + n + '</b></button>';
-      }).join('') + '</div>' : '') +
-      (shown.length ? shown.map(function (st) {
-        var pay = studentPayState(st);
-        return '<div class="att-row" data-act="open-student" data-id="' + esc(st.id) + '">' +
-          '<img class="avatar sm" src="' + esc(st.photo || '') + '" alt="" />' +
-          '<div class="grow"><b>' + esc(st.name) + '</b><p>' + esc(st.grade || '') + (pay.pending ? ' · دفع مستني تأكيد' : pay.paid ? ' · دفع متأكد' : ' · لسه مدفعش') + '</p></div>' +
-          '<span class="pill">افتح</span></div>';
-      }).join('') : emptyBox('مفيش طلبة في المرحلة دي', 'ضيف طالب واختار مرحلته، أو انقله من ملفه.')) + '</section>';
-  }
+  html += '<section class="card">' +
+    '<div class="card-h"><div><h3>كل الطلبة</h3><p class="card-sub">' + (shown.length ? shown.length + ' في القايمة' : 'مفيش طلبة') + '</p></div>' +
+      '<input class="inp" type="search" placeholder="دوّر بالاسم أو الموبايل" data-search="#students-rows" style="max-width:240px">' +
+    '</div>' +
+    (stages.length ? '<div class="seg">' + [''].concat(stages).map(function (g) {
+      var n = g ? studs.filter(function (x) { return x.grade === g; }).length : studs.length;
+      return '<button type="button" class="seg-i' + (g === cur ? ' on' : '') + '" data-act="roster-stage" data-id="' + esc(g) + '">' + esc(g || 'الكل') + ' <b>' + n + '</b></button>';
+    }).join('') + '</div>' : '') +
+    (shown.length
+      ? '<table class="tbl" id="students-rows"><thead><tr><th>الطالب</th><th>المرحلة</th><th>الموبايل</th><th>ولي الأمر</th><th>الدفع</th><th></th></tr></thead><tbody>' +
+        shown.map(function (st) {
+          var pay = studentPayState(st);
+          var payPill = pay.pending ? '<span class="pill-s centre">مستني تأكيد</span>' : pay.paid ? '<span class="pill-s ok">مدفوع</span>' : '<span class="pill-s">مدفعش</span>';
+          return '<tr data-row data-text="' + esc((st.name || '') + ' ' + (st.phone || '') + ' ' + (st.grade || '')) + '">' +
+            '<td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name) + '</span></div></td>' +
+            '<td class="muted">' + esc(st.grade || '—') + '</td>' +
+            '<td dir="ltr" class="muted">' + esc(st.phone || '—') + '</td>' +
+            '<td class="muted">' + esc(st.guardian || '—') + '</td>' +
+            '<td>' + payPill + '</td>' +
+            '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
+        }).join('') + '</tbody></table>'
+      : '<div class="empty"><b>مفيش طلبة في المرحلة دي</b><span>ضيف طالب واختار مرحلته، أو انقله من ملفه.</span>' +
+        '<button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>') +
+  '</section>';
   return html;
 }
-
 function tPay(t) {
   var reqs = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id; })
     .sort(function (a, b) { return byDate(b.at, a.at); });
   var pending = reqs.filter(function (r) { return r.status === 'pending'; });
-  var done = reqs.filter(function (r) { return r.status !== 'pending'; }).slice(0, 8);
-  var html = '<section class="t-card"><div class="card-head"><h3>طلبات الدفع</h3>' +
-    '<span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + pending.length + ' مستني</span></div>' +
-    '<p class="muted-line">الطالب بيحوّل ويبعت صورة، وإنت بتأكدها. حالته تفضل «مدفعش» لحد ما توافق.</p>';
-  if (!pending.length) html += '<div style="margin-top:14px">' + emptyBox('مفيش طلبات دفع', 'لما طالب يبعت صورة تحويل هتلاقيها هنا.') + '</div>';
-  html += '</section>';
-  pending.forEach(function (r) {
-    var st = getStudent(r.studentId);
-    html += '<section class="t-card pay-card">' +
-      '<div class="card-head"><div><b>' + esc(st ? st.name : 'طالب') + '</b>' +
-        '<p class="muted-line sm">' + esc(payModelLabel(r.model)) + ' · ' + esc(String(r.amount || 0)) + ' ج.م · ' + esc(when(r.at)) + '</p></div>' +
-        '<span class="pill warn">مستني</span></div>' +
-      (r.proof || (r.fileId && getFile(r.fileId)) ? '<img class="pay-shot" src="' + esc(r.proof || getFile(r.fileId).url || getFile(r.fileId).dataUrl) + '" alt="" />' : '<p class="muted-line">مفيش صورة مرفقة.</p>') +
-      '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="pay-confirm" data-id="' + esc(r.id) + '">أكد الدفع</button>' +
-      '<button type="button" class="btn btn-glass" data-act="pay-reject" data-id="' + esc(r.id) + '">ارفض</button></div>' +
-    '</section>';
-  });
-  if (done.length) {
-    html += '<section class="t-card"><h3>اتأكدت</h3>' + done.map(function (r) {
-      var st = getStudent(r.studentId);
-      return '<div class="att-row"><div class="grow"><b>' + esc(st ? st.name : '') + '</b><p>' + esc(payModelLabel(r.model)) + ' · ' + esc(String(r.amount || 0)) + ' ج.م · ' + esc(when(r.at)) + '</p></div>' +
-        '<span class="pill ' + (r.status === 'confirmed' ? 'ok' : 'bad') + '">' + (r.status === 'confirmed' ? 'اتأكد' : 'مرفوض') + '</span></div>';
-    }).join('') + '</section>';
+  var done = reqs.filter(function (r) { return r.status !== 'pending'; });
+  var total = done.filter(function (r) { return r.status === 'confirmed'; }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+  var thisMonth = done.filter(function (r) {
+    var d = new Date(r.at), n = new Date();
+    return r.status === 'confirmed' && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
+  }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+
+  function kpi(label, val, unit, note, tone, icon) {
+    return '<div class="st"><div class="st-h"><span class="st-ic ' + tone + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + icon + '"/></svg></span>' +
+      '<span class="st-l">' + esc(label) + '</span></div>' +
+      '<div class="st-v">' + val + (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</div>' +
+      '<div class="st-n">' + note + '</div></div>';
   }
+
+  var html = '<section class="pg-head"><div class="pg-head-t"><h1>المدفوعات</h1>' +
+    '<p>' + reqs.length + ' عملية على النظام · ' + pending.length + ' مستنية تأكيد</p></div></section>';
+
+  html += '<section class="stats" style="grid-template-columns:repeat(3,1fr)">' +
+    kpi('إجمالي المتحصل', total.toLocaleString('en-US'), 'ج.م', done.filter(function (r) { return r.status === 'confirmed'; }).length + ' دفعة مؤكدة', 'g', 'M3 7h18v10H3zM3 11h18') +
+    kpi('الشهر ده', thisMonth.toLocaleString('en-US'), 'ج.م', 'من أول الشهر لحد النهاردة', 'b', 'M4 20V10M10 20V4M16 20v-7M22 20H2') +
+    kpi('مستني تأكيد', pending.length, 'طلب', pending.length ? 'محتاج مراجعتك' : 'مفيش حاجة مستنية', 'a', 'M12 8v5M12 16.4v.2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') +
+  '</section>';
+
+  html += '<section class="card"><div class="card-h"><div><h3>طلبات مستنية</h3><p class="card-sub">الطالب بيبعت صورة التحويل، وإنت بتأكدها</p></div>' +
+    '<span class="pill-s' + (pending.length ? ' centre' : ' ok') + '">' + (pending.length ? pending.length + ' مستني' : 'كله متأكد') + '</span></div>';
+  if (!pending.length) {
+    html += '<div class="empty"><b>مفيش طلبات دفع</b><span>لما طالب يبعت صورة تحويل هتلاقيها هنا.</span></div>';
+  } else {
+    html += '<div class="pay-grid">' + pending.map(function (r) {
+      var st = getStudent(r.studentId) || {};
+      var shot = r.proof || (r.fileId && getFile(r.fileId) ? (getFile(r.fileId).url || getFile(r.fileId).dataUrl) : '');
+      return '<div class="pay-item"><div class="pay-item-h"><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || 'طالب') + '</span></div>' +
+        '<span class="pill-s centre">مستني</span></div>' +
+        '<p class="card-sub" style="margin:6px 0 10px">' + esc(payModelLabel(r.model)) + ' · ' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م · ' + esc(when(r.at)) + '</p>' +
+        (shot ? '<img class="pay-shot" src="' + esc(shot) + '" alt="">' : '<p class="card-sub">مفيش صورة مرفقة.</p>') +
+        '<div class="pay-actions"><button type="button" class="btn btn-solid btn-sm" data-act="pay-confirm" data-id="' + esc(r.id) + '">أكد الدفع</button>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="pay-reject" data-id="' + esc(r.id) + '">ارفض</button></div></div>';
+    }).join('') + '</div>';
+  }
+  html += '</section>';
+
+  html += '<section class="card" style="margin-top:14px"><div class="card-h"><div><h3>كل العمليات</h3><p class="card-sub">' + (done.length ? done.length + ' عملية' : 'مفيش عمليات لسه') + '</p></div>' +
+    (done.length ? '<input class="inp" type="search" placeholder="دوّر باسم الطالب" data-search="#pay-rows" style="max-width:240px">' : '') + '</div>';
+  if (!done.length) {
+    html += '<div class="empty"><b>مفيش عمليات لسه</b><span>أول دفعة تتأكد هتظهر هنا.</span></div>';
+  } else {
+    html += '<table class="tbl" id="pay-rows"><thead><tr><th>الطالب</th><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>' +
+      done.map(function (r) {
+        var st = getStudent(r.studentId) || {};
+        return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || '—') + '</span></div></td>' +
+          '<td class="muted">' + esc(payModelLabel(r.model)) + '</td>' +
+          '<td>' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م</td>' +
+          '<td class="muted">' + esc(new Date(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
+          '<td><span class="pill-s ' + (r.status === 'confirmed' ? 'ok' : '') + '">' + (r.status === 'confirmed' ? 'متأكد' : 'مرفوض') + '</span></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  html += '</section>';
   return html;
 }
 
@@ -3819,6 +3941,11 @@ function readHoursGrid() {
 }
 
 function tSettings(t) {
+  return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1><p>الخطة، الإيميل، بياناتك، وطرق التحصيل</p></div></section>' +
+    '<div class="set-stack">' + tSettingsBody(t) + '</div>';
+}
+
+function tSettingsBody(t) {
   var groups = myGroups(t.id);
   var used = dbSize();
   var pct = Math.min(100, Math.round((used / 5e6) * 100));
@@ -4723,6 +4850,7 @@ function onClick(e) {
       tq.phonePromptSeen = true; saveDB(); render(); break;
     case 'cancel': ui.compose = null; ui.editId = null; ui.err = {}; render(); break;
     case 'new-lesson': ui.compose = 'lesson'; ui.editId = null; render(); break;
+    case 'lesson-kind': ui.lessonKind = el.getAttribute('data-id') || ''; render(); break;
     case 'edit-lesson': ui.compose = 'lesson'; ui.editId = id; render(); break;
     case 'del-lesson':
       if (confirm('تمسح الحصة دي؟')) {
