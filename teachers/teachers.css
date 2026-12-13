@@ -606,3 +606,17 @@ body.app-body:not(.s-shell) .strip-item span{display:block;padding:8px 10px;font
 .note svg{width:16px;height:16px;stroke:#2563EB;fill:none;stroke-width:2;flex:0 0 auto;margin-top:2px}
 .warn-line{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:14px;padding:12px 14px;font-size:.84rem}
 .warn-line a{color:#B45309;text-decoration:underline}
+
+/* ---------- live / reports / staff / help ---------- */
+.sec-t{font-size:.78rem;font-weight:600;color:#64748B;margin:16px 0 2px}
+details.faq{border-bottom:1px solid #F1F5F9;padding:12px 0}
+details.faq:last-child{border-bottom:0;padding-bottom:0}
+details.faq summary{cursor:pointer;font-size:.88rem;font-weight:600;color:#111827;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary:after{content:'+';color:#94A3B8;font-weight:600;font-size:1rem;line-height:1}
+details.faq[open] summary:after{content:'–'}
+details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
+.check-row .grow{display:flex;flex-direction:column;gap:2px}
+.check-row b{font-size:.85rem;font-weight:600;color:#111827}
+.check-row em{font-size:.75rem;color:#64748B;font-style:normal}
+.check-row input[type=checkbox]{width:18px;height:18px;accent-color:#2563EB;flex:0 0 auto}

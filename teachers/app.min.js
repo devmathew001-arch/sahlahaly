@@ -2229,6 +2229,7 @@ var T_NAV = [
     ['requests', 'الطلبات', 'M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0'],
     ['classrooms', 'الفصول', 'M4 6h7v12H4zM13 6h7v12h-7z'],
     ['lessons', 'الحصص', 'M4 5h16v11H4zM8 20h8'],
+    ['live', 'الحصص المباشرة', 'M15 10l5-3v10l-5-3zM3 6h12v12H3z'],
     ['handouts', 'الملازم', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6'],
     ['exams', 'الامتحانات', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
     ['homework', 'الواجبات', 'M12 3v12M8 11l4 4 4-4M4 20h16'],
@@ -2239,15 +2240,274 @@ var T_NAV = [
     ['pay', 'المدفوعات', 'M3 7h18v10H3zM3 11h18'],
     ['subs', 'الاشتراكات', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6'],
     ['chat', 'الرسائل', 'M4 5h16v10H9l-5 4z'],
-    ['announcements', 'الإعلانات', 'M4 10v4l12 5V5L4 10zM18 9v6']
+    ['announcements', 'الإعلانات', 'M4 10v4l12 5V5L4 10zM18 9v6'],
+    ['reports', 'التقارير', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
   ]},
   { g: 'الموقع', items: [
     ['__site', 'صفحتي على الموقع', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18']
   ]},
   { g: 'النظام', items: [
+    ['staff', 'الصلاحيات', 'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 8v6M17 11h6'],
+    ['help', 'المساعدة', 'M12 17h.01M9.1 9a3 3 0 1 1 4.2 2.8c-.8.4-1.3 1.2-1.3 2.2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
     ['settings', 'الإعدادات', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2']
   ]}
 ];
+
+
+/* ---------- live classes ---------- */
+function tLive(t) {
+  var now = new Date();
+  var all = myLessons(t.id).filter(function (l) { return l.kind === 'live'; });
+  var liveNow = all.filter(function (l) {
+    var st = new Date(l.startsAt).getTime();
+    return now.getTime() >= st && now.getTime() <= st + (Number(l.duration) || 90) * 60000;
+  });
+  var upcoming = all.filter(function (l) { return new Date(l.startsAt) > now; })
+    .sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var past = all.filter(function (l) { return new Date(l.startsAt) <= now && liveNow.indexOf(l) < 0; })
+    .sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
+  var room = t.stream || 'https://meet.google.com/new';
+
+  var stats = '<div class="stats s4">' +
+    statCell(liveNow.length, 'شغالة دلوقتي', '#/teacher/live') +
+    statCell(upcoming.length, 'حصة جاية', '#/teacher/live') +
+    statCell(all.length, 'إجمالي المباشر', '#/teacher/live') +
+    statCell(past.length, 'خلصت', '#/teacher/live') +
+  '</div>';
+
+  function row(l, status, tone) {
+    var g = l.groupId ? getGroup(l.groupId) : null;
+    var link = l.streamUrl || room;
+    return '<div class="att-row"><div class="grow"><b>' + esc(l.title) + '</b>' +
+      '<p>' + (g ? esc(g.name) + ' · ' : '') + esc(when(l.startsAt)) + (l.duration ? ' · ' + esc(l.duration) + ' دقيقة' : '') + '</p></div>' +
+      '<span class="pill ' + tone + '">' + status + '</span>' +
+      '<a class="btn btn-glass btn-sm" href="' + esc(link) + '" target="_blank" rel="noopener">افتح الغرفة</a>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(link) + '">انسخ اللينك</button>' +
+    '</div>';
+  }
+
+  var list = '<section class="t-card"><div class="card-head"><h3>الحصص المباشرة</h3><span class="pill">' + all.length + '</span></div>' +
+    '<p class="muted-line">كل حصة مباشرة ليها غرفة على Google Meet، واللينك بيظهر للطالب في صفحته.</p>' +
+    (all.length ? '' : '<div style="margin-top:12px">' + emptyBox('مفيش حصص مباشرة لسه', 'اعمل حصة من صفحة الحصص واختار النوع «مباشر».') + '</div>') +
+    (liveNow.length ? '<h4 class="sec-t">شغالة دلوقتي</h4>' + liveNow.map(function (l) { return row(l, 'شغالة', 'ok'); }).join('') : '') +
+    (upcoming.length ? '<h4 class="sec-t">الجاية</h4>' + upcoming.slice(0, 6).map(function (l) { return row(l, 'قادمة', 'warn'); }).join('') : '') +
+    (past.length ? '<h4 class="sec-t">خلصت</h4>' + past.slice(0, 6).map(function (l) { return row(l, 'خلصت', 'ghost'); }).join('') : '') +
+  '</section>';
+
+  var side = '<section class="t-card"><div class="card-head"><h3>غرفتك</h3><span class="pill">Meet</span></div>' +
+    '<p class="muted-line">الغرفة الافتراضية اللي بتفتحها لكل حصة.</p>' +
+    '<div class="form-actions"><a class="btn btn-solid btn-sm" href="' + esc(room) + '" target="_blank" rel="noopener">افتح غرفة جديدة</a>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(room) + '">انسخ اللينك</button></div>' +
+    '<div class="row-item" style="margin-top:14px"><div class="grow"><b>ابعت اللينك للمرحلة</b><p>من صفحة الحصص، افتح الحصة وحط لينك الغرفة، والطلبة هيشوفوه في صفحتهم.</p></div></div>' +
+    '<div class="row-item"><div class="grow"><b>قبل ما تبدأ</b><p>اتأكد إن الحصة منشورة للمرحلة الصح، وإن الطلبة عندهم حسابات.</p></div></div>' +
+    '<div class="row-item"><div class="grow"><b>مش لاقي حصة؟</b><p>الحصص اللي نوعها «مسجل» أو «في المركز» مش بتظهر هنا.</p></div></div>' +
+  '</section>';
+
+  return stats + '<div class="t-split">' + list + side + '</div>';
+}
+
+/* ---------- reports ---------- */
+function tReports(t) {
+  var now = new Date();
+  var studs = myStudents(t.id);
+  var lessons = myLessons(t.id);
+  var subs = (db.subs || []).filter(function (x) { return studs.some(function (st) { return st.id === x.studentId; }); });
+  var att = (db.attendance || []).filter(function (a) { return studs.some(function (st) { return st.id === a.studentId; }); });
+  var pays = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && r.status === 'confirmed'; });
+  var pend = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && r.status === 'pending'; });
+
+  var MN = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var keys = [], lbls = [];
+  for (var i = 5; i >= 0; i--) {
+    var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    keys.push(d.getFullYear() + '-' + (d.getMonth() + 1));
+    lbls.push(MN[d.getMonth()]);
+  }
+  function mk(iso) { var x = new Date(iso); return isNaN(x) ? '' : x.getFullYear() + '-' + (x.getMonth() + 1); }
+  var revenue = keys.map(function (k) {
+    return pays.filter(function (r) { return mk(r.at) === k; }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+  });
+  var maxRev = Math.max.apply(null, revenue.concat([1]));
+  var chart = '<div class="chart">' + revenue.map(function (v, idx) {
+    var pct = Math.round((v / maxRev) * 100);
+    return '<div class="chart-col"><span class="chart-val">' + (v ? v.toLocaleString('en-US') : '0') + '</span>' +
+      '<div class="chart-track"><i style="height:' + (v ? Math.max(pct, 4) : 0) + '%' + (v ? '' : ';display:none') + '"></i></div>' +
+      '<span class="chart-lbl">' + esc(lbls[idx]) + '</span></div>';
+  }).join('') + '</div>';
+
+  var attTotal = att.length;
+  var attPresent = att.filter(function (a) { return a.status !== 'absent'; }).length;
+  var attRate = attTotal ? Math.round((attPresent / attTotal) * 100) : 0;
+  var released = subs.filter(function (x) { return x.releasedAt; });
+  function pctOf(x) {
+    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+    var max = w ? workMax(w) : 0;
+    if (!max) return null;
+    return Math.max(0, Math.min(100, Math.round((subTotal(x) / max) * 100)));
+  }
+  var scores = released.map(pctOf).filter(function (v) { return v !== null; });
+  var avgScore = scores.length ? Math.round(scores.reduce(function (a, b) { return a + b; }, 0) / scores.length) : 0;
+  var thisMonth = revenue[5] || 0;
+  var owed = pend.reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+
+  var stats = '<div class="stats s4">' +
+    statCell(thisMonth.toLocaleString('en-US'), 'إيراد الشهر (ج.م)', '#/teacher/pay') +
+    statCell(owed.toLocaleString('en-US'), 'مستني تأكيد (ج.م)', '#/teacher/pay') +
+    statCell(attRate + '%', 'نسبة الحضور', '#/teacher/attendance') +
+    statCell(avgScore + '%', 'متوسط الدرجات', '#/teacher/grades') +
+  '</div>';
+
+  var byStage = {};
+  studs.forEach(function (st) {
+    var k = st.grade || 'بدون مرحلة';
+    byStage[k] = byStage[k] || { students: 0, subs: 0, att: 0, attOk: 0 };
+    byStage[k].students++;
+  });
+  subs.forEach(function (x) {
+    var st = getStudent(x.studentId); if (!st) return;
+    var k = st.grade || 'بدون مرحلة'; if (!byStage[k]) return;
+    byStage[k].subs++;
+  });
+  att.forEach(function (a) {
+    var st = getStudent(a.studentId); if (!st) return;
+    var k = st.grade || 'بدون مرحلة'; if (!byStage[k]) return;
+    byStage[k].att++;
+    if (a.status !== 'absent') byStage[k].attOk++;
+  });
+  var stageKeys = Object.keys(byStage);
+  var stageTable = '<div class="table-wrap"><table class="tbl"><thead><tr><th>المرحلة</th><th>طلبة</th><th>تسليمات</th><th>حضور</th></tr></thead><tbody>' +
+    (stageKeys.length ? stageKeys.map(function (k) {
+      var r = byStage[k];
+      var pct = r.att ? Math.round((r.attOk / r.att) * 100) : 0;
+      return '<tr><td><b>' + esc(k) + '</b></td><td>' + r.students + '</td><td>' + r.subs + '</td>' +
+        '<td><span class="pill ' + (pct >= 75 ? 'ok' : (pct ? 'warn' : 'ghost')) + '">' + pct + '%</span></td></tr>';
+    }).join('') : '<tr><td colspan="4">' + emptyBox('مفيش بيانات لسه', 'أول ما تضيف طلبة وتحضر حصص، الأرقام هتظهر هنا.') + '</td></tr>') +
+  '</tbody></table></div>';
+
+  var ranked = studs.map(function (st) {
+    var mine = released.filter(function (x) { return x.studentId === st.id; });
+    var vals = mine.map(pctOf).filter(function (v) { return v !== null; });
+    var avg = vals.length ? Math.round(vals.reduce(function (a, b) { return a + b; }, 0) / vals.length) : -1;
+    return { st: st, avg: avg, count: vals.length };
+  }).filter(function (x) { return x.avg >= 0; }).sort(function (a, b) { return b.avg - a.avg; }).slice(0, 5);
+
+  var topCard = '<section class="t-card"><div class="card-head"><h3>أعلى الطلبة</h3><span class="pill">' + ranked.length + '</span></div>' +
+    (ranked.length ? ranked.map(function (x, i) {
+      return '<div class="att-row"><span class="pill">' + (i + 1) + '</span><div class="grow"><b>' + esc(x.st.name) + '</b>' +
+        '<p>' + esc(x.st.grade || '') + ' · ' + x.count + ' تسليم</p></div>' +
+        '<span class="pill ok">' + x.avg + '%</span></div>';
+    }).join('') : emptyBox('مفيش درجات معتمدة لسه', 'اعتمد درجات أول امتحان وهتلاقي الترتيب هنا.')) +
+  '</section>';
+
+  var chartCard = '<section class="t-card"><div class="card-head"><h3>الإيراد آخر 6 شهور</h3>' +
+    '<span class="pill">' + revenue.reduce(function (a, b) { return a + b; }, 0).toLocaleString('en-US') + ' ج.م</span></div>' + chart + '</section>';
+
+  var stageCard = '<section class="t-card"><div class="card-head"><h3>أداء المراحل</h3><span class="pill">' + stageKeys.length + '</span></div>' + stageTable + '</section>';
+
+  return stats + '<div class="t-split">' + chartCard + topCard + '</div>' + stageCard;
+}
+
+/* ---------- staff and permissions ---------- */
+function tStaff(t) {
+  var asst = t.assistant || {};
+  var perms = t.perms || { students: true, exams: true, messages: true, payments: false, reports: false };
+  var onCount = Object.keys(perms).filter(function (k) { return perms[k]; }).length;
+
+  var stats = '<div class="stats s4">' +
+    statCell(asst.name ? 1 : 0, 'مساعد مسجل', '#/teacher/staff') +
+    statCell(onCount, 'صلاحية مفتوحة', '#/teacher/staff') +
+    statCell(5 - onCount, 'صلاحية مقفولة', '#/teacher/staff') +
+    statCell(perms.payments ? 'بيشوف' : 'مش بيشوف', 'المدفوعات', '#/teacher/staff') +
+  '</div>';
+
+  var assistantCard = '<section class="t-card"><div class="card-head"><h3>المساعد</h3>' +
+      (asst.name ? '<span class="pill ok">مربوط</span>' : '<span class="pill ghost">مفيش</span>') + '</div>' +
+    '<p class="muted-line">المساعد بيساعدك في الحضور والتصحيح والرد على الطلبة.</p>' +
+    '<form data-form="staff-save" novalidate style="margin-top:12px">' +
+      field({ name: 'sname', label: 'اسم المساعد', value: asst.name || '', placeholder: 'محمد سعيد' }) +
+      field({ name: 'sphone', label: 'موبايل المساعد', value: asst.phone || '', placeholder: '01012345678' }) +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ</button></div>' +
+    '</form>' +
+    noteBox('الدخول المنفصل للمساعد لسه مش مبني. دلوقتي البيانات بتتحفظ هنا، والمساعد بيدخل بحسابك لحد ما نفتح له حساب لوحده.') +
+  '</section>';
+
+  var permRows = [
+    ['students', 'الطلبة', 'يضيف ويعدل بيانات الطلبة والطلبات'],
+    ['exams', 'الامتحانات والواجبات', 'يعمل امتحانات ويصحح'],
+    ['messages', 'الرسائل والإعلانات', 'يبعت للطلبة وينشر إعلانات'],
+    ['payments', 'المدفوعات', 'يشوف ويأكد التحويلات'],
+    ['reports', 'التقارير', 'يشوف الأرقام والإيرادات']
+  ];
+  var permCard = '<section class="t-card"><div class="card-head"><h3>الصلاحيات</h3><span class="pill">' + onCount + ' / 5</span></div>' +
+    '<p class="muted-line">اللي المساعد يقدر يعمله في حسابك.</p>' +
+    '<form data-form="perms-save" novalidate style="margin-top:12px">' +
+      '<div class="check-list" style="grid-template-columns:1fr">' +
+        permRows.map(function (r) {
+          return '<label class="check-row"><input type="checkbox" name="perm-' + r[0] + '"' + (perms[r[0]] ? ' checked' : '') + ' />' +
+            '<span class="grow"><b>' + r[1] + '</b><em>' + r[2] + '</em></span></label>';
+        }).join('') +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الصلاحيات</button></div>' +
+    '</form>' +
+  '</section>';
+
+  return stats + '<div class="t-split even">' + assistantCard + permCard + '</div>';
+}
+
+/* ---------- help ---------- */
+function tHelp(t) {
+  var reqs = (db.support || []).filter(function (r) { return r.teacherId === t.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var wa = 'https://wa.me/201289301046';
+
+  var stats = '<div class="stats s4">' +
+    statCell(reqs.filter(function (r) { return r.status === 'open'; }).length, 'طلب مفتوح', '#/teacher/help') +
+    statCell(reqs.length, 'طلباتك', '#/teacher/help') +
+    statCell('24 ساعة', 'وقت الرد', '#/teacher/help') +
+    statCell('واتساب', 'أسرع طريق', '#/teacher/help') +
+  '</div>';
+
+  var contact = '<section class="t-card"><div class="card-head"><h3>كلّمنا</h3></div>' +
+    '<p class="muted-line">لو حاجة واقفة في شغلك، ابعتلنا وهنرجعلك على واتساب.</p>' +
+    '<div class="form-actions" style="margin-top:12px">' +
+      '<a class="btn btn-solid btn-sm" href="' + wa + '" target="_blank" rel="noopener noreferrer">واتساب سهلها لي</a>' +
+    '</div>' +
+    '<form data-form="support-add" novalidate style="margin-top:16px">' +
+      selectField({ name: 'stopic', label: 'نوع المشكلة', required: true, value: '', empty: 'اختار', options: [
+        { value: 'account', label: 'حساب أو دخول' },
+        { value: 'students', label: 'طلبة أو طلبات' },
+        { value: 'payments', label: 'مدفوعات أو اشتراك' },
+        { value: 'exams', label: 'امتحانات أو تصحيح' },
+        { value: 'other', label: 'حاجة تانية' }
+      ] }) +
+      field({ name: 'sbody', label: 'المشكلة', textarea: true, required: true, placeholder: 'اكتب اللي حصل بالتفصيل، وأي رسالة ظهرتلك.' }) +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">ابعت الطلب</button></div>' +
+    '</form>' +
+  '</section>';
+
+  var faq = [
+    ['إزاي أضيف طالب؟', 'من صفحة الطلبة، اضغط «ضيف طالب» واكتب الاسم والموبايل وولي الأمر والمرحلة. النظام بيطلعله كلمة سر تدخله صفحته.'],
+    ['إزاي الطالب يشوف حصصه؟', 'الطالب بيدخل من صفحتك على الموقع بنفس الموبايل وكلمة السر، وبيشوف حصص ومهام وملازم مرحلته بس.'],
+    ['إزاي أستلم فلوس؟', 'حدد طريقتك في الإعدادات (انستاباي أو محفظة أو فوري)، والطالب بيبعت إثبات التحويل وإنت بتأكده من صفحة المدفوعات.'],
+    ['إزاي أصحح امتحان؟', 'الأسئلة الموضوعية بتتصحح لوحدها. المقالي بتظهر في صفحة التصحيح، بتحط الدرجة وتضغط «اعتمد الدرجة».'],
+    ['إزاي أنشر صفحتي؟', 'من الإعدادات، وطالما اشتراكك ساري صفحتك بتظهر على الموقع وبتقدر تنشر حصص وملازم.']
+  ];
+  var faqCard = '<section class="t-card"><div class="card-head"><h3>أسئلة شائعة</h3><span class="pill">' + faq.length + '</span></div>' +
+    faq.map(function (q) {
+      return '<details class="faq"><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>';
+    }).join('') +
+  '</section>';
+
+  var mineCard = '<section class="t-card"><div class="card-head"><h3>طلباتك</h3><span class="pill">' + reqs.length + '</span></div>' +
+    (reqs.length ? reqs.slice(0, 8).map(function (r) {
+      var topics = { account: 'حساب أو دخول', students: 'طلبة أو طلبات', payments: 'مدفوعات أو اشتراك', exams: 'امتحانات أو تصحيح', other: 'حاجة تانية' };
+      return '<div class="att-row"><div class="grow"><b>' + esc(topics[r.topic] || r.topic) + '</b>' +
+        '<p>' + esc(when(r.at)) + '</p></div>' +
+        '<span class="pill ' + (r.status === 'open' ? 'warn' : 'ok') + '">' + (r.status === 'open' ? 'مفتوح' : 'اترد عليه') + '</span></div>';
+    }).join('') : emptyBox('مفيش طلبات', 'لو حاجة وقفت معاك، ابعت طلب من الفورم وهيتسجل هنا.')) +
+  '</section>';
+
+  return stats + '<div class="t-split even">' + contact + faqCard + '</div>' + mineCard;
+}
 
 function drawTeacherShell(tab) {
   document.body.classList.remove('s-shell');
@@ -2349,7 +2609,11 @@ function viewTeacher(tab) {
     attendance: ['الحضور', 'حضور الطلبة في الحصص'],
     grades: ['التصحيح', 'التسليمات اللي مستنية درجاتك'],
     chat: ['الرسائل', 'كلامك مع الطلبة في مكان واحد'],
-    announcements: ['الإعلانات', 'اللي بتوصل لطلبك']
+    announcements: ['الإعلانات', 'اللي بتوصل لطلبك'],
+    live: ['الحصص المباشرة', 'غرفك ولينكات الحصص'],
+    reports: ['التقارير', 'أرقامك في مكان واحد'],
+    staff: ['الصلاحيات', 'المساعد وصلاحياته'],
+    help: ['المساعدة', 'الدعم والأسئلة الشائعة']
   };
   if (T_HEADS[tab]) {
     html += '<section class="pg-head"><div class="pg-head-t"><h1>' + T_HEADS[tab][0] + '</h1><p>' + T_HEADS[tab][1] + '</p></div></section>';
@@ -2368,6 +2632,10 @@ function viewTeacher(tab) {
     case 'attendance': html += tAttendance(t); break;
     case 'grades': html += tGrades(t); break;
     case 'announcements': html += tAnns(t); break;
+    case 'live': html += tLive(t); break;
+    case 'reports': html += tReports(t); break;
+    case 'staff': html += tStaff(t); break;
+    case 'help': html += tHelp(t); break;
     case 'chat': html += tChat(t); break;
     case 'settings': html += tSettings(t); break;
     default: html += tOverview(t);
@@ -4909,6 +5177,9 @@ function onClick(e) {
     case 'nav-toggle': document.body.classList.toggle('nav-open'); break;
     case 'nav-collapse': document.body.classList.toggle('nav-collapsed'); break;
     case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;
+    case 'copy-url':
+      var cu = e.target.closest('[data-act="copy-url"]');
+      copyText(cu ? cu.getAttribute('data-url') : ''); break;
     case 'push-server': sbPush(); toast('بنحاول نرفع بياناتك تاني…'); break;
     case 'phone-toggle': break;
     case 'phone-on':
@@ -5563,6 +5834,34 @@ function onSubmit(e) {
     saveDB();
     toast('اتنقل لـ ' + ((getGroup(d.groupId) || {}).name || 'المرحلة'));
     render(); return;
+  }
+
+  if (kind === 'staff-save') {
+    var tS = getTeacher(sess.id);
+    if (d.sname && d.sname.length < 3) ui.err.sname = 'اكتب اسم المساعد.';
+    if (d.sphone && !phoneOk(d.sphone)) ui.err.sphone = 'رقم مصري صحيح، 11 رقم.';
+    if (Object.keys(ui.err).length) { render(); toast('راجع الحقول'); return; }
+    tS.assistant = { name: d.sname || '', phone: d.sphone || '' };
+    saveDB(); toast('بيانات المساعد اتحفظت'); render(); return;
+  }
+
+  if (kind === 'perms-save') {
+    var tP = getTeacher(sess.id);
+    var keys = ['students', 'exams', 'messages', 'payments', 'reports'];
+    var perms = {};
+    keys.forEach(function (k) { perms[k] = form.querySelector('[name="perm-' + k + '"]').checked; });
+    tP.perms = perms;
+    saveDB(); toast('الصلاحيات اتحفظت'); render(); return;
+  }
+
+  if (kind === 'support-add') {
+    var tSup = getTeacher(sess.id);
+    if (!d.stopic) ui.err.stopic = 'اختار نوع المشكلة.';
+    if (!d.sbody || d.sbody.length < 10) ui.err.sbody = 'اكتب المشكلة في سطرين على الأقل.';
+    if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
+    if (!db.support) db.support = [];
+    db.support.push({ id: uid('sup-'), teacherId: tSup.id, topic: d.stopic, body: d.sbody, at: nowISO(), status: 'open' });
+    saveDB(); toast('وصلتنا، هنرد عليك على واتساب'); render(); return;
   }
 
   if (kind === 'handout-add') {
