@@ -1341,6 +1341,8 @@ function render() {
     return;
   }
   if (p[0] === 'teacher' && p[1] === 'login') {
+    /* a device that already signed in goes straight in, no login screen */
+    if (sess && sess.role === 'teacher' && sess.tok) { location.replace('#/teacher/overview'); return; }
     setTop(''); setTabs(null);
     app.innerHTML = (p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin()) + authNote();
     afterRender(); return;
@@ -1729,7 +1731,7 @@ function viewTeacherLogin() {
     '<p class="muted-line" id="gsi-hint" style="margin:10px 0 0">الدخول بجوجل بيتظبط دلوقتي. جرّب بعد شوية.</p>' +
     '<button type="button" class="btn btn-glass" id="passkey-btn" data-act="passkey-signin" hidden style="margin-top:10px">ادخل بالبصمة أو الوجه</button>' +
     errFor('login') +
-    (ui.emailCode ? body : '<button type="button" class="link-btn" data-act="email-code-toggle">ليس لدي حساب على جوجل</button>') +
+    (ui.emailCode ? body : '') +
   '</section>' +
   '<section class="t-card"><p style="margin:0;font-size:.86rem;color:var(--muted)">لو عندك حساب قديم على النظام ده، ادخل بنفس حساب جوجل اللي هتستخدمه وهنربطه بشغلك.</p></section>';
 }
