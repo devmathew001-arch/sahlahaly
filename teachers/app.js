@@ -99,7 +99,7 @@ function blankDB() {
 }
 function loadDB() {
   try { db = JSON.parse(localStorage.getItem(DBKEY) || 'null'); } catch (e) { db = null; }
-  if (!db || !db.v) { db = blankDB(); seedDemo(); saveDB(); }
+  if (!db || !db.v) { db = blankDB(); seedDemo(); migrateDB(); saveDB(); }
   else migrateDB();
 }
 function migrateDB() {
