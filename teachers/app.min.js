@@ -153,6 +153,16 @@ function migrateDB() {
     if (l.mapUrl === undefined) { l.mapUrl = ''; changed = true; }
   });
   (function () {
+    var demoR = null;
+    db.teachers.forEach(function (t) { if (t.demo) demoR = t; });
+    if (demoR) {
+      var demoRatings = { cm1: 5, cm2: 4, cm3: 5 };
+      (db.comments || []).forEach(function (c) {
+        if (demoRatings[c.id] && !c.rating) { c.rating = demoRatings[c.id]; changed = true; }
+      });
+    }
+  })();
+  (function () {
     var demo = null;
     db.teachers.forEach(function (t) { if (t.demo) demo = t; });
     if (!demo) return;
@@ -313,9 +323,9 @@ function seedDemo() {
   });
   db.lessons.forEach(function (l) { if (l.id === 'l0') l.trial = true; if (l.id === 'l3') { l.mapUrl = 'https://maps.google.com/?q=30.0444,31.2357'; } });
 
-  db.comments.push({ id: 'cm1', teacherId: T, studentId: 's1', body: 'شرح حضرتك خلّاني أفهم الحركة الدائرية أخيراً، والمسائل اللي في آخر الحصة هي اللي جابتلي الدرجة.', at: new Date(now - 26 * H).toISOString() });
-  db.comments.push({ id: 'cm2', teacherId: T, studentId: 's2', body: 'أحب الحصص المسجلة عشان أرجع أسمع الجزء الصعب تاني قبل الامتحان.', at: new Date(now - 50 * H).toISOString() });
-  db.comments.push({ id: 'cm3', teacherId: T, studentId: 's3', body: 'المدرس بيصحح الواجب بسرعة وبيكتب ملاحظات مفيدة.', at: new Date(now - 74 * H).toISOString() });
+  db.comments.push({ id: 'cm1', teacherId: T, studentId: 's1', rating: 5, body: 'شرح حضرتك خلّاني أفهم الحركة الدائرية أخيراً، والمسائل اللي في آخر الحصة هي اللي جابتلي الدرجة.', at: new Date(now - 26 * H).toISOString() });
+  db.comments.push({ id: 'cm2', teacherId: T, studentId: 's2', rating: 4, body: 'أحب الحصص المسجلة عشان أرجع أسمع الجزء الصعب تاني قبل الامتحان.', at: new Date(now - 50 * H).toISOString() });
+  db.comments.push({ id: 'cm3', teacherId: T, studentId: 's3', rating: 5, body: 'المدرس بيصحح الواجب بسرعة وبيكتب ملاحظات مفيدة.', at: new Date(now - 74 * H).toISOString() });
 
   db.handouts.push({ id: 'hd1', teacherId: T, groupId: 'تالتة ثانوي', title: 'مذكرة الفصل الأول — الحركة الدائرية', fileId: 'f-book', at: new Date(now - 6 * 24 * H).toISOString() });
   db.handouts.push({ id: 'hd2', teacherId: T, groupId: 'تانية ثانوي', title: 'ورقة حصة المركز', fileId: 'f-handout', at: new Date(now - 2 * 24 * H).toISOString() });
@@ -3184,39 +3194,54 @@ function tLessons(t) {
   if (!lessons.length) {
     html += emptyBox('مفيش حصص', 'اعمل أول حصة: عنوان ووقت ونوع، وارفع ورقة الحصة.');
   } else {
-    html += '<div id="lessons-list">';
+    html += '<div id="lessons-list" class="feed">';
     lessons.forEach(function (l) {
       var g = l.groupId ? getGroup(l.groupId) : null;
       var past = new Date(l.startsAt) < new Date();
       var cover = l.cover || '';
       var gs = l.groupId ? groupStudents(l.groupId) : [];
       var watched = gs.filter(function (x) { return watchProgress(l, x) > 0; }).length;
-      html += '<article class="lesson-card ' + esc(l.kind) + '">' +
-        (l.kind === 'recorded' && cover ? '<div class="lc-cover"><img src="' + esc(cover) + '" alt="" /></div>' : '') +
-        '<div class="lc-body">' +
-          '<div class="lc-top"><span class="pill ' + (l.kind === 'live' && !past ? 'live' : '') + '">' + esc(lessonKindLabel(l.kind)) + '</span>' +
-            (past ? '<span class="pill ghost">خلصت</span>' : '<span class="pill">' + esc(until(l.startsAt)) + '</span>') + '</div>' +
-          '<h4>' + esc(l.title) + '</h4>' +
-          '<p class="lc-meta">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة' + (g ? ' · ' + esc(g.name) : '') + '</p>' +
-          (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
-          '<div class="lc-tags">' +
-            (l.kind === 'live' && l.streamUrl ? '<span class="pill ok">لينك الحصة · ' + esc(meetingHostLabel(l.streamUrl)) + '</span>' : '') +
-            (l.kind === 'recorded' && l.videoUrl ? '<span class="pill ghost">فيه فيديو</span>' : '') +
-            (l.kind === 'centre' && l.location ? '<span class="pill ghost">' + esc(l.location) + '</span>' : '') +
-            (getFile(l.handoutId) ? '<a class="pill" href="' + esc(getFile(l.handoutId).url || getFile(l.handoutId).dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
-            (getFile(l.bookId) ? '<a class="pill" href="' + esc(getFile(l.bookId).url || getFile(l.bookId).dataUrl) + '" target="_blank" rel="noopener">الكتاب</a>' : '') +
+      var liveNow = l.kind === 'live' && lessonJoinOpen(l);
+      html += '<article class="post post-lesson ' + esc(l.kind) + '">' +
+        '<div class="post-media' + (cover ? ' has-img' : '') + '">' +
+          (cover ? '<img src="' + esc(cover) + '" alt="" />' :
+            '<div class="post-media-empty kind-' + esc(l.kind) + '">' +
+              '<span class="pme-ic">' + (l.kind === 'live' ? '●' : l.kind === 'recorded' ? '▶' : '⌖') + '</span>' +
+              '<b>' + esc(lessonKindLabel(l.kind)) + '</b>' +
+            '</div>') +
+          '<div class="post-media-top">' +
+            '<span class="pill ' + (liveNow ? 'live' : (past ? 'ghost' : 'ok')) + '">' +
+              (liveNow ? 'شغالة دلوقتي' : (past ? 'خلصت' : esc(until(l.startsAt)))) + '</span>' +
           '</div>' +
-          (l.kind === 'recorded' && gs.length ? '<div class="lc-progress"><i style="width:' + Math.round(watched / gs.length * 100) + '%"></i></div>' +
-            '<p class="muted-line sm" style="margin-top:6px">' + watched + ' من ' + gs.length + ' طالب بدأوا يتفرجوا</p>' : '') +
-          '<div class="lc-actions">' +
-            (l.kind === 'live' && l.streamUrl ? '<a class="btn ' + (lessonJoinOpen(l) ? 'btn-solid' : 'btn-glass') + ' btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' +
-              '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(l.streamUrl) + '">انسخ اللينك</button>' : '') +
-            (l.kind === 'live' && !l.streamUrl ? '<a class="btn btn-glass btn-sm" href="#/teacher/lessons/' + esc(l.id) + '">حط لينك الحصة</a>' : '') +
-            (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
-            '<a class="btn btn-glass btn-sm" href="#/teacher/attendance/' + esc(l.id) + '">الحضور</a>' +
-            '<button type="button" class="btn btn-glass btn-sm" data-act="edit-lesson" data-id="' + esc(l.id) + '">تعديل</button>' +
-            '<button type="button" class="btn btn-glass btn-sm" data-act="del-lesson" data-id="' + esc(l.id) + '">مسح</button>' +
-          '</div>' +
+        '</div>' +
+        '<div class="post-head">' +
+          '<div class="grow"><h4>' + esc(l.title) + '</h4>' +
+            '<p>' + (g ? esc(g.name) : 'بدون مرحلة') + ' · ' + esc(lessonKindLabel(l.kind)) + '</p></div>' +
+        '</div>' +
+        '<div class="post-meta">' +
+          '<span>🗓 ' + esc(when(l.startsAt)) + '</span>' +
+          '<span>⏱ ' + esc(String(l.duration || 60)) + ' دقيقة</span>' +
+          (l.trial ? '<span class="pill trial">حصة تجريبية</span>' : '') +
+          (gs.length ? '<span>' + gs.length + ' طالب</span>' : '') +
+        '</div>' +
+        (l.desc ? '<div class="post-body"><p>' + esc(l.desc) + '</p></div>' : '') +
+        '<div class="post-tags">' +
+          (l.kind === 'live' && l.streamUrl ? '<span class="pill ok">لينك الحصة · ' + esc(meetingHostLabel(l.streamUrl)) + '</span>' : '') +
+          (l.kind === 'recorded' && l.videoUrl ? '<span class="pill ghost">فيه فيديو</span>' : '') +
+          (l.kind === 'centre' && l.location ? '<span class="pill ghost">' + esc(l.location) + '</span>' : '') +
+          (getFile(l.handoutId) ? '<a class="pill" href="' + esc(getFile(l.handoutId).url || getFile(l.handoutId).dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
+          (getFile(l.bookId) ? '<a class="pill" href="' + esc(getFile(l.bookId).url || getFile(l.bookId).dataUrl) + '" target="_blank" rel="noopener">الكتاب</a>' : '') +
+        '</div>' +
+        (l.kind === 'recorded' && gs.length ? '<div class="post-progress"><div class="lc-progress"><i style="width:' + Math.round(watched / gs.length * 100) + '%"></i></div>' +
+          '<p class="muted-line sm">' + watched + ' من ' + gs.length + ' طالب بدأوا يتفرجوا</p></div>' : '') +
+        '<div class="post-foot">' +
+          (l.kind === 'live' && l.streamUrl ? '<a class="btn ' + (liveNow ? 'btn-solid' : 'btn-glass') + ' btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' +
+            '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(l.streamUrl) + '">انسخ اللينك</button>' : '') +
+          (l.kind === 'live' && !l.streamUrl ? '<a class="btn btn-glass btn-sm" href="#/teacher/lessons/' + esc(l.id) + '">حط لينك الحصة</a>' : '') +
+          (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
+          '<a class="btn btn-glass btn-sm" href="#/teacher/attendance/' + esc(l.id) + '">الحضور</a>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="edit-lesson" data-id="' + esc(l.id) + '">تعديل</button>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="del-lesson" data-id="' + esc(l.id) + '">مسح</button>' +
         '</div>' +
       '</article>';
     });
@@ -3815,21 +3840,52 @@ function tReviews(t) {
   var studs = myStudents(t.id);
   var feed = (db.comments || []).filter(function (c) { return c.teacherId === t.id; })
     .sort(function (a, b) { return byDate(b.at, a.at); });
+  var rated = feed.filter(function (c) { return c.rating; });
+  var avg = rated.length ? (rated.reduce(function (a, c) { return a + Number(c.rating); }, 0) / rated.length) : 0;
   var lessons = myLessons(t.id).filter(function (l) { return l.cover; }).slice(0, 6);
-  var html = '<section class="pg-head"><div class="pg-head-t"><h1>آراء الطلبة</h1><p>اللي الطلبة كتبوه عنك بعد الحصص</p></div></section>';
-  html += '<section class="card">';
-  if (!feed.length) html += '<div class="empty"><b>مفيش آراء لسه</b><span>لما طالب يكتب رأيه من صفحته هيظهر هنا.</span></div>';
-  else html += '<ul class="people">' + feed.map(function (c) {
-    var st = getStudent(c.studentId);
-    return '<li data-act="open-student" data-id="' + esc(c.studentId) + '" style="align-items:flex-start">' +
-      '<img src="' + esc((st && st.photo) || 'img/avatar-blank.svg') + '" alt="">' +
-      '<div style="flex:1;min-width:0"><b>' + esc(st ? st.name : 'طالب') + '</b>' +
-      '<span style="white-space:normal;line-height:1.7;margin-top:4px;color:#475569">' + esc(c.body) + '</span></div>' +
-      '<span class="people-w">' + esc(when(c.at)) + '</span></li>';
-  }).join('') + '</ul>';
-  html += '</section>';
+
+  function stars(n) {
+    var out = '';
+    for (var i = 1; i <= 5; i++) out += '<span class="star' + (i <= n ? ' on' : '') + '">' + (i <= n ? '★' : '☆') + '</span>';
+    return '<div class="post-stars" aria-label="' + n + ' من 5">' + out + '</div>';
+  }
+
+  var stats = '<div class="stats s4" style="max-width:760px;margin:0 auto 16px">' +
+    statCell(feed.length, 'رأي من الطلبة', '#/teacher/reviews') +
+    statCell(avg ? avg.toFixed(1) : '—', 'متوسط التقييم', '#/teacher/reviews') +
+    statCell(rated.length, 'رأي بتقييم', '#/teacher/reviews') +
+    statCell(studs.length, 'طلبة عندك', '#/teacher/students') +
+  '</div>';
+
+  var feedHtml = '<div class="feed">';
+  if (!feed.length) {
+    feedHtml += '<section class="t-card">' + emptyBox('مفيش آراء لسه', 'لما طالب يكتب رأيه من صفحته هيظهر هنا كبوست.') + '</section>';
+  } else {
+    feed.forEach(function (c) {
+      var st = getStudent(c.studentId);
+      var stg = st && st.grade ? (getGroup(st.grade) || { name: st.grade }).name : '';
+      feedHtml += '<article class="post post-review">' +
+        '<div class="post-head">' +
+          '<img class="post-avatar" src="' + esc((st && st.photo) || 'img/avatar-blank.svg') + '" alt="" />' +
+          '<div class="grow"><b>' + esc(st ? st.name : 'طالب') + '</b>' +
+            '<span>' + esc(stg || 'طالب') + ' · ' + esc(when(c.at)) + '</span></div>' +
+          (c.rating ? stars(Number(c.rating)) : '<span class="pill ghost">رأي</span>') +
+        '</div>' +
+        '<div class="post-body"><p>' + esc(c.body) + '</p></div>' +
+        '<div class="post-foot">' +
+          (stg ? '<span class="pill ghost">' + esc(stg) + '</span>' : '') +
+          '<span class="post-time">' + esc(when(c.at)) + '</span>' +
+          '<span class="grow"></span>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(c.studentId) + '">ملف الطالب</button>' +
+        '</div>' +
+      '</article>';
+    });
+  }
+  feedHtml += '</div>';
+
+  var html = stats + feedHtml;
   if (lessons.length) {
-    html += '<section class="card" style="margin-top:14px"><div class="card-h"><div><h3>حصص نزلتها</h3><p class="card-sub">آخر الحصص المسجلة على صفحتك</p></div></div>' +
+    html += '<section class="t-card" style="margin-top:16px"><div class="card-head"><h3>حصص نزلتها</h3><span class="pill">' + lessons.length + '</span></div>' +
       '<div class="lesson-strip">' + lessons.map(function (l) {
         return '<a class="strip-item" href="#/teacher/lessons"><img src="' + esc(l.cover) + '" alt=""><span>' + esc(l.title) + '</span></a>';
       }).join('') + '</div></section>';

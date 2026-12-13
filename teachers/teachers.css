@@ -664,3 +664,41 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .ann-preview .ap-foot{margin-top:10px;display:flex;gap:8px}
 .ann-empty b{display:block;font-size:.88rem;color:#111827;margin-bottom:4px}
 .ann-empty p{margin:0;font-size:.82rem;color:#64748B}
+
+/* ---------- feed / post cards: reviews + lessons ---------- */
+.feed{display:flex;flex-direction:column;gap:16px;max-width:760px;margin:0 auto}
+.post{background:#fff;border:1px solid #E5E7EB;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.05);transition:box-shadow .18s ease,transform .18s ease}
+.post:hover{box-shadow:0 8px 24px -16px rgba(16,24,40,.35)}
+.post-head{display:flex;align-items:center;gap:12px;padding:15px 16px 10px}
+.post-head .post-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #E5E7EB;flex:0 0 auto}
+.post-head b{display:block;font-size:.92rem;color:#111827;font-weight:600}
+.post-head span{font-size:.76rem;color:#64748B}
+.post-head h4{margin:0;font-size:1rem;color:#111827;font-weight:600;line-height:1.4}
+.post-head p{margin:3px 0 0;font-size:.78rem;color:#64748B}
+.post-body{padding:0 16px 14px}
+.post-body p{margin:0;font-size:.94rem;line-height:1.9;color:#334155}
+.post-stars{display:flex;gap:2px;font-size:1rem;line-height:1;flex:0 0 auto}
+.post-stars .star{color:#E2E8F0}
+.post-stars .star.on{color:#F59E0B}
+.post-media{position:relative;background:#F1F5F9}
+.post-media.has-img{aspect-ratio:16/8}
+.post-media img{width:100%;height:100%;object-fit:cover;display:block}
+.post-media-empty{aspect-ratio:16/6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#EFF6FF,#F5F3FF)}
+.post-media-empty.kind-live{background:linear-gradient(135deg,#FEF2F2,#FFF7ED)}
+.post-media-empty.kind-recorded{background:linear-gradient(135deg,#EFF6FF,#ECFEFF)}
+.post-media-empty.kind-centre{background:linear-gradient(135deg,#F0FDF4,#ECFDF5)}
+.post-media-empty .pme-ic{font-size:1.1rem;color:#2563EB}
+.post-media-empty.kind-live .pme-ic{color:#DC2626}
+.post-media-empty.kind-centre .pme-ic{color:#059669}
+.post-media-empty b{font-size:.86rem;color:#475569;font-weight:600}
+.post-media-top{position:absolute;inset-block-start:10px;inset-inline-start:10px;display:flex;gap:6px}
+.post-meta{display:flex;flex-wrap:wrap;gap:6px 14px;padding:2px 16px 10px;font-size:.78rem;color:#64748B}
+.post-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
+.post-progress{padding:0 16px 12px}
+.post-progress .muted-line{margin:6px 0 0;font-size:.76rem}
+.post-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid #F1F5F9;background:#FCFDFF}
+.post-time{font-size:.76rem;color:#94A3B8}
+.post-review .post-body{padding-top:2px}
+.post-media-empty{aspect-ratio:16/4.4}
+.post-media-empty .pme-ic{font-size:1.5rem}
+.post-media-empty b{font-size:.9rem}
