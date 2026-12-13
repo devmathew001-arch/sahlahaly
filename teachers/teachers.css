@@ -646,3 +646,21 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .tp-cover img{width:100%!important;height:100%!important;object-fit:cover!important;display:block}
 .tp-logo{align-self:center;margin:-44px auto 0!important}
 .tp-name,.tp-tag,.tp-sub{text-align:center}
+
+/* fill the fold: split layouts stretch to the viewport height */
+.t-split{align-items:stretch}
+@media (min-width:1000px){
+  .t-split{min-height:calc(100vh - 286px)}
+  .t-split>.t-card{height:100%}
+}
+/* announcement preview, the way the student sees it */
+.ann-preview{background:#F8FAFC;border:1px solid #E5E7EB;border-radius:14px;padding:14px;margin-top:12px}
+.ann-preview .ap-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ann-preview .ap-head .avatar{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.ann-preview .ap-head b{display:block;font-size:.86rem;color:#111827}
+.ann-preview .ap-head span{font-size:.74rem;color:#64748B}
+.ann-preview h4{margin:0 0 4px;font-size:.92rem;color:#111827}
+.ann-preview p{margin:0;font-size:.84rem;color:#475569;line-height:1.7}
+.ann-preview .ap-foot{margin-top:10px;display:flex;gap:8px}
+.ann-empty b{display:block;font-size:.88rem;color:#111827;margin-bottom:4px}
+.ann-empty p{margin:0;font-size:.82rem;color:#64748B}

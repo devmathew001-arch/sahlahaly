@@ -1108,7 +1108,11 @@ function myLessons(tid) { return db.lessons.filter(function (l) { return l.teach
 function myExams(tid) { return db.exams.filter(function (e) { return e.teacherId === tid; }); }
 function myHws(tid) { return db.homeworks.filter(function (h) { return h.teacherId === tid; }); }
 function myAnns(tid) { return db.announcements.filter(function (a) { return a.teacherId === tid; }).sort(function (a, b) { return byDate(b.at, a.at); }); }
-function groupStudents(gid) { return db.students.filter(function (s) { return s.grade === gid; }); }
+function groupStudents(gid) {
+  var g = getGroup(gid);
+  var nm = g ? String(g.name || '') : '';
+  return db.students.filter(function (s) { return s.grade === gid || (nm && s.grade === nm); });
+}
 function studentGroupIds(st) { return st.grade ? [st.grade] : []; }
 function subFor(kind, refId, sid) {
   for (var i = 0; i < db.subs.length; i++) {
@@ -4155,29 +4159,64 @@ function tGrades(t) {
 function tAnns(t) {
   var groups = myGroups(t.id);
   var anns = myAnns(t.id);
-  var html = '<section class="t-card"><div class="card-head"><h3>الإعلانات</h3>' +
-    '<button type="button" class="btn btn-solid btn-sm" data-act="new-ann">إعلان جديد</button></div>';
+  var studs = myStudents(t.id);
+  function reachOf(a) {
+    return a.groupId ? groupStudents(a.groupId).length : studs.length;
+  }
+  var reached = 0;
+  anns.forEach(function (a) { reached = Math.max(reached, reachOf(a)); });
+  var last = anns[0];
+
+  var stats = '<div class="stats s4">' +
+    statCell(anns.length, 'إعلان اتنشر', '#/teacher/announcements') +
+    statCell(reached, 'أكبر وصول', '#/teacher/students') +
+    statCell(studs.length, 'طلبة عندك', '#/teacher/students') +
+    statCell(last ? when(last.at).split('،')[0] : '—', 'آخر إعلان', '#/teacher/announcements') +
+  '</div>';
+
+  var composeCard = '<section class="t-card"><div class="card-head"><h3>إعلان جديد</h3>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="new-ann">اكتب إعلان</button></div>' +
+    '<p class="muted-line">الإعلان بيظهر للطالب في صفحته الرئيسية ومع الإشعارات، على طول بعد النشر.</p>';
   if (ui.compose === 'ann') {
-    html += '<form data-form="ann" novalidate style="margin-bottom:14px">' +
-      field({ name: 'title', label: 'العنوان', required: true }) +
-      field({ name: 'body', label: 'نص الإعلان', textarea: true, required: true }) +
-      selectField({ name: 'groupId', label: 'يوصل لمرحلة إيه', value: '', empty: 'كل الطلبة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر</button><button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
+    composeCard += '<form data-form="ann" novalidate style="margin-top:12px">' +
+      field({ name: 'title', label: 'العنوان', required: true, placeholder: 'امتحان الحركة الدائرية بكرة' }) +
+      field({ name: 'body', label: 'نص الإعلان', textarea: true, required: true, placeholder: 'اكتب اللي عايز توصلهم بسرعة.' }) +
+      selectField({ name: 'groupId', label: 'يوصل لمرحلة إيه', value: '', empty: 'كل الطلبة', options: groups.map(function (g) { return { value: g.id, label: g.name + ' · ' + groupStudents(g.id).length + ' طالب' }; }) }) +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر</button>' +
+      '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
     '</form>';
   }
-  if (!anns.length) html += emptyBox('مفيش إعلانات', 'اكتب إعلان وهيظهر لكل طالب في صفحته.');
-  else anns.forEach(function (a) {
-    var g = a.groupId ? getGroup(a.groupId) : null;
-    html += '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4>' +
-      '<p>' + esc(a.body) + '</p>' +
-      '<div class="meta"><span class="pill ghost">' + (g ? esc(g.name) : 'كل الطلبة') + '</span><span>' + when(a.at) + '</span></div></div>' +
-      '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button></div>';
-  });
-  html += '</section>';
-  return html;
-}
+  composeCard += '</section>';
 
-/* ---------- chat list ---------- */
+  var listCard = '<section class="t-card"><div class="card-head"><h3>الإعلانات اللي اتنشرت</h3><span class="pill">' + anns.length + '</span></div>' +
+    (anns.length ? anns.map(function (a) {
+      var g = a.groupId ? getGroup(a.groupId) : null;
+      var n = reachOf(a);
+      return '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4>' +
+        '<p>' + esc(a.body) + '</p>' +
+        '<div class="meta"><span class="pill ghost">' + (g ? esc(g.name) : 'كل الطلبة') + '</span>' +
+        '<span class="pill ok">وصل ' + n + ' طالب</span>' +
+        '<span>' + when(a.at) + '</span></div></div>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button></div>';
+    }).join('') : emptyBox('مفيش إعلانات لسه', 'اكتب أول إعلان من الفورم وهيوصل لطلبتك على طول.')) +
+  '</section>';
+
+  var previewBody = last
+    ? '<div class="ann-preview"><div class="ap-head"><img class="avatar" src="' + esc(t.photo || '') + '" alt="" />' +
+        '<div class="grow"><b>' + esc(t.name || '') + '</b><span>إعلان · ' + esc(when(last.at)) + '</span></div></div>' +
+        '<h4>' + esc(last.title) + '</h4><p>' + esc(last.body) + '</p>' +
+        '<div class="ap-foot"><span class="pill ghost">' + (last.groupId && getGroup(last.groupId) ? esc(getGroup(last.groupId).name) : 'كل الطلبة') + '</span></div></div>'
+    : '<div class="ann-preview ann-empty"><b>لسه مفيش إعلان</b><p>أول إعلان تنشره هيظهر هنا بالشكل اللي الطالب هيشوفه بالظبط.</p></div>';
+
+  var previewCard = '<section class="t-card"><div class="card-head"><h3>زي ما الطالب بيشوفها</h3>' +
+      '<span class="pill">معاينة</span></div>' +
+    '<p class="muted-line">ده شكل الإعلان في صفحة الطالب.</p>' + previewBody +
+    '<div class="row-item" style="margin-top:14px"><div class="grow"><b>الإعلان بيوصل لمين؟</b>' +
+      '<p>' + (groups.length ? groups.map(function (g) { return esc(g.name) + ' (' + groupStudents(g.id).length + ')'; }).join(' · ') : 'كل طلبة حسابك') + '</p></div></div>' +
+  '</section>';
+
+  return stats + '<div class="t-split">' + listCard + '<div>' + composeCard + previewCard + '</div></div>';
+}
 
 function tChat(t) {
   var groups = myGroups(t.id);
