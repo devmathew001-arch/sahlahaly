@@ -425,3 +425,15 @@ body.app-body:not(.s-shell) .tb-nav-toggle{display:none}
 body.app-body:not(.s-shell) .tb-nav-toggle{display:none!important}
 @media (max-width:900px){body.app-body:not(.s-shell) .tb-nav-toggle{display:grid!important}}
 body.app-body:not(.s-shell) .app-top .tb-brand{display:none}
+@media (max-width:900px){
+  body.app-body:not(.s-shell) .tabs{inset-inline-start:0;inset-inline-end:auto;transform:translateX(105%);border-inline-end:1px solid var(--bd);border-inline-start:0;box-shadow:-8px 0 24px rgba(16,24,40,.12)}
+  body.app-body.nav-open:not(.s-shell) .tabs{transform:none}
+  body.app-body:not(.s-shell) .app-top{margin-inline-start:0;padding:0 12px}
+  body.app-body:not(.s-shell) .app-main{margin-inline-start:0;margin-inline-end:0;padding:16px 14px 40px;overflow-x:hidden}
+  body.app-body:not(.s-shell) .stats{grid-template-columns:1fr 1fr}
+  body.app-body:not(.s-shell) .grid-2{grid-template-columns:1fr}
+  body.app-body:not(.s-shell) .tb-nav-toggle{display:grid!important}
+  body.app-body:not(.s-shell) .tb-btn[data-act="nav-collapse"]{display:none}
+  body.app-body:not(.s-shell) .pg-actions{width:100%}
+}
+@media (max-width:900px){body.app-body:not(.s-shell) .stats .st:last-child{grid-column:1/-1}}
