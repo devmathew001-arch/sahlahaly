@@ -2321,6 +2321,20 @@ function viewTeacher(tab) {
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
   if (!t.demo && planPublishBlocked(t)) { html += paywallBanner(t); }
   if (t.serverWarn) { html += '<div class="warn-line"><b>بياناتك مش محفوظة على السيرفر.</b> الحساب اتعمل، بس آخر مرة حاولنا نرفع بياناتك ما اتحفظتش، فمتعتمدش على الدخول من جهاز تاني لحد ما تتحل. <button type="button" class="btn btn-glass btn-sm" data-act="push-server" style="margin-inline-start:8px">ارفع تاني</button></div>'; }
+  var T_HEADS = {
+    classrooms: ['الفصول', 'مراحلك ومواعيدها وأماكنها'],
+    requests: ['الطلبات', 'طلبة طالبين ينضموا ليك'],
+    handouts: ['الملازم', 'الملفات والمذكرات اللي بتنزلها لطلبك'],
+    exams: ['الامتحانات', 'امتحاناتك ومواعيدها وحالتها'],
+    homework: ['الواجبات', 'الواجبات والتسليمات'],
+    attendance: ['الحضور', 'حضور الطلبة في الحصص'],
+    grades: ['التصحيح', 'التسليمات اللي مستنية درجاتك'],
+    chat: ['الرسائل', 'كلامك مع الطلبة في مكان واحد'],
+    announcements: ['الإعلانات', 'اللي بتوصل لطلبك']
+  };
+  if (T_HEADS[tab]) {
+    html += '<section class="pg-head"><div class="pg-head-t"><h1>' + T_HEADS[tab][0] + '</h1><p>' + T_HEADS[tab][1] + '</p></div></section>';
+  }
   switch (tab) {
     case 'requests': html += tRequests(t); break;
     case 'classrooms': html += tClassrooms(t); break;

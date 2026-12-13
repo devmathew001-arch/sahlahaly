@@ -503,3 +503,41 @@ body.app-body:not(.s-shell) .warn-line{background:var(--warn-soft);border:1px so
   body.app-body:not(.s-shell) .card-h .inp{max-width:none!important;width:100%}
   body.app-body:not(.s-shell) .stats{grid-template-columns:1fr 1fr}
 }
+/* old inner components, brought onto the light system */
+body.app-body:not(.s-shell) .pill{font-size:.7rem;border-radius:999px;padding:3px 9px;border:1px solid var(--bd);background:#F8FAFC;color:#475569;display:inline-flex;align-items:center;gap:4px}
+body.app-body:not(.s-shell) .pill.ok{background:var(--ok-soft);border-color:#A7F3D0;color:var(--ok)}
+body.app-body:not(.s-shell) .pill.warn{background:var(--warn-soft);border-color:#FDE68A;color:var(--warn)}
+body.app-body:not(.s-shell) .pill.bad{background:#FEF3F2;border-color:#FECDCA;color:#B42318}
+body.app-body:not(.s-shell) .pill.live{background:var(--accent-soft);border-color:#C7D2FE;color:var(--accent)}
+body.app-body:not(.s-shell) .pill.ghost{background:#fff}
+body.app-body:not(.s-shell) .row-item{border-bottom:1px solid var(--bd-soft);padding:12px 0}
+body.app-body:not(.s-shell) .row-item:last-child{border-bottom:0}
+body.app-body:not(.s-shell) .row-item h4{margin:0 0 3px;font-size:.88rem;color:var(--ink)}
+body.app-body:not(.s-shell) .att-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd-soft)}
+body.app-body:not(.s-shell) .att-row:last-child{border-bottom:0}
+body.app-body:not(.s-shell) .att-row .grow{flex:1;min-width:0}
+body.app-body:not(.s-shell) .att-row b{font-size:.86rem;color:var(--ink)}
+body.app-body:not(.s-shell) .att-row p{margin:2px 0 0;font-size:.76rem;color:var(--sub)}
+body.app-body:not(.s-shell) .avatar{border-radius:50%;object-fit:cover;border:1px solid var(--bd)}
+body.app-body:not(.s-shell) .empty{padding:28px 12px;color:var(--sub)}
+body.app-body:not(.s-shell) .empty b{color:var(--ink);font-size:.88rem}
+body.app-body:not(.s-shell) .muted-line{color:var(--sub);font-size:.82rem;line-height:1.75}
+body.app-body:not(.s-shell) .warn-line{background:var(--warn-soft);border:1px solid #FDE68A;color:#92400E;border-radius:var(--r-sm);padding:10px 12px;font-size:.8rem;margin:10px 0}
+body.app-body:not(.s-shell) .note{background:#F8FAFC;border:1px solid var(--bd);color:#475569;border-radius:var(--r-sm);padding:10px 12px;font-size:.82rem;display:flex;gap:8px;align-items:flex-start}
+body.app-body:not(.s-shell) .note svg{width:16px;height:16px;flex:0 0 auto;stroke:#64748B;fill:none;stroke-width:1.7}
+body.app-body:not(.s-shell) .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+body.app-body:not(.s-shell) .card-head h3{margin:0;font-size:.92rem;color:var(--ink);font-weight:600}
+body.app-body:not(.s-shell) .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+body.app-body:not(.s-shell) .stat{background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px}
+body.app-body:not(.s-shell) .stat b{display:block;font-size:1.3rem;color:var(--ink)}
+body.app-body:not(.s-shell) .stat span{font-size:.75rem;color:var(--sub)}
+body.app-body:not(.s-shell) .kind-card{background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:12px;cursor:pointer}
+body.app-body:not(.s-shell) .kind-card.on{border-color:#C7D2FE;background:var(--accent-soft)}
+body.app-body:not(.s-shell) .form-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+body.app-body:not(.s-shell) .stage-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+body.app-body:not(.s-shell) .stage-tab{background:#fff;border:1px solid var(--bd);color:#475569;font:inherit;font-size:.8rem;padding:6px 11px;border-radius:999px;cursor:pointer}
+body.app-body:not(.s-shell) .stage-tab.on{background:var(--accent-soft);border-color:#C7D2FE;color:var(--accent);font-weight:600}
+body.app-body:not(.s-shell) .lesson-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+body.app-body:not(.s-shell) .strip-item{display:block;border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;text-decoration:none;background:#fff}
+body.app-body:not(.s-shell) .strip-item img{width:100%;height:90px;object-fit:cover;display:block}
+body.app-body:not(.s-shell) .strip-item span{display:block;padding:8px 10px;font-size:.78rem;color:var(--ink)}
