@@ -437,3 +437,7 @@ body.app-body:not(.s-shell) .app-top .tb-brand{display:none}
   body.app-body:not(.s-shell) .pg-actions{width:100%}
 }
 @media (max-width:900px){body.app-body:not(.s-shell) .stats .st:last-child{grid-column:1/-1}}
+body.app-body:not(.s-shell) .t-footer{margin-inline-start:248px;border-top:1px solid #E5E7EB;background:#fff;padding:14px 24px}
+body.app-body:not(.s-shell) .t-footer .in{max-width:none;margin:0;display:flex;justify-content:space-between;gap:12px;font-size:.78rem;color:#64748B}
+body.app-body:not(.s-shell) .sz-powered{color:#94A3B8;opacity:1;padding:10px 12px 18px}
+@media (max-width:900px){body.app-body:not(.s-shell) .t-footer{margin-inline-start:0;padding:12px 14px}}

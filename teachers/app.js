@@ -2225,7 +2225,7 @@ function drawTeacherShell(tab) {
     '<button type="button" class="tb-btn tb-nav-toggle" data-act="nav-toggle" aria-label="القائمة">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
     '<button type="button" class="tb-btn" data-act="nav-collapse" aria-label="اطوي القائمة">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 8l-2 4 2 4"/></svg></button>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14"/></svg></button>' +
     '<a class="brand tb-brand" href="#/teacher/overview" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="spacer"></div>' +
     '<button type="button" class="link-chip" data-act="copy-link" title="انسخ لينك صفحتك">' +
