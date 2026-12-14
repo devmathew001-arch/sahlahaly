@@ -38,7 +38,7 @@ function paint() {
   document.getElementById('priceGrid').innerHTML = PLANS.map(p => `
     <article class="card price" ${p.hot ? 'style="border-color:var(--accent-line);box-shadow:0 30px 70px -40px var(--accent)"' : ''}>
       <div class="spread"><b>${lang === 'ar' ? p.ar : p.en}</b>${p.hot ? `<span class="badge accent">${tr('الأكثر اختياراً', 'Most popular')}</span>` : ''}</div>
-      <div class="amt">${p.price === 0 ? tr('مجاناً', 'Free') : p.price}<span class="small muted">${p.price ? tr(' ج.م/شهر', '/mo') : ''}</span></div>
+      <div class="amt">${p.price === 0 ? tr('مجاناً', 'Free') : p.price}<span class="small muted">${p.price ? tr(' ج.م/شهر', ' EGP/month') : ''}</span></div>
       <ul>${p.feats.map(f => `<li>${ic('check')}<span>${esc(f)}</span></li>`).join('')}</ul>
       <button class="btn ${p.hot ? 'primary' : ''}" data-plan="${p.code}">${tr('اشترك دلوقتي', 'Start now')}</button>
     </article>`).join('');
