@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=19';
+import * as L from './lib.js?v=20';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -678,6 +678,25 @@ export function moreViews(ctx) {
     };
   }
 
+  function help() {
+    const qa = [
+      ['إزاي المنيو يظهر للعملاء؟', 'من صفحة النشر. المنيو بيظهر على رابطك وعلى كود الـ QR اللي بتطبعه للترابيزات. لو الأصناف مش ظاهرة، اتأكد إن المنيو منشور وإن الأصناف مفعّلة.'],
+      ['الأوردر بيوصلني إزاي؟', 'الأوردر بيظهر في صفحة الأوردرات لحظة ما العميل يبعته، وبيتغيّر حالته: جديد، بيتجهّز، جاهز، خلص. ولو شغّلت التنبيهات، بيوصلك إشعار على المتصفح.'],
+      ['إزاي أضيف صنف أو أغيّر سعره؟', 'من صفحة المنيو: ضيف صنف، اكتب اسمه وسعره وقسمه، وارفع صورته. أي تعديل بيظهر للعملاء على طول بعد ما تحفظ.'],
+      ['كود QR للترابيزة بيتعمل إزاي؟', 'من صفحة أكواد QR: اختار الترابيزة واطبع الكود. العميل يفتحه بكاميرا موبايله فيفتح المنيو على ترابيزته هو، والأوردر بيوصلك عليه.'],
+      ['الكارت والولاء بيشتغل إزاي؟', 'من صفحة الكروت: فعّل الكارت وحدد عدد النقاط اللي العميل يجمعها والهدية. العميل بيجمع نقاط مع كل أوردر، وبيشوفها لما يدخل برقمه.'],
+      ['إزاي أضيف حد من الفريق؟', 'من صفحة الفريق: ضيف عضوا بإيميله واختار دوره. الأدوار بتحدد هو يشوف إيه: أوردرات بس، ولا منيو وتقارير كمان.'],
+      ['الأسعار بتبان بعملة إيه؟', 'العملة اللي ظاهرة فوق جنب اسم المطعم. غيّرها من الإعدادات، وكل الأسعار هتتحول معاها.']
+    ];
+    return card(t('help_title'), `
+      <p class="muted" style="margin:0 0 12px">${esc('أسئلة المطاعم بتسألها كتير، وإجاباتها من غير ما تدوّر.')}</p>
+      <div class="qa-list">${qa.map(([q, a]) => `<details class="qa"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+      <div class="spread" style="margin-top:16px;gap:10px;flex-wrap:wrap">
+        <a class="btn solid" href="https://wa.me/201289301046" target="_blank" rel="noopener">كلّمنا على واتساب</a>
+        <a class="btn ghost" href="mailto:support@sahlahaly.com">support@sahlahaly.com</a>
+      </div>`, '', 'help-card');
+  }
+
   return {
     loyalty: { group: 'grow', render: loyalty },
     customers: { group: 'grow', render: customers },
@@ -689,6 +708,7 @@ export function moreViews(ctx) {
     notifications: { group: 'account', render: notifications },
     team: { group: 'account', render: team },
     settings: { group: 'account', render: settings },
-    audit: { group: 'account', render: audit }
+    audit: { group: 'account', render: audit },
+    help: { group: 'account', render: help }
   };
 }

@@ -426,3 +426,12 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 /* inline icons that sit in a text row need their own size */
 .ico-16 svg{width:16px;height:16px;flex:none;color:var(--muted)}
 footer.site-foot svg{width:15px;height:15px;flex:none}
+
+.qa-list{margin:0}
+.qa{border-bottom:1px solid var(--line);padding:10px 0}
+.qa:first-child{border-top:1px solid var(--line)}
+.qa summary{cursor:pointer;font-weight:600;list-style:none;font-size:.92rem}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:'+';margin-inline-end:8px;opacity:.7}
+.qa[open] summary::before{content:'−'}
+.qa p{margin:8px 0 0;font-size:.86rem;line-height:1.8;opacity:.85}

@@ -169,7 +169,7 @@ const DICT = {
     overview: 'نظرة عامة', orders: 'الأوردرات', tables: 'الترابيزات', menu: 'المنيو',
     loyalty: 'الكروت والولاء', customers: 'العملاء', analytics: 'التحليلات', offers: 'العروض',
     reviews: 'التقييمات', qrcodes: 'أكواد QR', notifications: 'الإشعارات', team: 'الفريق',
-    settings: 'الإعدادات', audit: 'سجل النشاط', super: 'لوحة المنصة',
+    settings: 'الإعدادات', audit: 'سجل النشاط', help: 'المساعدة', help_title: 'المساعدة والأسئلة الشائعة', super: 'لوحة المنصة',
     manage: 'إدارة', grow: 'نمو', account: 'الحساب',
     save: 'حفظ', upload: 'رفع صورة', image: 'الصورة', download: 'تحميل', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة', close: 'إغلاق',
     search: 'بحث', filter: 'فلتر', all: 'الكل', none: 'لا شيء', loading: 'جاري التحميل…',
