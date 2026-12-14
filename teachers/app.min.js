@@ -637,6 +637,29 @@ function sbEntitlement() {
 function sbPlan(v) { var n = String(v || '').replace(/[^0-9]/g, ''); return ['149', '249', '449', '699'].indexOf(n) > -1 ? n : '149'; }
 function saveLocalOnly() { try { localStorage.setItem(DBKEY, JSON.stringify(db)); } catch (e) {} }
 
+/* a failed write must not look saved: mark it on the teacher and tell him once */
+function markPushError(what) {
+  var t = (sess && sess.role === 'teacher') ? getTeacher(sess.id) : null;
+  if (!t) return;
+  t.serverWarn = true;
+  db.pushFailed = what || 'sync';
+  saveLocalOnly();
+  if (!ui.pushToastShown) {
+    ui.pushToastShown = true;
+    toast('فيه تغييرات مش اتحفظت على السيرفر. البيانات على الجهاز ده بس لحد ما تتحل.');
+    try { render(); } catch (e) {}
+  }
+}
+
+/* deleting on one device has to delete on the server too */
+function sbRemove(table, id) {
+  if (!(sess && sess.tok && SB.tok)) return;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(id || ''))) return;
+  sbRest(table + '?id=eq.' + encodeURIComponent(id), 'DELETE', null, { Prefer: 'return=minimal' })
+    .then(function (r) { if (!(r && r.ok)) markPushError(table); })
+    .catch(function () { markPushError(table); });
+}
+
 function sbPublicTeacher(slug) {
   return sbRest('public_teachers?select=*&slug=eq.' + encodeURIComponent(slug)).then(function (r) {
     var row = (r.body && r.body[0]) || null;
@@ -806,9 +829,13 @@ function sbEnsureStages(t) {
     });
 }
 
+var _pushBusy = false;
 function sbPush() {
+  if (_pushBusy) return;
   if (!(sess && sess.role === 'teacher' && SB.tok)) return;
   var t = getTeacher(sess.id); if (!t) return;
+  _pushBusy = true;
+  setTimeout(function () { _pushBusy = false; }, 4000);
   sbPushModules(t);
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
@@ -818,7 +845,7 @@ function sbPush() {
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
-    .then(function (r) { t.serverWarn = !(r && r.ok); saveDB(); return sbEnsureStages(t); })
+    .then(function (r) { t.serverWarn = !(r && r.ok); saveLocalOnly(); return sbEnsureStages(t); })
     .then(function (ids) {
       var st = db.students.filter(function (s) { return s.teacherId === t.id && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(s.id)); }).map(function (s) {
         return { id: s.id, teacher_id: t.id, name: s.name, phone: s.phone, guardian_phone: s.guardianPhone || '',
@@ -857,7 +884,7 @@ function sbPush() {
         } else {
           subHw.push({ id: sb.id, homework_id: sb.refId, student_id: sb.studentId, answer_text: sb.textAnswer || '',
             file_url: '', score: score, state: sb.releasedAt ? 'released' : 'submitted',
-            submitted_at: sb.submittedAt || nowISO(), data: sb });
+            submitted_at: sb.submittedAt || nowISO(), released_at: sb.releasedAt || null, data: sb });
         }
       });
       var att = db.attendance.filter(function (a) {
@@ -914,7 +941,8 @@ function payFromRow(r) {
 /* teacher side: classrooms, announcements, the registration list, chat, payments */
 function sbPushModules(t) {
   if (!(sess && sess.tok && t)) return Promise.resolve();
-  var jobs = [];
+  var jobs = [], jobNames = [];
+  function push(name, p) { jobs.push(p); jobNames.push(name); }
   var cls = (db.groups || []).map(function (g) {
     if (!isUuid(g.id)) g.id = uuidv4();
     g.teacherId = t.id;
@@ -922,14 +950,14 @@ function sbPushModules(t) {
       from_time: g.from || g.time || '', to_time: g.to || '', duration_min: Number(g.duration || 90),
       place: g.place || '', capacity: Number(g.capacity || 0), map_url: g.mapUrl || '', data: g };
   });
-  if (cls.length) jobs.push(sbRest('classrooms?on_conflict=id', 'POST', cls, { Prefer: 'resolution=merge-duplicates' }));
+  if (cls.length) push('classrooms', sbRest('classrooms?on_conflict=id', 'POST', cls, { Prefer: 'resolution=merge-duplicates' }));
 
   var anns = (db.announcements || []).filter(function (a) { return a.teacherId === t.id; }).map(function (a) {
     if (!isUuid(a.id)) a.id = uuidv4();
     return { id: a.id, teacher_id: t.id, stage_id: sbStageId(t, a.groupId), stage_name: a.groupId || '',
       title: a.title || '', body: a.body || '', created_at: a.at || nowISO(), data: a };
   });
-  if (anns.length) jobs.push(sbRest('announcements?on_conflict=id', 'POST', anns, { Prefer: 'resolution=merge-duplicates' }));
+  if (anns.length) push('announcements', sbRest('announcements?on_conflict=id', 'POST', anns, { Prefer: 'resolution=merge-duplicates' }));
 
   var regs = (db.requests || []).filter(function (r) { return r.teacherId === t.id; }).map(function (r) {
     if (!isUuid(r.id)) r.id = uuidv4();
@@ -938,7 +966,7 @@ function sbPushModules(t) {
       status: r.status || 'pending', decided_at: r.decidedAt || null, created_at: r.at || nowISO(),
       data: { payFrom: r.payFrom || '', payPhone: r.payPhone || '', payTime: r.payTime || '', pkg: r.pkg || '', proof: r.proof || proofOf(r.payShot) } };
   });
-  if (regs.length) jobs.push(sbRest('teacher_registrations?on_conflict=id', 'POST', regs, { Prefer: 'resolution=merge-duplicates' }));
+  if (regs.length) push('teacher_registrations', sbRest('teacher_registrations?on_conflict=id', 'POST', regs, { Prefer: 'resolution=merge-duplicates' }));
 
   var msgs = (db.messages || []).filter(function (m) { return m.teacherId === t.id || !m.teacherId; }).map(function (m) {
     m.teacherId = t.id;
@@ -949,7 +977,7 @@ function sbPushModules(t) {
       from_role: m.fromRole === 'teacher' ? 'teacher' : 'student',
       from_id: isUuid(m.fromId) ? m.fromId : null, body: m.body || '', created_at: m.at || nowISO(), data: m };
   });
-  if (msgs.length) jobs.push(sbRest('chat_messages?on_conflict=id', 'POST', msgs, { Prefer: 'resolution=merge-duplicates' }));
+  if (msgs.length) push('chat_messages', sbRest('chat_messages?on_conflict=id', 'POST', msgs, { Prefer: 'resolution=merge-duplicates' }));
 
   var prs = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && isUuid(r.studentId); }).map(function (r) {
     if (!isUuid(r.id)) r.id = uuidv4();
@@ -958,9 +986,14 @@ function sbPushModules(t) {
       decided_at: r.decidedAt || null, created_at: r.at || nowISO(), file_id: isUuid(r.fileId) ? r.fileId : null,
       data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId) } };
   });
-  if (prs.length) jobs.push(sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=merge-duplicates' }));
+  if (prs.length) push('payment_requests', sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=merge-duplicates' }));
 
-  return Promise.all(jobs).catch(function () {});
+  return Promise.all(jobs).then(function (rs) {
+    var bad = [];
+    rs.forEach(function (r, i) { if (!(r && r.ok)) bad.push(jobNames[i] + ' ' + ((r && r.status) || '')); });
+    if (bad.length) markPushError(bad.join(', '));
+    else if (t.serverWarn && !db.pushFailed) { t.serverWarn = false; saveLocalOnly(); }
+  }).catch(function () { markPushError('network'); });
 }
 
 /* student side: what he hands in, what he says, what he pays */
@@ -989,7 +1022,7 @@ function sbPushStudent(st) {
       thread_id: m.threadId || '', from_role: 'student', from_id: st.id, body: m.body || '',
       created_at: m.at || nowISO(), data: m };
   });
-  if (msgs.length) jobs.push(sbRest('chat_messages?on_conflict=id', 'POST', msgs, { Prefer: 'resolution=ignore-duplicates' }));
+  if (msgs.length) jobs.push( sbRest('chat_messages?on_conflict=id', 'POST', msgs, { Prefer: 'resolution=ignore-duplicates' }));
 
   var prs = (db.payReqs || []).filter(function (r) { return r.studentId === st.id; }).map(function (r) {
     if (!isUuid(r.id)) r.id = uuidv4();
@@ -997,9 +1030,12 @@ function sbPushStudent(st) {
       method: r.model || 'perLesson', state: 'pending', status: 'pending', created_at: r.at || nowISO(),
       data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId) } };
   });
-  if (prs.length) jobs.push(sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=ignore-duplicates' }));
+  if (prs.length) jobs.push( sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=ignore-duplicates' }));
 
-  return Promise.all(jobs).catch(function () {});
+  return Promise.all(jobs).then(function (rs) {
+    var bad = rs.filter(function (r) { return !(r && r.ok); }).length;
+    if (bad && !ui.pushToastShown) { ui.pushToastShown = true; toast('تسليمك مش اتحفظ على السيرفر. جرّب تاني.'); }
+  }).catch(function () { if (!ui.pushToastShown) { ui.pushToastShown = true; toast('مفيش نت، تسليمك محفوظ على الجهاز بس.'); } });
 }
 
 function sbPullModules(t) {
@@ -5332,6 +5368,7 @@ function onClick(e) {
       if (confirm('تمسح الحصة دي؟')) {
         db.lessons = db.lessons.filter(function (l) { return l.id !== id; });
         db.attendance = db.attendance.filter(function (a) { return a.lessonId !== id; });
+        sbRemove('lessons', id);
         saveDB(); toast('الحصة اتمسحت'); render();
       }
       break;
@@ -5342,6 +5379,7 @@ function onClick(e) {
         if (kind === 'exam') db.exams = db.exams.filter(function (x) { return x.id !== id; });
         else db.homeworks = db.homeworks.filter(function (x) { return x.id !== id; });
         db.subs = db.subs.filter(function (x) { return !(x.kind === kind && x.refId === id); });
+        sbRemove(kind === 'exam' ? 'exams' : 'homework', id);
         saveDB(); toast('اتمسح'); render();
       }
       break;
@@ -5363,6 +5401,7 @@ function onClick(e) {
       if (confirm('تمسح الطالب ده من قايمتك؟')) {
         db.students = db.students.filter(function (x) { return x.id !== id; });
         db.subs = db.subs.filter(function (x) { return x.studentId !== id; });
+        sbRemove('students', id);
         saveDB(); toast('الطالب اتمسح'); render();
       }
       break;
@@ -5395,11 +5434,12 @@ function onClick(e) {
     case 'classroom-del':
       if (confirm('تمسح الفصل ده؟')) {
         db.groups = (db.groups || []).filter(function (g) { return g.id !== id; });
+        sbRemove('classrooms', id);
         saveDB(); toast('الفصل اتمسح'); render();
       }
       break;
     case 'del-ann':
-      if (confirm('تمسح الإعلان؟')) { db.announcements = db.announcements.filter(function (a) { return a.id !== id; }); saveDB(); render(); }
+      if (confirm('تمسح الإعلان؟')) { db.announcements = db.announcements.filter(function (a) { return a.id !== id; }); sbRemove('announcements', id); saveDB(); render(); }
       break;
     case 'notify': askNotify(); break;
     case 'test-notify': testNotify(); break;
