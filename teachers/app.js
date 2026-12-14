@@ -715,7 +715,7 @@ function sbHydrateTeacher() {
         id: row.id, name: row.name, phone: row.phone, showPhone: !!row.contact_phone, hidePowered: !!row.powered_by_hidden, subject: row.subject,
         slug: row.slug || autoSlug(row.name || ''), bio: row.bio || '', years: row.years || '',
         stage: names[0] || row.stage_label || '', stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
-        email: row.email || '', demo: false
+        email: row.email || '', demo: false, accountStatus: row.status || 'active'
       });
       if (!t.plan) t.plan = { key: 'p' + sbPlan(row.plan), active: true, period: 'monthly', founding30: false, expiresAt: '' };
       db = blankDB(); db.seeded = true; db.teachers = [t];
@@ -1520,6 +1520,12 @@ function render() {
   if (p[0] === 'teacher') {
     if (!sess || sess.role !== 'teacher') { location.replace('#/teacher/login'); return; }
     var meT = getTeacher(sess.id);
+    if (meT && !meT.demo && meT.accountStatus && meT.accountStatus !== 'active') {
+      setTop(''); setTabs(null);
+      app.innerHTML = viewAccountBlocked(meT);
+      afterRender();
+      return;
+    }
     /* With a server answer, an ended subscription still opens the dashboard:
        his students and lessons keep working, publishing is what closes, and the
        banner explains it. Only when the server has not answered yet do we hold
@@ -3053,6 +3059,18 @@ function sbUpload(path, file) {
     },
     body: file
   }).then(function (r) { return r.ok; }).catch(function () { return false; });
+}
+
+function viewAccountBlocked(t) {
+  var suspended = t.accountStatus === 'suspended';
+  return '<section class="t-card" style="max-width:560px;margin:40px auto">' +
+    '<div class="card-head"><h3>' + (suspended ? 'حسابك موقوف' : 'حسابك مستني موافقة') + '</h3></div>' +
+    '<p class="muted-line">' + (suspended
+      ? 'الحساب متوقف مؤقتاً من إدارة سهلها لي. بياناتك وطلبتك زي ما هي، وهترجع تشتغل أول ما الحساب يتفعّل تاني.'
+      : 'طلبك وصل وهنراجعه. أول ما يتم الموافقة عليه، حسابك هيفتح بكل بياناته.') + '</p>' +
+    '<div class="form-actions"><a class="btn btn-solid btn-sm" href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer">كلّمنا على واتساب</a>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="logout">تسجيل خروج</button></div>' +
+  '</section>';
 }
 
 function viewTeacherPending(t) {
