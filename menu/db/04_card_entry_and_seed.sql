@@ -73,7 +73,6 @@ begin
   on conflict (restaurant_id) do nothing;
 
   update menu.loyalty_settings set
-    stamp_goal = case when coalesce(stamp_goal, 0) <= 0 then 8 else stamp_goal end,
     stamp_reward_ar = coalesce(nullif(btrim(coalesce(stamp_reward_ar, '')), ''), 'صنف مجاني من اختيارك'),
     stamp_reward_en = coalesce(nullif(btrim(coalesce(stamp_reward_en, '')), ''), 'A free item of your choice'),
     updated_at = now()
@@ -99,6 +98,9 @@ begin
     values (p_restaurant, 'كارت الأختام', 'Stamp card', 8,
             'صنف مجاني من اختيارك', 'A free item of your choice', 'bean', true);
     get diagnostics v_camps = row_count;
+    -- the card shows loyalty_settings.stamp_goal, so it must match the campaign
+    update menu.loyalty_settings set stamp_goal = 8, updated_at = now()
+     where restaurant_id = p_restaurant;
   end if;
 
   return jsonb_build_object('ok', true, 'rewards', v_rewards, 'campaigns', v_camps);
