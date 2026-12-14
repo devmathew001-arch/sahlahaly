@@ -1147,12 +1147,12 @@ function accountChip(t) {
 
 /* ---------- lookups ---------- */
 
-function getTeacher(id) { for (var i = 0; i < db.teachers.length; i++) if (db.teachers[i].id === id) return db.teachers[i]; return null; }
-function getStudent(id) { for (var i = 0; i < db.students.length; i++) if (db.students[i].id === id) return db.students[i]; return null; }
+function getTeacher(id) { for (var i = 0; i < db.teachers.length; i++) if (db.teachers[i] && db.teachers[i].id === id) return db.teachers[i]; return null; }
+function getStudent(id) { for (var i = 0; i < db.students.length; i++) if (db.students[i] && db.students[i].id === id) return db.students[i]; return null; }
 function getGroup(id) { return id ? { id: id, name: id } : null; }
-function getLesson(id) { for (var i = 0; i < db.lessons.length; i++) if (db.lessons[i].id === id) return db.lessons[i]; return null; }
-function getExam(id) { for (var i = 0; i < db.exams.length; i++) if (db.exams[i].id === id) return db.exams[i]; return null; }
-function getHw(id) { for (var i = 0; i < db.homeworks.length; i++) if (db.homeworks[i].id === id) return db.homeworks[i]; return null; }
+function getLesson(id) { for (var i = 0; i < db.lessons.length; i++) if (db.lessons[i] && db.lessons[i].id === id) return db.lessons[i]; return null; }
+function getExam(id) { for (var i = 0; i < db.exams.length; i++) if (db.exams[i] && db.exams[i].id === id) return db.exams[i]; return null; }
+function getHw(id) { for (var i = 0; i < db.homeworks.length; i++) if (db.homeworks[i] && db.homeworks[i].id === id) return db.homeworks[i]; return null; }
 function getFile(id) { return id ? db.files[id] || null : null; }
 function teacherBySlug(slug) { for (var i = 0; i < db.teachers.length; i++) if (db.teachers[i].slug === slug) return db.teachers[i]; return null; }
 
