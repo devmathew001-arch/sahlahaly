@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=27';
+import * as L from './lib.js?v=28';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -105,7 +105,7 @@ async function boot() {
 
   <div class="card card-pad mt">
     <div class="spread"><h3>${tr('المكافآت', 'Rewards')}</h3><span class="badge">${num(c.points)} ${tr('نقطة', 'pts')}</span></div>
-    <div class="grid g2 mt">
+    <div class="reward-grid mt">
       ${(d.rewards || []).map(w => {
         const can = c.points >= w.points_cost;
         return `<div class="card flat card-pad stack" style="gap:6px">

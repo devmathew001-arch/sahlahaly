@@ -437,3 +437,6 @@ footer.site-foot svg{width:15px;height:15px;flex:none}
 .qa summary::before{content:'+';flex:none;width:18px;text-align:center;opacity:.65;font-weight:400}
 .qa[open] summary::before{content:'−'}
 .qa p{margin:0;padding:0 28px 12px 0;font-size:.86rem;line-height:1.8;opacity:.85}
+
+/* rewards: fill the row instead of leaving a void on the last line */
+.reward-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}

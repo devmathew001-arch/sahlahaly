@@ -325,3 +325,11 @@ begin
 end $$;
 
 grant execute on function menu.card_orders(text) to anon, authenticated, service_role;
+
+-- ------------------------------------------------------- menu design pick
+alter table menu.restaurants add column if not exists menu_theme text not null default 'modern';
+do $$ begin
+  alter table menu.restaurants drop constraint if exists restaurants_menu_theme_check;
+  alter table menu.restaurants add constraint restaurants_menu_theme_check
+    check (menu_theme in ('modern','professional','cartoon'));
+end $$;

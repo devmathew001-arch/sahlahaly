@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=27';
+import * as L from './lib.js?v=28';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -441,6 +441,14 @@ export function moreViews(ctx) {
           <div class="field"><label>${t('mode')}</label><select id="s_theme">
             <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>Dark</option>
             <option value="light" ${r.theme === 'light' ? 'selected' : ''}>Light</option></select></div>
+          <div class="field" style="grid-column:1/-1"><label>${tr('شكل المنيو', 'Menu design')}</label>
+            <select id="s_menu_theme">
+              <option value="modern" ${(r.menu_theme || 'modern') === 'modern' ? 'selected' : ''}>${tr('عصري — غامق وصور كبيرة', 'Modern — dark, big photos')}</option>
+              <option value="professional" ${r.menu_theme === 'professional' ? 'selected' : ''}>${tr('احترافي — ورقي وأسطر مرتبة', 'Professional — paper, ruled list')}</option>
+              <option value="cartoon" ${r.menu_theme === 'cartoon' ? 'selected' : ''}>${tr('كرتون — ألوان وحدود سميكة', 'Cartoon — bright, bold outlines')}</option>
+            </select>
+            <span class="cell-sub">${tr('بيغيّر شكل منيو العملاء على طول. شوفه من «الموقع العام».', 'Changes the customer menu immediately. Check it from "Public site".')}</span>
+          </div>
           <div class="field"><label>${t('language')}</label><select id="s_loc">
             <option value="ar" ${r.default_locale === 'ar' ? 'selected' : ''}>العربية</option>
             <option value="en" ${r.default_locale === 'en' ? 'selected' : ''}>English</option></select></div>
@@ -484,6 +492,7 @@ export function moreViews(ctx) {
         logo_url: host.querySelector('#s_logo').value || null, cover_url: host.querySelector('#s_cover').value || null,
         primary_color: host.querySelector('#s_c1').value, accent_color: host.querySelector('#s_c2').value,
         theme: host.querySelector('#s_theme').value, default_locale: host.querySelector('#s_loc').value,
+        menu_theme: host.querySelector('#s_menu_theme').value,
         settings: { ...s, hours, tax_rate: Number(host.querySelector('#s_tax').value) || 0,
           delivery: { ...(s.delivery || {}), fee: Number(host.querySelector('#s_fee').value) || 0, min_order: Number(host.querySelector('#s_min').value) || 0 } }
       };
