@@ -149,24 +149,20 @@ export const api = {
     try { return { ok: true, body: await call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args }) }; }
     catch (e) { return { ok: false, body: e.body || { error: e.message }, status: e.status }; }
   },
-  /* fire-and-forget: the card email must never block or break a join.
-     sendBeacon survives the redirect to the card page; fetch keepalive is the fallback. */
-  sendCardEmail(token) {
-    const url = `${CFG.url}/functions/v1/send-card-email?token=${encodeURIComponent(token)}&apikey=${encodeURIComponent(CFG.key)}`;
+  /* the card email must never block or break a join: it is awaited only briefly
+     and every failure is swallowed */
+  async sendCardEmail(token) {
     try {
-      if (navigator.sendBeacon) {
-        const blob = new Blob([''], { type: 'text/plain;charset=UTF-8' });
-        if (navigator.sendBeacon(url, blob)) return;
-      }
-    } catch { /* fall through */ }
-    try {
-      fetch(`${CFG.url}/functions/v1/send-card-email`, {
-        method: 'POST',
-        headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-        keepalive: true
-      }).catch(() => {});
-    } catch { /* ignore */ }
+      await Promise.race([
+        fetch(`${CFG.url}/functions/v1/send-card-email`, {
+          method: 'POST',
+          headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        }),
+        new Promise(r => setTimeout(r, 2500))
+      ]);
+      return true;
+    } catch { return false; }
   },
   async upload(file, folder = 'menu') {
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
