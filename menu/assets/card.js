@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=26';
+import * as L from './lib.js?v=27';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -46,6 +46,8 @@ async function boot() {
   if (!r.ok || !r.body?.ok) { app.innerHTML = `<div class="card card-pad"><h2>${tr('الكارت غير موجود', 'Card not found')}</h2></div>`; return; }
   const d = r.body, c = d.customer, rest = d.restaurant, s = d.loyalty || {};
   if (rest.slug) L.store.set('card_' + rest.slug, tk);
+  const ord = await L.api.rpc('card_orders', { p_token: tk });
+  const mine = (ord.ok && ord.body && ord.body.ok) ? ord.body : { customer: null, orders: [] };
   lang = L.store.get('site_lang', 'ar');
   L.setLang(lang);
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -112,6 +114,38 @@ async function boot() {
           <span class="badge ${can ? 'accent' : ''}">${can ? tr('متاحة — اعرضها على الكاشير', 'Available — show it to staff') : tr('ناقص نقاط', 'Not enough points')}</span>
         </div>`;
       }).join('') || `<p class="muted small">${tr('مفيش مكافآت لسه', 'No rewards yet')}</p>`}
+    </div>
+  </div>
+
+  <div class="grid g2 mt">
+    <div class="card card-pad">
+      <div class="spread"><h3>${tr('طلباتك', 'Your orders')}</h3>
+        <span class="badge">${num((mine.orders || []).length)}</span></div>
+      ${(mine.orders || []).length ? `<div class="stack" style="gap:0;margin-top:8px">
+        ${mine.orders.map(o => `<div class="spread" style="gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
+          <div class="grow" style="min-width:0">
+            <div class="small" style="font-weight:600">#${esc(o.number)} · ${money(o.total, rest.currency || 'EGP')}</div>
+            <div class="cell-sub truncate">${esc(o.summary || '')}</div>
+          </div>
+          <div style="text-align:end">
+            <span class="badge ${o.status === 'completed' ? 'ok' : o.status === 'cancelled' ? 'bad' : 'warn'}">${esc(tr(
+              ({ new: 'جديد', preparing: 'بيتحضر', ready: 'جاهز', completed: 'خلص', cancelled: 'ملغي' })[o.status] || o.status,
+              ({ new: 'New', preparing: 'Preparing', ready: 'Ready', completed: 'Done', cancelled: 'Cancelled' })[o.status] || o.status))}</span>
+            <div class="cell-sub">${L.ago(o.created_at)}</div>
+          </div></div>`).join('')}
+      </div>` : `<p class="small muted" style="margin-top:8px">${tr('لسه معملتش أوردر هنا. اطلب من المنيو وهتلاقي طلباتك كلها هنا.', 'No orders here yet. Order from the menu and they will all show up here.')}</p>`}
+      <a class="btn sm mt" href="./site.html#/r/${esc(rest.slug)}">${ic('bag')} ${tr('اطلب من المنيو', 'Order from the menu')}</a>
+    </div>
+    <div class="card card-pad">
+      <h3>${tr('بياناتك', 'Your details')}</h3>
+      <div class="stack" style="gap:8px;margin-top:10px">
+        <div class="spread small"><span class="muted">${tr('الاسم', 'Name')}</span><b>${esc(c.name)}</b></div>
+        <div class="spread small"><span class="muted">${tr('الموبايل', 'Phone')}</span><b class="mono">${esc(c.phone || '')}</b></div>
+        ${mine.customer && mine.customer.email ? `<div class="spread small"><span class="muted">${tr('الإيميل', 'Email')}</span><b class="truncate">${esc(mine.customer.email)}</b></div>` : ''}
+        ${mine.customer && mine.customer.joined_at ? `<div class="spread small"><span class="muted">${tr('معانا من', 'Member since')}</span><b>${esc(L.dt(mine.customer.joined_at))}</b></div>` : ''}
+        <div class="spread small"><span class="muted">${tr('زيارات', 'Visits')}</span><b class="num">${num(c.visits || 0)}</b></div>
+        <div class="spread small"><span class="muted">${tr('إجمالي الشراء', 'Total spent')}</span><b class="num">${money(c.total_spent || 0, rest.currency || 'EGP')}</b></div>
+      </div>
     </div>
   </div>
 
