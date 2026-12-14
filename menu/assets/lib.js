@@ -155,7 +155,7 @@ export const api = {
     const url = `${CFG.url}/functions/v1/send-card-email?token=${encodeURIComponent(token)}&apikey=${encodeURIComponent(CFG.key)}`;
     try {
       if (navigator.sendBeacon) {
-        const blob = new Blob(['{}'], { type: 'application/json' });
+        const blob = new Blob([''], { type: 'text/plain;charset=UTF-8' });
         if (navigator.sendBeacon(url, blob)) return;
       }
     } catch { /* fall through */ }
