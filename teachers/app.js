@@ -991,8 +991,13 @@ function sbPushModules(t) {
   return Promise.all(jobs).then(function (rs) {
     var bad = [];
     rs.forEach(function (r, i) { if (!(r && r.ok)) bad.push(jobNames[i] + ' ' + ((r && r.status) || '')); });
-    if (bad.length) markPushError(bad.join(', '));
-    else if (t.serverWarn && !db.pushFailed) { t.serverWarn = false; saveLocalOnly(); }
+    if (bad.length) { markPushError(bad.join(', ')); return; }
+    /* a warning that sticks after a good save is as bad as no warning */
+    if (t.serverWarn || db.pushFailed) {
+      t.serverWarn = false; db.pushFailed = ''; ui.pushToastShown = false;
+      saveLocalOnly();
+      try { render(); } catch (e) {}
+    }
   }).catch(function () { markPushError('network'); });
 }
 
