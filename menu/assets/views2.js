@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=20';
+import * as L from './lib.js?v=21';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -678,7 +678,7 @@ export function moreViews(ctx) {
     };
   }
 
-  function help() {
+  function help(host) {
     const qa = [
       ['إزاي المنيو يظهر للعملاء؟', 'من صفحة النشر. المنيو بيظهر على رابطك وعلى كود الـ QR اللي بتطبعه للترابيزات. لو الأصناف مش ظاهرة، اتأكد إن المنيو منشور وإن الأصناف مفعّلة.'],
       ['الأوردر بيوصلني إزاي؟', 'الأوردر بيظهر في صفحة الأوردرات لحظة ما العميل يبعته، وبيتغيّر حالته: جديد، بيتجهّز، جاهز، خلص. ولو شغّلت التنبيهات، بيوصلك إشعار على المتصفح.'],
@@ -688,7 +688,7 @@ export function moreViews(ctx) {
       ['إزاي أضيف حد من الفريق؟', 'من صفحة الفريق: ضيف عضوا بإيميله واختار دوره. الأدوار بتحدد هو يشوف إيه: أوردرات بس، ولا منيو وتقارير كمان.'],
       ['الأسعار بتبان بعملة إيه؟', 'العملة اللي ظاهرة فوق جنب اسم المطعم. غيّرها من الإعدادات، وكل الأسعار هتتحول معاها.']
     ];
-    return card(t('help_title'), `
+    host.innerHTML = card(t('help_title'), `
       <p class="muted" style="margin:0 0 12px">${esc('أسئلة المطاعم بتسألها كتير، وإجاباتها من غير ما تدوّر.')}</p>
       <div class="qa-list">${qa.map(([q, a]) => `<details class="qa"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
       <div class="spread" style="margin-top:16px;gap:10px;flex-wrap:wrap">
