@@ -122,7 +122,10 @@ body.th-cartoon .chip {
   background: #fff; border: 3px solid #17151a; border-radius: 999px; font-weight: 800;
   box-shadow: 3px 3px 0 #17151a;
 }
+body.th-cartoon .chip { color: #17151a; }
 body.th-cartoon .chip.on { background: #ff7aa2; color: #17151a; transform: translate(-1px,-1px); box-shadow: 4px 4px 0 #17151a; }
+body.th-cartoon .dish .price-row { justify-content: flex-start; gap: 12px; }
+body.th-cartoon .dish .price-row .grow { display: none; }
 body.th-cartoon h2 { font-weight: 900; }
 body.th-cartoon .card {
   background: #fff; border: 3px solid #17151a; border-radius: var(--r-md); box-shadow: 5px 5px 0 #17151a;
