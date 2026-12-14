@@ -54,7 +54,9 @@ body.th-professional .cat-bar {
 body.th-professional .chip {
   background: transparent; border: 1px solid transparent; border-radius: 0;
   border-bottom: 2px solid transparent; font-size: 13.5px; letter-spacing: .2px;
+  color: var(--text); opacity: .75;
 }
+body.th-professional .chip.on { opacity: 1; }
 body.th-professional .chip.on {
   background: transparent; border-color: transparent; border-bottom-color: var(--accent);
   color: var(--text); box-shadow: none;
@@ -68,8 +70,11 @@ body.th-professional .dish {
 }
 body.th-professional .dish:hover { transform: none; background: #fffdf8; }
 body.th-professional .dish .tile {
-  width: 92px; height: 92px; aspect-ratio: 1; flex: none; border-radius: 3px; max-height: none;
+  width: 104px; height: 104px; aspect-ratio: 1; flex: none; border-radius: 3px; max-height: none;
 }
+body.th-professional .dish .price-row { justify-content: flex-start; gap: 14px; margin-top: 2px; }
+body.th-professional .dish .price-row .grow { display: none; }
+body.th-professional .dish .btn.sm { border: 1px solid var(--line-2); padding: 5px 12px; }
 body.th-professional .dish .body { padding: 0; gap: 6px; }
 body.th-professional .dish .body b { font-weight: 600; font-size: 16px; }
 body.th-professional .dish .price { font-size: 15px; font-weight: 700; }
