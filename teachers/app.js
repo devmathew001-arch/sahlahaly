@@ -3288,7 +3288,7 @@ function tLessons(t) {
 }
 /* ---------- registration requests ---------- */
 
-function myRequests(tid) { return (db.requests || []).filter(function (r) { return r.teacherId === tid; }); }
+function myRequests(tid) { return (db.requests || []).filter(function (r) { return r && r.teacherId === tid; }); }
 function pendingRequests(tid) { return myRequests(tid).filter(function (r) { return r.status === 'pending'; }); }
 
 function tRequests(t) {
@@ -4171,8 +4171,8 @@ function pendingMarks(tid) {
     var w = sub.kind === 'exam' ? getExam(sub.refId) : getHw(sub.refId);
     if (!w) return;
     if (!(w.questions || []).length && w.type === 'paper') { out.push({ sub: sub, work: w, student: st, pending: ['__paper__'] }); return; }
-    var pend = sub.pending && sub.pending.length ? sub.pending : (w.questions || []).filter(function (q) { return isManual(q); }).map(function (q) { return q.id; });
-    pend = pend.filter(function (qid) { return !(sub.qscores && sub.qscores[qid] !== undefined); });
+    var pend = sub.pending && sub.pending.length ? sub.pending : (w.questions || []).filter(function (q) { return q && isManual(q); }).map(function (q) { return q.id; });
+    pend = pend.filter(function (qid) { return qid && !(sub.qscores && sub.qscores[qid] !== undefined); });
     if (!pend.length) return;
     out.push({ sub: sub, work: w, student: st, pending: pend });
   });
