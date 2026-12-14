@@ -20,3 +20,6 @@ create policy reviews_student_read on public.reviews for select to authenticated
   using (exists (select 1 from public.students s where s.user_id = auth.uid() and s.id = reviews.student_id));
 create policy reviews_student_insert on public.reviews for insert to authenticated
   with check (exists (select 1 from public.students s where s.user_id = auth.uid() and s.id = reviews.student_id and s.teacher_id = reviews.teacher_id));
+
+-- the table also needs its role grants, or every write comes back 42501
+grant select, insert, update, delete on public.reviews to authenticated;
