@@ -2571,6 +2571,12 @@ function tHelp(t) {
 function drawTeacherShell(tab) {
   document.body.classList.remove('s-shell');
   var t = getTeacher(sess.id);
+  /* a fresh device draws before the first pull lands: no teacher row yet */
+  if (!t) {
+    setTop('');
+    $('#app').innerHTML = '<section class="t-card" style="margin:16px"><p class="muted-line" style="margin:0">بنجيب بيانات حسابك…</p></section>';
+    return;
+  }
   setTop(
     '<button type="button" class="tb-btn tb-nav-toggle" data-act="nav-toggle" aria-label="القائمة">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
