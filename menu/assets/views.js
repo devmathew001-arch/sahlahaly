@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=6';
-import { moreViews } from './views2.js?v=6';
+import * as L from './lib.js?v=15';
+import { moreViews } from './views2.js?v=15';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -196,7 +196,7 @@ async function tables(host) {
   });
   host.querySelectorAll('[data-qr]').forEach(b => b.onclick = async () => {
     const tb = rows.find(r => r.id === b.dataset.qr);
-    const url = `${location.href.replace(/[^/]*$/, '')}site.html#/r/${state.rest.slug}?t=${tb.qr_token}`;
+    const url = `${L.publicSiteURL(state.rest.slug)}?t=${tb.qr_token}`;
     const m = L.modal({ title: `${t('qrcodes')} · ${tb.label}`, body: `<div class="stack" style="align-items:center;gap:14px">
       <div class="qr-box" id="qrbox"></div><code class="mono small">${esc(url)}</code>
       <button class="btn sm" data-copy>${ic('copy')} ${t('copy_link')}</button></div>` });
@@ -253,10 +253,10 @@ async function menuView(host) {
           <button class="btn sm ghost" data-delcat="${c.id}">${ic('trash')}</button>
         </div>
         <div class="card-pad">
-          ${byCat(c).length ? `<div class="grid g3">${byCat(c).map(p => dishCard(p)).join('')}</div>` : emptyBox(t('empty_title'), t('empty_body'))}
+          ${byCat(c).length ? `<div class="menu-grid">${byCat(c).map(p => dishCard(p)).join('')}</div>` : emptyBox(t('empty_title'), t('empty_body'))}
         </div>
       </section>`).join('') : emptyBox(t('empty_title'), 'أضف أول قسم في المنيو', `<button class="btn primary" data-addcat>${ic('plus')} ${t('category')}</button>`)}
-    ${prods.filter(p => !p.category_id).length ? card('بدون قسم', `<div class="card-pad"><div class="grid g3">${prods.filter(p => !p.category_id).map(dishCard).join('')}</div></div>`) : ''}`;
+    ${prods.filter(p => !p.category_id).length ? card('بدون قسم', `<div class="card-pad"><div class="menu-grid">${prods.filter(p => !p.category_id).map(dishCard).join('')}</div></div>`) : ''}`;
 
   host.querySelectorAll('[data-addcat]').forEach(b => b.onclick = () => catForm());
   host.querySelectorAll('[data-editcat]').forEach(b => b.onclick = () => catForm(cats.find(c => c.id === b.dataset.editcat)));
@@ -317,6 +317,7 @@ function catForm(row) {
   m.el.querySelector('[data-x2]').onclick = m.close;
   m.el.querySelector('[data-save]').onclick = async () => {
     const v = L.readForm(m.body, fields); v.restaurant_id = state.rid;
+    v.sort_order = Number(v.sort_order) || 0;
     if (row) await L.api.upd('categories', { id: `eq.${row.id}` }, v); else await L.api.ins('categories', v);
     m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
   };
@@ -349,6 +350,8 @@ function prodForm(row, cats) {
     const img = v.image_url; delete v.image_url;
     v.images = img ? [img] : [];
     v.restaurant_id = state.rid;
+    v.price = Number(v.price) || 0;
+    v.sort_order = Number(v.sort_order) || 0;
     try {
       if (row) await L.api.upd('products', { id: `eq.${row.id}` }, v); else await L.api.ins('products', v);
       m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));

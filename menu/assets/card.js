@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=6';
+import * as L from './lib.js?v=15';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -53,7 +53,7 @@ async function boot() {
 
   <div class="grid g2 mt">
     <div class="card card-pad">
-      <div class="spread"><h3>${tr('الأختام', 'Stamps')}</h3><span class="badge accent">${esc(s.stamp_reward_ar || '')}</span></div>
+      <div class="spread"><h3>${tr('الأختام', 'Stamps')}</h3></div>
       <div class="stamp-grid mt">
         ${Array.from({ length: goal }).map((_, i) => `<div class="stamp ${i < stamps ? 'on' : ''}">${ic('flame')}</div>`).join('')}
       </div>
@@ -100,7 +100,7 @@ async function boot() {
       ${(d.redemptions || []).length ? `<div class="divider" style="margin:12px 0"></div>
         <h4 class="small">${tr('المكافآت المستلمة', 'Redeemed')}</h4>
         ${d.redemptions.map(r2 => `<div class="spread small" style="padding:6px 0"><span class="mono">${esc(r2.code)}</span>
-          <span class="badge ${r2.status === 'redeemed' ? 'ok' : 'warn'}">${esc(r2.status)}</span></div>`).join('')}` : ''}
+          <span class="badge ${r2.status === 'redeemed' ? 'ok' : 'warn'}">${esc(tr(r2.status === 'redeemed' ? 'مستخدمة' : 'بانتظار الاستخدام', r2.status === 'redeemed' ? 'Used' : 'Ready to use'))}</span></div>`).join('')}` : ''}
     </div>
   </div>
 
