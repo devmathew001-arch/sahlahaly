@@ -149,6 +149,17 @@ export const api = {
     try { return { ok: true, body: await call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args }) }; }
     catch (e) { return { ok: false, body: e.body || { error: e.message }, status: e.status }; }
   },
+  /* fire-and-forget: the card email must never block or break a join */
+  sendCardEmail(token) {
+    try {
+      fetch(`${CFG.url}/functions/v1/send-card-email`, {
+        method: 'POST',
+        headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+        keepalive: true
+      }).catch(() => {});
+    } catch { /* ignore */ }
+  },
   async upload(file, folder = 'menu') {
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;

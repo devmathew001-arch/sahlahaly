@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=22';
+import * as L from './lib.js?v=23';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -369,6 +369,7 @@ function openJoin() {
     if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
     L.api.rpc('track', { p_slug: st.slug, p_kind: 'loyalty_join', p_session: st.session });
     L.store.set('card_' + st.slug, r.body.token);
+    if (v.email) L.api.sendCardEmail(r.body.token);
     m.close();
     location.href = L.cardURL(r.body.token);
   };
@@ -397,6 +398,7 @@ function openRecover() {
       return L.toast(msg, 'bad');
     }
     L.store.set('card_' + st.slug, r.body.token);
+    if (v.email) L.api.sendCardEmail(r.body.token);
     m.close();
     location.href = L.cardURL(r.body.token);
   };
