@@ -795,10 +795,14 @@ function sbHydrateStudent() {
     return Promise.all([
       sbRest('public_teachers?select=*&id=eq.' + srow.teacher_id),
       sbRest('public_stages?select=*&teacher_id=eq.' + srow.teacher_id + '&order=sort_order'),
-      sbRest('lessons?select=*&teacher_id=eq.' + srow.teacher_id + '&order=publish_at')
+      sbRest('lessons?select=*&teacher_id=eq.' + srow.teacher_id + '&order=publish_at'),
+      sbRest('exams?select=*&teacher_id=eq.' + srow.teacher_id),
+      sbRest('homework?select=*&teacher_id=eq.' + srow.teacher_id),
+      sbRest('handouts?select=*&teacher_id=eq.' + srow.teacher_id)
     ]).then(function (a) {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
       var st = a[1].body || [], ls = a[2].body || [];
+      var exRows = arr(a[3] && a[3].body), hwRows = arr(a[4] && a[4].body), hdRows = arr(a[5] && a[5].body);
       var names = st.map(function (x) { return x.name; });
       var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
       var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone || '', subject: trow.subject,
@@ -811,6 +815,19 @@ function sbHydrateStudent() {
       db.lessons = ls.map(function (l) {
         return Object.assign({}, l.data || {}, { id: l.id, teacherId: trow.id, groupId: byId[l.stage_id] || '',
           title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: l.duration_s || 60 });
+      });
+      /* the work itself has to come down too, not just the submissions */
+      db.exams = exRows.map(function (r) {
+        return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
+          groupId: byId[r.stage_id] || ((r.data && (r.data.groupId || (r.data.target && r.data.target.stage))) || '') });
+      });
+      db.homeworks = hwRows.map(function (r) {
+        return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
+          groupId: byId[r.stage_id] || ((r.data && (r.data.groupId || (r.data.target && r.data.target.stage))) || '') });
+      });
+      db.handouts = hdRows.map(function (r) {
+        return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
+          groupId: byId[r.stage_id] || ((r.data && r.data.groupId) || ''), fileId: r.file_id || '', at: r.created_at });
       });
       return sbPullStudentWork(trow.id, srow.id).then(function () { saveLocalOnly(); return db.students[0]; });
     });
