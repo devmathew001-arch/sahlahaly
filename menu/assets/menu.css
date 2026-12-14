@@ -422,3 +422,7 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 
 /* category pills stay one line and the bar scrolls */
 .cat-bar [data-cat]{white-space:nowrap;flex:0 0 auto}
+
+/* inline icons that sit in a text row need their own size */
+.ico-16 svg{width:16px;height:16px;flex:none;color:var(--muted)}
+footer.site-foot svg{width:15px;height:15px;flex:none}

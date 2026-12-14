@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=18';
+import * as L from './lib.js?v=19';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -148,9 +148,9 @@ function render() {
         <p class="small muted" style="margin-top:8px">${esc(pick(rest, 'about') || '')}</p>
         <div class="divider" style="margin:14px 0"></div>
         <div class="stack" style="gap:10px">
-          ${rest.phone ? `<div class="row" style="gap:8px">${ic('phone')}<span class="small">${esc(rest.phone)}</span></div>` : ''}
-          ${rest.address_ar ? `<div class="row" style="gap:8px">${ic('pin')}<span class="small">${esc(pick(rest, 'address'))}</span></div>` : ''}
-          <div class="row" style="gap:8px">${ic('clock')}<span class="small">${tr('النهاردة', 'Today')}: ${today.closed ? tr('مقفول', 'Closed') : `${esc(today.open || '')} — ${esc(today.close || '')}`}</span></div>
+          ${rest.phone ? `<div class="row" style="gap:8px"><span class="ico-16">${ic('phone')}</span><span class="small">${esc(rest.phone)}</span></div>` : ''}
+          ${rest.address_ar ? `<div class="row" style="gap:8px"><span class="ico-16">${ic('pin')}</span><span class="small">${esc(pick(rest, 'address'))}</span></div>` : ''}
+          <div class="row" style="gap:8px"><span class="ico-16">${ic('clock')}</span><span class="small">${tr('النهاردة', 'Today')}: ${today.closed ? tr('مقفول', 'Closed') : `${esc(today.open || '')} — ${esc(today.close || '')}`}</span></div>
         </div>
         <div class="row" style="gap:8px;margin-top:14px">
           ${rest.instagram ? `<a class="btn sm" href="https://instagram.com/${esc(rest.instagram)}" target="_blank">Instagram</a>` : ''}

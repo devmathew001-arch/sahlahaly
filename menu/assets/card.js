@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=18';
+import * as L from './lib.js?v=19';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -88,7 +88,7 @@ async function boot() {
       <div class="stamp-grid mt">
         ${Array.from({ length: goal }).map((_, i) => `<div class="stamp ${i < stamps ? 'on' : ''}">${ic('flame')}</div>`).join('')}
       </div>
-      <p class="small muted" style="margin-top:12px">${tr(`فاضل ${Math.max(goal - stamps, 0)} أختام على المكافأة`, `${Math.max(goal - stamps, 0)} stamps to your reward`)}</p>
+      <p class="small muted" style="margin-top:12px">${tr(`فاضل ${Math.max(goal - stamps, 0)} أختام على ${s.stamp_reward_ar || 'المكافأة'}`, `${Math.max(goal - stamps, 0)} stamps to ${s.stamp_reward_en || 'your reward'}`)}</p>
     </div>
     <div class="card card-pad">
       <h3>${tr('المستوى', 'Level')}</h3>
