@@ -149,8 +149,16 @@ export const api = {
     try { return { ok: true, body: await call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args }) }; }
     catch (e) { return { ok: false, body: e.body || { error: e.message }, status: e.status }; }
   },
-  /* fire-and-forget: the card email must never block or break a join */
+  /* fire-and-forget: the card email must never block or break a join.
+     sendBeacon survives the redirect to the card page; fetch keepalive is the fallback. */
   sendCardEmail(token) {
+    const url = `${CFG.url}/functions/v1/send-card-email?token=${encodeURIComponent(token)}&apikey=${encodeURIComponent(CFG.key)}`;
+    try {
+      if (navigator.sendBeacon) {
+        const blob = new Blob(['{}'], { type: 'application/json' });
+        if (navigator.sendBeacon(url, blob)) return;
+      }
+    } catch { /* fall through */ }
     try {
       fetch(`${CFG.url}/functions/v1/send-card-email`, {
         method: 'POST',
