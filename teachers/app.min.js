@@ -694,9 +694,12 @@ function sbPublicTeacher(slug) {
 
 function sbHydrateTeacher() {
   /* what this device already holds, so a first sync never wipes it */
-  var keep = { exams: (db.exams || []).slice(), homeworks: (db.homeworks || []).slice(),
-    subs: (db.subs || []).slice(), attendance: (db.attendance || []).slice(),
-    handouts: (db.handouts || []).slice(), files: Object.assign({}, db.files || {}) };
+  /* only this device's own real rows survive a pull; the demo workspace never
+     leaks into a signed-in teacher's account */
+  var isUuidRow = function (r) { return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String((r && r.id) || '')); };
+  var keep = { exams: (db.exams || []).filter(isUuidRow), homeworks: (db.homeworks || []).filter(isUuidRow),
+    subs: (db.subs || []).filter(isUuidRow), attendance: (db.attendance || []).filter(isUuidRow),
+    handouts: (db.handouts || []).filter(isUuidRow), files: Object.assign({}, db.files || {}) };
   return sbRest('teachers?select=*&user_id=eq.' + SB.uid).then(function (r) {
     var row = (r.body && r.body[0]) || null;
     if (!row) return null;
