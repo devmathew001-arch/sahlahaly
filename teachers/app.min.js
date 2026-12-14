@@ -1008,6 +1008,13 @@ function sbPushModules(t) {
   });
   if (prs.length) push('payment_requests', sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=merge-duplicates' }));
 
+  var revs = (db.comments || []).filter(function (c) { return c.teacherId === t.id && isUuid(c.studentId); }).map(function (c) {
+    if (!isUuid(c.id)) c.id = uuidv4();
+    return { id: c.id, teacher_id: t.id, student_id: c.studentId, rating: Number(c.rating) || null,
+      body: c.body || '', created_at: c.at || nowISO(), data: c };
+  });
+  if (revs.length) push('reviews', sbRest('reviews?on_conflict=id', 'POST', revs, { Prefer: 'resolution=merge-duplicates' }));
+
   return Promise.all(jobs).then(function (rs) {
     var bad = [];
     rs.forEach(function (r, i) { if (!(r && r.ok)) bad.push(jobNames[i] + ' ' + ((r && r.status) || '')); });
@@ -1057,6 +1064,13 @@ function sbPushStudent(st) {
   });
   if (prs.length) jobs.push( sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=ignore-duplicates' }));
 
+  var myRevs = (db.comments || []).filter(function (c) { return c.studentId === st.id; }).map(function (c) {
+    if (!isUuid(c.id)) c.id = uuidv4();
+    return { id: c.id, teacher_id: st.teacherId, student_id: st.id, rating: Number(c.rating) || null,
+      body: c.body || '', created_at: c.at || nowISO(), data: c };
+  });
+  if (myRevs.length) jobs.push( sbRest('reviews?on_conflict=id', 'POST', myRevs, { Prefer: 'resolution=merge-duplicates' }));
+
   return Promise.all(jobs).then(function (rs) {
     var bad = rs.filter(function (r) { return !(r && r.ok); }).length;
     if (bad && !ui.pushToastShown) { ui.pushToastShown = true; toast('تسليمك مش اتحفظ على السيرفر. جرّب تاني.'); }
@@ -1070,9 +1084,10 @@ function sbPullModules(t) {
     sbRest('announcements?select=*&teacher_id=eq.' + tid + '&order=created_at'),
     sbRest('teacher_registrations?select=*&teacher_id=eq.' + tid + '&order=created_at'),
     sbRest('chat_messages?select=*&teacher_id=eq.' + tid + '&order=created_at'),
-    sbRest('payment_requests?select=*&teacher_id=eq.' + tid + '&order=created_at')
+    sbRest('payment_requests?select=*&teacher_id=eq.' + tid + '&order=created_at'),
+    sbRest('reviews?select=*&teacher_id=eq.' + tid + '&order=created_at')
   ]).then(function (a) {
-    var cls = arr(a[0].body), anns = arr(a[1].body), regs = arr(a[2].body), msgs = arr(a[3].body), prs = arr(a[4].body);
+    var cls = arr(a[0].body), anns = arr(a[1].body), regs = arr(a[2].body), msgs = arr(a[3].body), prs = arr(a[4].body), revs = arr(a[5] && a[5].body);
     if (cls.length) db.groups = cls.map(function (g) {
       return Object.assign({}, g.data || {}, { id: g.id, teacherId: g.teacher_id, name: g.name, days: g.days || [],
         from: g.from_time || '', to: g.to_time || '', time: g.from_time || '', duration: g.duration_min || 90,
@@ -1089,6 +1104,10 @@ function sbPullModules(t) {
     });
     if (msgs.length) db.messages = msgs.map(msgFromRow);
     if (prs.length) db.payReqs = prs.map(payFromRow);
+    if (revs.length) db.comments = revs.map(function (r) {
+      return Object.assign({}, r.data || {}, { id: r.id, teacherId: r.teacher_id, studentId: r.student_id,
+        rating: r.rating || 0, body: r.body, at: r.created_at });
+    });
   }).catch(function () {});
 }
 
@@ -1098,7 +1117,8 @@ function sbPullStudentWork(tid, sid) {
     sbRest('chat_messages?select=*&teacher_id=eq.' + tid + '&order=created_at'),
     sbRest('payment_requests?select=*&student_id=eq.' + sid + '&order=created_at'),
     sbRest('exam_submissions?select=*&student_id=eq.' + sid),
-    sbRest('homework_submissions?select=*&student_id=eq.' + sid)
+    sbRest('homework_submissions?select=*&student_id=eq.' + sid),
+    sbRest('reviews?select=*&student_id=eq.' + sid)
   ]).then(function (a) {
     var anns = arr(a[0].body), msgs = arr(a[1].body), prs = arr(a[2].body);
     var subs = arr(a[3].body).map(function (r) {
@@ -1112,6 +1132,11 @@ function sbPullStudentWork(tid, sid) {
     if (msgs.length) db.messages = msgs.map(msgFromRow);
     if (prs.length) db.payReqs = prs.map(payFromRow);
     if (subs.length) db.subs = subs;
+    var myRevs = arr(a[5] && a[5].body);
+    if (myRevs.length) db.comments = myRevs.map(function (r) {
+      return Object.assign({}, r.data || {}, { id: r.id, teacherId: r.teacher_id, studentId: r.student_id,
+        rating: r.rating || 0, body: r.body, at: r.created_at });
+    });
   }).catch(function () {});
 }
 
@@ -4128,9 +4153,15 @@ function sCommentBox(s) {
   var t = getTeacher(s.teacherId);
   if (!t) return '';
   var mine = (db.comments || []).filter(function (c) { return c.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); })[0];
+  var myRating = mine && mine.rating ? Number(mine.rating) : 0;
+  var stars = '';
+  for (var i = 1; i <= 5; i++) {
+    stars += '<label class="rate-star' + (i <= myRating ? ' on' : '') + '"><input type="radio" name="rating" value="' + i + '"' + (i === myRating ? ' checked' : '') + ' /><span>' + i + '</span></label>';
+  }
   return '<section class="t-card"><h3>رأيك في ' + esc(t.name) + '</h3>' +
-    (mine ? '<p class="muted-line">آخر رأي كتبته: ' + esc(mine.body) + '</p>' : '') +
+    (mine ? '<p class="muted-line">آخر رأي كتبته: ' + esc(mine.body) + (mine.rating ? ' · ' + '★'.repeat(Number(mine.rating)) : '') + '</p>' : '') +
     '<form data-form="comment-add" novalidate>' +
+      '<div class="field-block"><label>تقييمك</label><div class="rate-row">' + stars + '</div></div>' +
       '<textarea name="body" rows="2" placeholder="اكتب رأيك في الشرح والحصص…"></textarea>' +
       '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">انشر رأيي</button></div>' +
     '</form></section>';
@@ -6108,7 +6139,7 @@ function onSubmit(e) {
   if (kind === 'comment-add') {
     var sc = getStudent(sess.id);
     if (!d.body || String(d.body).trim().length < 3) { toast('اكتب رأيك الأول'); return; }
-    db.comments.push({ id: uid('cm-'), teacherId: sc.teacherId, studentId: sc.id, body: String(d.body).trim(), at: nowISO() });
+    db.comments.push({ id: uid('cm-'), teacherId: sc.teacherId, studentId: sc.id, rating: Number(d.rating) || 0, body: String(d.body).trim(), at: nowISO() });
     saveDB(); toast('رأيك اتنشر للمدرس'); render(); return;
   }
 
