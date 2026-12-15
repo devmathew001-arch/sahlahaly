@@ -440,3 +440,10 @@ footer.site-foot svg{width:15px;height:15px;flex:none}
 
 /* rewards: fill the row instead of leaving a void on the last line */
 .reward-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+
+/* phones: the section links live in the page body, so the bar keeps only the two actions */
+@media(max-width:760px){
+  .navbar{gap:10px}
+  .navbar > nav{display:none}
+  .navbar .btn.sm{padding-inline:12px;white-space:nowrap}
+}
