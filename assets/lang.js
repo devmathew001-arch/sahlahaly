@@ -11,6 +11,11 @@
   var timer = null;
 
   try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'; } catch (e) {}
+  /* a link can force the language: ?lang=en or ?lang=ar */
+  try {
+    var q = new URLSearchParams(location.search).get('lang');
+    if (q === 'en' || q === 'ar') { lang = q; try { localStorage.setItem(KEY, lang); } catch (e2) {} }
+  } catch (e3) {}
 
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
 
