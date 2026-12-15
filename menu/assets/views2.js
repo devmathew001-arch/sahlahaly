@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=28';
+import * as L from './lib.js?v=20';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -9,6 +9,22 @@ export function moreViews(ctx) {
 
   /* ------------------------------------------------------------- loyalty */
   async function loyalty(host) {
+    const pl = await L.api.rpc('plan_of', { p_restaurant: rid() });
+    const plan = (pl.ok && pl.body) || {};
+    const feats = plan.features || [];
+    if (!feats.includes('loyalty_card')) {
+      host.innerHTML = card(t('loyalty'), `<div class="card-pad stack" style="gap:14px;align-items:flex-start">
+        <span class="badge warn">${esc(String(pick(plan, 'name') || plan.plan || ''))}</span>
+        <h3 style="margin:0">${tr('كارت الولاء في باقة برو', 'The loyalty card is on the Pro plan')}</h3>
+        <p class="muted small" style="margin:0">${tr('النقاط والأختام والكروت والمكافآت والمسح للكاشير كلها بتفتح مع باقة برو بـ 349 ج.م شهريًا. بياناتك اللي موجودة مش بتتمسح.',
+          'Points, stamps, cards, rewards and the staff scanner all come with the Pro plan at 349 EGP a month. Nothing you already have is deleted.')}</p>
+        <div class="row" style="gap:8px">
+          <a class="btn primary sm" href="#/settings">${ic('cog')} ${tr('الباقة والفواتير', 'Plan and billing')}</a>
+          <a class="btn sm" href="#/menu">${ic('book')} ${t('menu')}</a>
+        </div>
+      </div>`);
+      return;
+    }
     const [s, camps, rewards, levels, stats] = await Promise.all([
       L.api.one('loyalty_settings', { restaurant_id: `eq.${rid()}`, select: '*' }),
       L.api.sel('stamp_campaigns', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' }),
@@ -441,14 +457,6 @@ export function moreViews(ctx) {
           <div class="field"><label>${t('mode')}</label><select id="s_theme">
             <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>Dark</option>
             <option value="light" ${r.theme === 'light' ? 'selected' : ''}>Light</option></select></div>
-          <div class="field" style="grid-column:1/-1"><label>${tr('شكل المنيو', 'Menu design')}</label>
-            <select id="s_menu_theme">
-              <option value="modern" ${(r.menu_theme || 'modern') === 'modern' ? 'selected' : ''}>${tr('عصري — غامق وصور كبيرة', 'Modern — dark, big photos')}</option>
-              <option value="professional" ${r.menu_theme === 'professional' ? 'selected' : ''}>${tr('احترافي — ورقي وأسطر مرتبة', 'Professional — paper, ruled list')}</option>
-              <option value="cartoon" ${r.menu_theme === 'cartoon' ? 'selected' : ''}>${tr('كرتون — ألوان وحدود سميكة', 'Cartoon — bright, bold outlines')}</option>
-            </select>
-            <span class="cell-sub">${tr('بيغيّر شكل منيو العملاء على طول. شوفه من «الموقع العام».', 'Changes the customer menu immediately. Check it from "Public site".')}</span>
-          </div>
           <div class="field"><label>${t('language')}</label><select id="s_loc">
             <option value="ar" ${r.default_locale === 'ar' ? 'selected' : ''}>العربية</option>
             <option value="en" ${r.default_locale === 'en' ? 'selected' : ''}>English</option></select></div>
@@ -492,7 +500,6 @@ export function moreViews(ctx) {
         logo_url: host.querySelector('#s_logo').value || null, cover_url: host.querySelector('#s_cover').value || null,
         primary_color: host.querySelector('#s_c1').value, accent_color: host.querySelector('#s_c2').value,
         theme: host.querySelector('#s_theme').value, default_locale: host.querySelector('#s_loc').value,
-        menu_theme: host.querySelector('#s_menu_theme').value,
         settings: { ...s, hours, tax_rate: Number(host.querySelector('#s_tax').value) || 0,
           delivery: { ...(s.delivery || {}), fee: Number(host.querySelector('#s_fee').value) || 0, min_order: Number(host.querySelector('#s_min').value) || 0 } }
       };
@@ -687,25 +694,6 @@ export function moreViews(ctx) {
     };
   }
 
-  function help(host) {
-    const qa = [
-      ['إزاي المنيو يظهر للعملاء؟', 'من صفحة النشر. المنيو بيظهر على رابطك وعلى كود الـ QR اللي بتطبعه للترابيزات. لو الأصناف مش ظاهرة، اتأكد إن المنيو منشور وإن الأصناف مفعّلة.'],
-      ['الأوردر بيوصلني إزاي؟', 'الأوردر بيظهر في صفحة الأوردرات لحظة ما العميل يبعته، وبيتغيّر حالته: جديد، بيتجهّز، جاهز، خلص. ولو شغّلت التنبيهات، بيوصلك إشعار على المتصفح.'],
-      ['إزاي أضيف صنف أو أغيّر سعره؟', 'من صفحة المنيو: ضيف صنف، اكتب اسمه وسعره وقسمه، وارفع صورته. أي تعديل بيظهر للعملاء على طول بعد ما تحفظ.'],
-      ['كود QR للترابيزة بيتعمل إزاي؟', 'من صفحة أكواد QR: اختار الترابيزة واطبع الكود. العميل يفتحه بكاميرا موبايله فيفتح المنيو على ترابيزته هو، والأوردر بيوصلك عليه.'],
-      ['الكارت والولاء بيشتغل إزاي؟', 'من صفحة الكروت: فعّل الكارت وحدد عدد النقاط اللي العميل يجمعها والهدية. العميل بيجمع نقاط مع كل أوردر، وبيشوفها لما يدخل برقمه.'],
-      ['إزاي أضيف حد من الفريق؟', 'من صفحة الفريق: ضيف عضوا بإيميله واختار دوره. الأدوار بتحدد هو يشوف إيه: أوردرات بس، ولا منيو وتقارير كمان.'],
-      ['الأسعار بتبان بعملة إيه؟', 'العملة اللي ظاهرة فوق جنب اسم المطعم. غيّرها من الإعدادات، وكل الأسعار هتتحول معاها.']
-    ];
-    host.innerHTML = card(t('help_title'), `
-      <p class="muted" style="margin:0 0 12px">${esc('أسئلة المطاعم بتسألها كتير، وإجاباتها من غير ما تدوّر.')}</p>
-      <div class="qa-list">${qa.map(([q, a]) => `<details class="qa"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
-      <div class="spread" style="margin-top:16px;gap:10px;flex-wrap:wrap">
-        <a class="btn solid" href="https://wa.me/201289301046" target="_blank" rel="noopener">كلّمنا على واتساب</a>
-        <a class="btn ghost" href="mailto:support@sahlahaly.com">support@sahlahaly.com</a>
-      </div>`, '', 'help-card');
-  }
-
   return {
     loyalty: { group: 'grow', render: loyalty },
     customers: { group: 'grow', render: customers },
@@ -717,7 +705,6 @@ export function moreViews(ctx) {
     notifications: { group: 'account', render: notifications },
     team: { group: 'account', render: team },
     settings: { group: 'account', render: settings },
-    audit: { group: 'account', render: audit },
-    help: { group: 'account', render: help }
+    audit: { group: 'account', render: audit }
   };
 }

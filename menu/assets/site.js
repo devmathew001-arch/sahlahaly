@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=28';
+import * as L from './lib.js?v=20';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -49,11 +49,13 @@ async function boot() {
   document.documentElement.lang = st.lang;
   document.documentElement.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = rest.theme || 'dark';
-  document.body.classList.remove('th-modern', 'th-professional', 'th-cartoon');
-  document.body.classList.add('th-' + (rest.menu_theme || 'modern'));
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
   document.title = `${pick(rest, 'name')} — ${pick(rest, 'tagline') || ''}`;
+  try {
+    const pr = await L.api.rpc('restaurant_plan', { p_slug: st.slug });
+    st.features = (pr.ok && pr.body && pr.body.features) || [];
+  } catch (e) { st.features = []; }
   L.api.rpc('track', { p_slug: st.slug, p_kind: st.table ? 'qr_scan' : 'menu_view', p_entity: st.table || null, p_session: st.session, p_meta: st.table ? { table: st.table } : {} });
   render();
 }
@@ -91,7 +93,7 @@ function render() {
         <p class="lead">${esc(pick(rest, 'tagline') || '')}</p>
       </div>
       <div class="row" style="gap:8px">
-        ${savedCard ? `<a class="btn sm primary" href="${L.cardURL(savedCard)}">${ic('card')} ${tr('كارتـي', 'My card')}</a>` : ''}
+        ${savedCard && (st.features || []).includes('loyalty_card') ? `<a class="btn sm primary" href="${L.cardURL(savedCard)}">${ic('card')} ${tr('كارتـي', 'My card')}</a>` : ''}
         <button class="btn sm" id="langBtn">${st.lang === 'ar' ? 'EN' : 'ع'}</button>
         ${rest.phone ? `<a class="btn sm" href="tel:${esc(rest.phone)}">${ic('phone')}</a>` : ''}
         ${rest.maps_url ? `<a class="btn sm" href="${esc(rest.maps_url)}" target="_blank">${ic('pin')}</a>` : ''}
@@ -128,7 +130,7 @@ function render() {
       ${!visible.length ? `<div class="card card-pad"><div class="empty">${ic('search')}<b>${tr('مفيش نتايج', 'No results')}</b></div></div>` : ''}
     </div>
 
-    ${(d.loyalty && d.loyalty.is_active) ? `<section class="mt loyalty-band">
+    ${(d.loyalty && d.loyalty.is_active && (st.features || []).includes('loyalty_card')) ? `<section class="mt loyalty-band">
       <div>
         <span class="badge accent">${ic('card')} ${tr('كارت الولاء', 'Loyalty card')}</span>
         <h2 style="margin-top:10px">${tr('اجمع نقاط أو أختام مع كل طلب', 'Earn points or stamps on every order')}</h2>
@@ -150,9 +152,9 @@ function render() {
         <p class="small muted" style="margin-top:8px">${esc(pick(rest, 'about') || '')}</p>
         <div class="divider" style="margin:14px 0"></div>
         <div class="stack" style="gap:10px">
-          ${rest.phone ? `<div class="row" style="gap:8px"><span class="ico-16">${ic('phone')}</span><span class="small">${esc(rest.phone)}</span></div>` : ''}
-          ${rest.address_ar ? `<div class="row" style="gap:8px"><span class="ico-16">${ic('pin')}</span><span class="small">${esc(pick(rest, 'address'))}</span></div>` : ''}
-          <div class="row" style="gap:8px"><span class="ico-16">${ic('clock')}</span><span class="small">${tr('النهاردة', 'Today')}: ${today.closed ? tr('مقفول', 'Closed') : `${esc(today.open || '')} — ${esc(today.close || '')}`}</span></div>
+          ${rest.phone ? `<div class="row" style="gap:8px">${ic('phone')}<span class="small">${esc(rest.phone)}</span></div>` : ''}
+          ${rest.address_ar ? `<div class="row" style="gap:8px">${ic('pin')}<span class="small">${esc(pick(rest, 'address'))}</span></div>` : ''}
+          <div class="row" style="gap:8px">${ic('clock')}<span class="small">${tr('النهاردة', 'Today')}: ${today.closed ? tr('مقفول', 'Closed') : `${esc(today.open || '')} — ${esc(today.close || '')}`}</span></div>
         </div>
         <div class="row" style="gap:8px;margin-top:14px">
           ${rest.instagram ? `<a class="btn sm" href="https://instagram.com/${esc(rest.instagram)}" target="_blank">Instagram</a>` : ''}
@@ -384,7 +386,6 @@ function openJoin() {
     if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
     L.api.rpc('track', { p_slug: st.slug, p_kind: 'loyalty_join', p_session: st.session });
     L.store.set('card_' + st.slug, r.body.token);
-    if (v.email) { try { await L.api.sendCardEmail(r.body.token); } catch { /* never block the join */ } }
     m.close();
     location.href = L.cardURL(r.body.token);
   };
@@ -413,7 +414,6 @@ function openRecover() {
       return L.toast(msg, 'bad');
     }
     L.store.set('card_' + st.slug, r.body.token);
-    if (v.email) { try { await L.api.sendCardEmail(r.body.token); } catch { /* never block the join */ } }
     m.close();
     location.href = L.cardURL(r.body.token);
   };

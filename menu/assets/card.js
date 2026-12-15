@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=28';
+import * as L from './lib.js?v=20';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -43,11 +43,18 @@ async function boot() {
     return;
   }
   const r = await L.api.rpc('card_by_token', { p_token: tk });
+  if (r.ok && r.body && r.body.error === 'plan_required') {
+    app.innerHTML = `<div class="card card-pad stack" style="gap:12px;max-width:520px;margin:40px auto">
+      <h2 style="margin:0">${tr('الكارت مش متاح دلوقتي', 'The card is not available right now')}</h2>
+      <p class="muted small" style="margin:0">${tr('المطعم مش مفعّل عنده كارت الولاء في باقته الحالية. بياناتك ونقاطك محفوظة.', 'This restaurant does not have the loyalty card on its current plan. Your points and history are kept.')}</p>
+      <a class="btn sm" href="./index.html">${ic('globe')} ${tr('رجوع', 'Back')}</a>
+    </div>`;
+    return;
+  }
   if (!r.ok || !r.body?.ok) { app.innerHTML = `<div class="card card-pad"><h2>${tr('الكارت غير موجود', 'Card not found')}</h2></div>`; return; }
   const d = r.body, c = d.customer, rest = d.restaurant, s = d.loyalty || {};
+  const features = d.features || [];
   if (rest.slug) L.store.set('card_' + rest.slug, tk);
-  const ord = await L.api.rpc('card_orders', { p_token: tk });
-  const mine = (ord.ok && ord.body && ord.body.ok) ? ord.body : { customer: null, orders: [] };
   lang = L.store.get('site_lang', 'ar');
   L.setLang(lang);
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -90,7 +97,7 @@ async function boot() {
       <div class="stamp-grid mt">
         ${Array.from({ length: goal }).map((_, i) => `<div class="stamp ${i < stamps ? 'on' : ''}">${ic('flame')}</div>`).join('')}
       </div>
-      <p class="small muted" style="margin-top:12px">${tr(`فاضل ${Math.max(goal - stamps, 0)} أختام على ${s.stamp_reward_ar || 'المكافأة'}`, `${Math.max(goal - stamps, 0)} stamps to ${s.stamp_reward_en || 'your reward'}`)}</p>
+      <p class="small muted" style="margin-top:12px">${tr(`فاضل ${Math.max(goal - stamps, 0)} أختام على المكافأة`, `${Math.max(goal - stamps, 0)} stamps to your reward`)}</p>
     </div>
     <div class="card card-pad">
       <h3>${tr('المستوى', 'Level')}</h3>
@@ -105,7 +112,7 @@ async function boot() {
 
   <div class="card card-pad mt">
     <div class="spread"><h3>${tr('المكافآت', 'Rewards')}</h3><span class="badge">${num(c.points)} ${tr('نقطة', 'pts')}</span></div>
-    <div class="reward-grid mt">
+    <div class="grid g2 mt">
       ${(d.rewards || []).map(w => {
         const can = c.points >= w.points_cost;
         return `<div class="card flat card-pad stack" style="gap:6px">
@@ -118,44 +125,13 @@ async function boot() {
   </div>
 
   <div class="grid g2 mt">
-    <div class="card card-pad">
-      <div class="spread"><h3>${tr('طلباتك', 'Your orders')}</h3>
-        <span class="badge">${num((mine.orders || []).length)}</span></div>
-      ${(mine.orders || []).length ? `<div class="stack" style="gap:0;margin-top:8px">
-        ${mine.orders.map(o => `<div class="spread" style="gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
-          <div class="grow" style="min-width:0">
-            <div class="small" style="font-weight:600">#${esc(o.number)} · ${money(o.total, rest.currency || 'EGP')}</div>
-            <div class="cell-sub truncate">${esc(o.summary || '')}</div>
-          </div>
-          <div style="text-align:end">
-            <span class="badge ${o.status === 'completed' ? 'ok' : o.status === 'cancelled' ? 'bad' : 'warn'}">${esc(tr(
-              ({ new: 'جديد', preparing: 'بيتحضر', ready: 'جاهز', completed: 'خلص', cancelled: 'ملغي' })[o.status] || o.status,
-              ({ new: 'New', preparing: 'Preparing', ready: 'Ready', completed: 'Done', cancelled: 'Cancelled' })[o.status] || o.status))}</span>
-            <div class="cell-sub">${L.ago(o.created_at)}</div>
-          </div></div>`).join('')}
-      </div>` : `<p class="small muted" style="margin-top:8px">${tr('لسه معملتش أوردر هنا. اطلب من المنيو وهتلاقي طلباتك كلها هنا.', 'No orders here yet. Order from the menu and they will all show up here.')}</p>`}
-      <a class="btn sm mt" href="./site.html#/r/${esc(rest.slug)}">${ic('bag')} ${tr('اطلب من المنيو', 'Order from the menu')}</a>
-    </div>
-    <div class="card card-pad">
-      <h3>${tr('بياناتك', 'Your details')}</h3>
-      <div class="stack" style="gap:8px;margin-top:10px">
-        <div class="spread small"><span class="muted">${tr('الاسم', 'Name')}</span><b>${esc(c.name)}</b></div>
-        <div class="spread small"><span class="muted">${tr('الموبايل', 'Phone')}</span><b class="mono">${esc(c.phone || '')}</b></div>
-        ${mine.customer && mine.customer.email ? `<div class="spread small"><span class="muted">${tr('الإيميل', 'Email')}</span><b class="truncate">${esc(mine.customer.email)}</b></div>` : ''}
-        ${mine.customer && mine.customer.joined_at ? `<div class="spread small"><span class="muted">${tr('معانا من', 'Member since')}</span><b>${esc(L.dt(mine.customer.joined_at))}</b></div>` : ''}
-        <div class="spread small"><span class="muted">${tr('زيارات', 'Visits')}</span><b class="num">${num(c.visits || 0)}</b></div>
-        <div class="spread small"><span class="muted">${tr('إجمالي الشراء', 'Total spent')}</span><b class="num">${money(c.total_spent || 0, rest.currency || 'EGP')}</b></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="grid g2 mt">
     <div class="card card-pad" style="text-align:center">
       <h3>${tr('كارتك للكاشير', 'Your card for staff')}</h3>
       <p class="small muted" style="margin:6px 0 12px">${tr('خلي الموظف يمسح الكود ده عشان يحسب نقاطك.', 'Staff scan this code to add your points.')}</p>
       <div class="qr-box" id="qr"></div>
       <p class="small muted" style="margin:12px 0 8px">${tr('احفظ اللينك ده أو ابعتـه لنفسك — الكارت هيتفتح منه في أي وقت.', 'Save this link or send it to yourself — it opens this card any time.')}</p>
       <button class="btn sm" id="copyBtn">${ic('copy')} ${tr('نسخ لينك الكارت', 'Copy card link')}</button>
+      ${features.includes('wallet') ? `<button class="btn sm" id="walletBtn" style="margin-top:8px">${ic('card')} ${tr('ضيفه على Google Wallet', 'Add to Google Wallet')}</button>` : ''}
     </div>
     <div class="card card-pad">
       <h3>${tr('السجل', 'History')}</h3>
@@ -179,6 +155,14 @@ async function boot() {
     L.store.set('site_lang', next);
     L.setLang(next);
     location.reload();
+  };
+  const wb = document.getElementById('walletBtn');
+  if (wb) wb.onclick = async () => {
+    wb.disabled = true;
+    const link = await L.walletSaveLink(tk);
+    wb.disabled = false;
+    if (!link) return L.toast(tr('محفظة جوجل مش متاحة دلوقتي', 'Google Wallet is not available right now'), 'bad');
+    window.open(link, '_blank');
   };
   L.makeQR(document.getElementById('qr'), tk, 200);
 

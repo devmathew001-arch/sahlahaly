@@ -422,28 +422,3 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 
 /* category pills stay one line and the bar scrolls */
 .cat-bar [data-cat]{white-space:nowrap;flex:0 0 auto}
-
-/* inline icons that sit in a text row need their own size */
-.ico-16 svg{width:16px;height:16px;flex:none;color:var(--muted)}
-footer.site-foot svg{width:15px;height:15px;flex:none}
-
-.qa-list{margin:0}
-.qa{display:block;border-bottom:1px solid var(--line);padding:0}
-.qa:first-child{border-top:1px solid var(--line)}
-.qa summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;
-  font-size:.92rem;line-height:1.6;list-style:none;padding:11px 0;margin:0}
-.qa summary::-webkit-details-marker{display:none}
-.qa summary::marker{content:''}
-.qa summary::before{content:'+';flex:none;width:18px;text-align:center;opacity:.65;font-weight:400}
-.qa[open] summary::before{content:'−'}
-.qa p{margin:0;padding:0 28px 12px 0;font-size:.86rem;line-height:1.8;opacity:.85}
-
-/* rewards: fill the row instead of leaving a void on the last line */
-.reward-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
-
-/* phones: the section links live in the page body, so the bar keeps only the two actions */
-@media(max-width:760px){
-  .navbar{gap:10px}
-  .navbar > nav{display:none}
-  .navbar .btn.sm{padding-inline:12px;white-space:nowrap}
-}

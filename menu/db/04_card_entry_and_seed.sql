@@ -73,6 +73,7 @@ begin
   on conflict (restaurant_id) do nothing;
 
   update menu.loyalty_settings set
+    stamp_goal = case when coalesce(stamp_goal, 0) <= 0 then 8 else stamp_goal end,
     stamp_reward_ar = coalesce(nullif(btrim(coalesce(stamp_reward_ar, '')), ''), 'صنف مجاني من اختيارك'),
     stamp_reward_en = coalesce(nullif(btrim(coalesce(stamp_reward_en, '')), ''), 'A free item of your choice'),
     updated_at = now()
@@ -98,9 +99,6 @@ begin
     values (p_restaurant, 'كارت الأختام', 'Stamp card', 8,
             'صنف مجاني من اختيارك', 'A free item of your choice', 'bean', true);
     get diagnostics v_camps = row_count;
-    -- the card shows loyalty_settings.stamp_goal, so it must match the campaign
-    update menu.loyalty_settings set stamp_goal = 8, updated_at = now()
-     where restaurant_id = p_restaurant;
   end if;
 
   return jsonb_build_object('ok', true, 'rewards', v_rewards, 'campaigns', v_camps);
@@ -292,44 +290,3 @@ begin
 end $$;
 
 grant execute on function menu.join_loyalty(text, text, text, date, text) to anon, authenticated, service_role;
-
--- ------------------------------------------------ the card is the account
--- A returning customer opens their card and sees their own details and the
--- orders they placed with that phone, on any device.
-create or replace function menu.card_orders(p_token text) returns jsonb
-language plpgsql stable security definer set search_path = menu, public, extensions as $$
-declare card menu.loyalty_cards; c menu.customers; v_tail text;
-begin
-  select * into card from menu.loyalty_cards where token = p_token;
-  if card.id is null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-  select * into c from menu.customers where id = card.customer_id;
-  v_tail := right(regexp_replace(coalesce(c.phone, ''), '[^0-9]', '', 'g'), 9);
-
-  return jsonb_build_object(
-    'ok', true,
-    'customer', jsonb_build_object(
-      'name', c.name, 'phone', c.phone, 'email', c.email,
-      'points', c.points, 'stamps', c.stamps, 'visits', c.visits,
-      'total_spent', c.total_spent, 'joined_at', c.created_at),
-    'orders', coalesce((
-      select jsonb_agg(x order by x.created_at desc) from (
-        select o.id, o.number, o.type, o.status, o.total, o.points_earned, o.created_at,
-               (select count(*) from menu.order_items oi where oi.order_id = o.id) as items,
-               (select string_agg(oi.name_ar, ' · ') from menu.order_items oi where oi.order_id = o.id) as summary
-          from menu.orders o
-         where o.restaurant_id = card.restaurant_id
-           and (o.customer_id = c.id
-                or right(regexp_replace(coalesce(o.customer_phone, ''), '[^0-9]', '', 'g'), 9) = v_tail)
-         order by o.created_at desc
-         limit 20) x), '[]'::jsonb));
-end $$;
-
-grant execute on function menu.card_orders(text) to anon, authenticated, service_role;
-
--- ------------------------------------------------------- menu design pick
-alter table menu.restaurants add column if not exists menu_theme text not null default 'modern';
-do $$ begin
-  alter table menu.restaurants drop constraint if exists restaurants_menu_theme_check;
-  alter table menu.restaurants add constraint restaurants_menu_theme_check
-    check (menu_theme in ('modern','professional','cartoon'));
-end $$;

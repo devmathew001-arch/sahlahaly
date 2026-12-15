@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — landing page + auth */
-import * as L from './lib.js?v=28';
+import * as L from './lib.js?v=20';
 
 const { ic, t, esc } = L;
 let lang = L.store.get('lang', 'ar');
@@ -38,7 +38,7 @@ function paint() {
   document.getElementById('priceGrid').innerHTML = PLANS.map(p => `
     <article class="card price" ${p.hot ? 'style="border-color:var(--accent-line);box-shadow:0 30px 70px -40px var(--accent)"' : ''}>
       <div class="spread"><b>${lang === 'ar' ? p.ar : p.en}</b>${p.hot ? `<span class="badge accent">${tr('الأكثر اختياراً', 'Most popular')}</span>` : ''}</div>
-      <div class="amt">${p.price === 0 ? tr('مجاناً', 'Free') : p.price}<span class="small muted">${p.price ? tr(' ج.م/شهر', ' EGP/month') : ''}</span></div>
+      <div class="amt">${p.price === 0 ? tr('مجاناً', 'Free') : p.price}<span class="small muted">${p.price ? tr(' ج.م/شهر', '/mo') : ''}</span></div>
       <ul>${p.feats.map(f => `<li>${ic('check')}<span>${esc(f)}</span></li>`).join('')}</ul>
       <button class="btn ${p.hot ? 'primary' : ''}" data-plan="${p.code}">${tr('اشترك دلوقتي', 'Start now')}</button>
     </article>`).join('');
@@ -122,16 +122,7 @@ function openAuth(mode) {
         missing_name: tr('اكتب اسم المطعم', 'Enter the restaurant name'),
         invalid_email: tr('الإيميل غير صحيح', 'Invalid email')
       };
-      /* supabase answers in English; the site is Arabic, so anything the map
-         does not know gets a plain Arabic line instead of the raw text */
-      var raw = String((e && (e.message || e.error_description)) || '');
-      var friendly = map[e.message] || map[raw]
-        || (/missing email|invalid email|email.*invalid/i.test(raw) ? tr('اكتب إيميل صح', 'Enter a valid email') : '')
-        || (/password/i.test(raw) ? tr('الباسورد لازم ٦ حروف على الأقل', 'The password needs 6 characters or more') : '')
-        || (/already registered|already exists|email_taken/i.test(raw) ? tr('الإيميل مستخدم بالفعل', 'Email already registered') : '')
-        || (/invalid login credentials|wrong/i.test(raw) ? tr('الإيميل أو الباسورد غلط', 'Wrong email or password') : '')
-        || tr('مش عارف أكمّل دلوقتي. جرّب تاني.', 'Could not continue right now. Try again.');
-      L.toast(friendly, 'bad');
+      L.toast(map[e.message] || e.message || t('error'), 'bad');
       btn.disabled = false;
     }
   };

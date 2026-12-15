@@ -149,21 +149,6 @@ export const api = {
     try { return { ok: true, body: await call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args }) }; }
     catch (e) { return { ok: false, body: e.body || { error: e.message }, status: e.status }; }
   },
-  /* the card email must never block or break a join: it is awaited only briefly
-     and every failure is swallowed */
-  async sendCardEmail(token) {
-    try {
-      await Promise.race([
-        fetch(`${CFG.url}/functions/v1/send-card-email`, {
-          method: 'POST',
-          headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token })
-        }),
-        new Promise(r => setTimeout(r, 2500))
-      ]);
-      return true;
-    } catch { return false; }
-  },
   async upload(file, folder = 'menu') {
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -184,7 +169,7 @@ const DICT = {
     overview: 'نظرة عامة', orders: 'الأوردرات', tables: 'الترابيزات', menu: 'المنيو',
     loyalty: 'الكروت والولاء', customers: 'العملاء', analytics: 'التحليلات', offers: 'العروض',
     reviews: 'التقييمات', qrcodes: 'أكواد QR', notifications: 'الإشعارات', team: 'الفريق',
-    settings: 'الإعدادات', audit: 'سجل النشاط', help: 'المساعدة', help_title: 'المساعدة والأسئلة الشائعة', super: 'لوحة المنصة',
+    settings: 'الإعدادات', audit: 'سجل النشاط', super: 'لوحة المنصة',
     manage: 'إدارة', grow: 'نمو', account: 'الحساب',
     save: 'حفظ', upload: 'رفع صورة', image: 'الصورة', download: 'تحميل', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', add: 'إضافة', close: 'إغلاق',
     search: 'بحث', filter: 'فلتر', all: 'الكل', none: 'لا شيء', loading: 'جاري التحميل…',
@@ -653,6 +638,16 @@ export function makeQR(node, text, size = 220) {
   node.innerHTML = '';
   if (typeof window.QRCode === 'undefined') { node.textContent = text; return; }
   new window.QRCode(node, { text, width: size, height: size, correctLevel: window.QRCode.CorrectLevel.M, colorDark: '#0b0b10', colorLight: '#ffffff' });
+}
+
+const WALLET_FN = 'https://jnyyjbezwmmliosktxsa.supabase.co/functions/v1/wallet-pass';
+export async function walletSaveLink(token) {
+  try {
+    const r = await fetch(WALLET_FN + '?token=' + encodeURIComponent(token));
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && j.saveUrl ? j.saveUrl : null;
+  } catch (e) { return null; }
 }
 
 export async function copyText(s) {
