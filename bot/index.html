@@ -252,9 +252,9 @@
   }
   renderHours();
 
-  function goHour() {
+  function goHour(linkedOk) {
     screen('s-hour');
-    if (!token) { showErr('الرابط انتهى. ابعت /start للبوت تاني وهتوصلك رابط جديد.'); }
+    if (!token && !linkedOk) { showErr('الرابط انتهى. ابعت /start للبوت تاني وهتوصلك رابط جديد.'); }
   }
 
   function completeLink() {
@@ -273,7 +273,7 @@
 
   function afterAuth() {
     clearErr();
-    return completeLink().then(function (ok) { if (ok) goHour(); });
+    return completeLink().then(function (ok) { if (ok) { clearErr(); goHour(true); } });
   }
 
   // google
@@ -331,7 +331,7 @@
     rpc('bot_set_report_hour', { p_hour: picked }).then(function (res) {
       btn.disabled = false; btn.textContent = 'تمام';
       if (res && res.ok) {
-        screen('s-done');
+        clearErr(); screen('s-done');
         el('done-text').innerHTML = 'التقرير هيوصلك الساعة <b>' + label(picked) + '</b> كل يوم، وأول ما ييجي طلب أو حجز هتلاقي رسالة على تلجرام.';
       } else {
         showErr('مش قادر أحفظ الوقت، جرّب تاني.');
