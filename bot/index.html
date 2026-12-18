@@ -273,6 +273,7 @@
 
   function afterAuth() {
     clearErr();
+    if (!token) { goHour(true); return Promise.resolve(); }
     return completeLink().then(function (ok) { if (ok) { clearErr(); goHour(true); } });
   }
 
