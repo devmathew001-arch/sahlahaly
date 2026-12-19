@@ -9,7 +9,21 @@
 <link rel="stylesheet" href="./assets/menu.css?v=23">
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div id="bootskel" style="max-width:980px;margin:0 auto;padding:22px 16px;font-family:inherit">
+  <div style="height:14px;width:120px;border-radius:8px;background:rgba(127,127,127,.16);margin-bottom:18px"></div>
+  <div style="height:150px;border-radius:20px;background:rgba(127,127,127,.13);margin-bottom:18px"></div>
+  <div style="display:flex;gap:10px;margin-bottom:22px">
+    <div style="height:36px;width:88px;border-radius:999px;background:rgba(127,127,127,.16)"></div>
+    <div style="height:36px;width:88px;border-radius:999px;background:rgba(127,127,127,.11)"></div>
+    <div style="height:36px;width:88px;border-radius:999px;background:rgba(127,127,127,.11)"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px">
+    <div style="height:210px;border-radius:18px;background:rgba(127,127,127,.11)"></div>
+    <div style="height:210px;border-radius:18px;background:rgba(127,127,127,.09)"></div>
+    <div style="height:210px;border-radius:18px;background:rgba(127,127,127,.07)"></div>
+  </div>
+  <p id="bootmsg" style="text-align:center;color:rgba(127,127,127,.75);font-size:13px;margin-top:26px">بنجهّز المنيو… / Loading the menu…</p>
+</div></div>
 <div class="toasts"></div>
 <script src="./assets/vendor/qrcode.min.js"></script>
 <script type="module" src="./assets/site.js?v=23"></script>
