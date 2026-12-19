@@ -9,6 +9,14 @@ const st = {
   session: Math.random().toString(36).slice(2), filter: 'all', q: ''
 };
 
+/* demo photos ship a local resized copy; anything else falls back to the original */
+const localImg = (url, kind) => {
+  const m = String(url || '').match(/\/menu-media\/demo\/([^/?#]+)\.jpe?g$/i);
+  return m ? `./assets/${kind}/${m[1]}.jpg` : url;
+};
+const thumbOf = url => localImg(url, 'thumbs');
+const coverOf = url => localImg(url, 'covers');
+
 function parseHash() {
   const h = location.hash || '';
   const m = h.match(/^#\/r\/([^?]+)/);
@@ -88,7 +96,7 @@ function render() {
 
   app.innerHTML = `
   <header class="rest-hero">
-    <div class="bg">${rest.cover_url ? `<img src="${esc(rest.cover_url)}" alt="">` : ''}</div>
+    <div class="bg">${rest.cover_url ? `<img src="${esc(coverOf(rest.cover_url))}" data-full="${esc(rest.cover_url)}" onerror="this.onerror=null;this.src=this.dataset.full" alt="">` : ''}</div>
     <div class="wrap inner">
       ${rest.logo_url ? `<img class="rest-logo" src="${esc(rest.logo_url)}" alt="">` : `<div class="rest-logo" style="display:grid;place-items:center;font-size:28px">${esc((pick(rest, 'name') || 'R')[0])}</div>`}
       <div class="grow">
@@ -216,7 +224,7 @@ function dishCard(p, groups, items, index = 99) {
   const img = raw || null;
   const price = p.compare_price || p.price;
   return `<article class="card dish" data-dish="${p.id}">
-    <div class="tile">${img ? `<img src="${esc(img)}" alt="${esc(pick(p, 'name'))}" loading="${index < 6 ? 'eager' : 'lazy'}" ${index < 3 ? 'fetchpriority="high"' : ''}>` : `<div class="ph">${ic('flame')}</div>`}</div>
+    <div class="tile">${img ? `<img src="${esc(thumbOf(img))}" data-full="${esc(img)}" onerror="this.onerror=null;this.src=this.dataset.full" alt="${esc(pick(p, 'name'))}" loading="${index < 6 ? 'eager' : 'lazy'}" decoding="async" ${index < 3 ? 'fetchpriority="high"' : ''}>` : `<div class="ph">${ic('flame')}</div>`}</div>
     <div class="body">
       <div class="row" style="gap:6px;align-items:flex-start">
         <b style="font-size:15px;flex:1">${esc(pick(p, 'name'))}</b>
