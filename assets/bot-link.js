@@ -54,7 +54,7 @@
     '#sl-botbox .sl-no{background:none;border:0;color:#6f788c;font-size:12px;cursor:pointer;padding:8px 4px;' +
       'text-decoration:underline;font-family:inherit}' +
     '#sl-botbox .sl-no:hover{color:#9aa4b9}' +
-    '@media(max-width:560px){#sl-botbox .sl-copy .sl-en{display:none}#sl-botbox .sl-go{padding:10px 16px}}';
+    '@media(max-width:560px){#sl-botbox .sl-inner{gap:10px}#sl-botbox .sl-copy .sl-en{display:none}#sl-botbox .sl-logo{order:1}#sl-botbox .sl-copy{order:2;flex:1 1 auto}#sl-botbox .sl-go{order:3;padding:10px 16px;flex:1 1 auto;justify-content:center}#sl-botbox .sl-no{order:4;flex:1 1 100%;text-align:center}}';
 
   function style() {
     if (document.getElementById('sl-bot-css')) return;
