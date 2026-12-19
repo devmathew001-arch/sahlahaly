@@ -273,15 +273,7 @@
       </form>
     </div>
 
-    <!-- 2. hour -->
-    <div id="s-hour" class="hide">
-      <h2>التقرير يوصلك الساعة كام؟</h2>
-      <p class="sub">تقرير آخر اليوم بيوصلك على تلجرام. اختار الوقت اللي يناسبك، وتقدر تغيّره بعدين من نفس الرابط.</p>
-      <div class="hours" id="hours"></div>
-      <button class="btn btn-light" id="btn-hour">تمام</button>
-    </div>
-
-    <!-- 3. done -->
+    <!-- 2. done -->
     <div id="s-done" class="hide">
       <div class="done">
         <div class="tick">
@@ -304,14 +296,16 @@
   var U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
   var K = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
   var SKEY = 'slbot.session';
-  var token = new URLSearchParams(location.search).get('t') || '';
+  var params = new URLSearchParams(location.search);
+  var token = params.get('t') || '';
+  var mode = params.get('m') || '';
   var session = null;
 
   var el = function (id) { return document.getElementById(id); };
   function showErr(msg) { var e = el('err'); e.textContent = msg; e.classList.add('on'); }
   function clearErr() { var e = el('err'); e.classList.remove('on'); e.style.background = ''; e.style.color = ''; }
   function screen(name) {
-    ['s-signin', 's-hour', 's-done'].forEach(function (s) { el(s).classList.toggle('hide', s !== name); });
+    ['s-signin', 's-done'].forEach(function (s) { el(s).classList.toggle('hide', s !== name); });
     el('privacy').classList.toggle('hide', name === 's-done');
   }
 
@@ -363,34 +357,17 @@
     return s;
   }
 
-  var HOURS = [18, 19, 20, 21, 22, 23, 0, 1, 2, 8, 9, 10];
-  function label(h) {
-    var suffix = h < 12 ? 'ص' : 'م';
-    var hh = h % 12; if (hh === 0) hh = 12;
-    return hh + ' ' + suffix;
-  }
-  var picked = 21;
-  function renderHours() {
-    var wrap = el('hours'); wrap.innerHTML = '';
-    HOURS.forEach(function (h) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'hour'; b.textContent = label(h);
-      b.setAttribute('aria-pressed', h === picked ? 'true' : 'false');
-      b.onclick = function () { picked = h; renderHours(); };
-      wrap.appendChild(b);
-    });
-  }
-  renderHours();
-
-  function goHour(linkedOk) {
-    screen('s-hour');
-    if (!token && !linkedOk) { showErr('الرابط انتهى. ابعت /start للبوت تاني وهتوصلك رابط جديد.'); }
+  function goDone(res) {
+    screen('s-done');
+    var em = (res && res.email) ? res.email : '';
+    el('done-text').textContent = (em ? 'الحساب مربوط: ' + em + '. ' : 'الحساب مربوط. ') +
+      'ارجع تلجرام وكمّل هناك — هنسألك عن وقت التقرير، والتقارير اللي تحبها، وصيغة الملف.';
   }
 
   function completeLink() {
-    if (!token) { showErr('الرابط مش كامل. ابعت /start للبوت تاني.'); return Promise.resolve(false); }
+    if (!token) { showErr('الرابط مش كامل. ابعت /start للبوت تاني.'); return Promise.resolve(null); }
     return rpc('bot_complete_link', { p_token: token }).then(function (res) {
-      if (res && res.ok) { token = ''; return true; }
+      if (res && res.ok) { token = ''; try { sessionStorage.removeItem('slbot.g'); } catch (e) {} return res; }
       var map = {
         invalid_token: 'الرابط ده استُخدم قبل كده أو انتهت صلاحيته. ابعت /start للبوت تاني.',
         no_business: 'الحساب ده مش مربوط بأي نشاط على سهلها لي. سجّل دخول بنفس الحساب اللي بتفتح بيه نظامك.',
@@ -398,21 +375,22 @@
         not_signed_in: 'محتاج تسجّل دخول الأول.'
       };
       showErr((res && map[res.error]) || 'حصلت مشكلة، جرّب تاني.');
-      return false;
-    }).catch(function () { showErr('مش قادر أوصل للسيرفر، جرّب تاني.'); return false; });
+      return null;
+    }).catch(function () { showErr('مش قادر أوصل للسيرفر، جرّب تاني.'); return null; });
   }
 
   function afterAuth() {
     clearErr();
-    if (!token) { goHour(true); return Promise.resolve(); }
-    return completeLink().then(function (ok) { if (ok) { clearErr(); goHour(true); } });
+    if (!token) { goDone(null); return Promise.resolve(); }
+    return completeLink().then(function (res) { if (res) { clearErr(); goDone(res); } });
   }
 
-  el('btn-google').onclick = function () {
-    clearErr();
-    var back = location.origin + '/bot/' + (token ? '?t=' + encodeURIComponent(token) : '');
+  function goGoogle() {
+    var back = location.origin + '/bot/' + (token ? '?t=' + encodeURIComponent(token) + '&m=google' : '');
     location.href = U + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
-  };
+  }
+
+  el('btn-google').onclick = function () { clearErr(); goGoogle(); };
 
   el('btn-show-email').onclick = function () {
     el('email-form').classList.remove('hide');
@@ -459,19 +437,6 @@
     }).catch(function () { showErr('مش قادر أبعت الإيميل دلوقتي، جرّب تاني.'); });
   };
 
-  el('btn-hour').onclick = function () {
-    var btn = el('btn-hour'); btn.disabled = true; btn.textContent = 'بيحفظ…';
-    rpc('bot_set_report_hour', { p_hour: picked }).then(function (res) {
-      btn.disabled = false; btn.textContent = 'تمام';
-      if (res && res.ok) {
-        clearErr(); screen('s-done');
-        el('done-text').innerHTML = 'التقرير هيوصلك الساعة <b>' + label(picked) + '</b> كل يوم، وأول ما ييجي طلب أو حجز هتلاقي رسالة على تلجرام.';
-      } else {
-        showErr('مش قادر أحفظ الوقت، جرّب تاني.');
-      }
-    }).catch(function () { btn.disabled = false; btn.textContent = 'تمام'; showErr('مش قادر أوصل للسيرفر، جرّب تاني.'); });
-  };
-
   var unl = document.getElementById('btn-unlink');
   if (unl) unl.onclick = function () {
     if (!confirm('هتفصل ربط التلجرام بالحساب ده؟')) return;
@@ -487,7 +452,13 @@
   var fromHash = hashTokens();
   if (fromHash) saveSession(fromHash);
   loadSession().then(function (s) {
-    if (s) { afterAuth(); } else { screen('s-signin'); }
+    if (s) { afterAuth(); return; }
+    screen('s-signin');
+    if (mode === 'email') { el('email-form').classList.remove('hide'); el('btn-show-email').classList.add('hide'); el('email').focus(); return; }
+    if (mode === 'google' && token) {
+      var tried = null; try { tried = sessionStorage.getItem('slbot.g'); } catch (e) {}
+      if (!tried) { try { sessionStorage.setItem('slbot.g', '1'); } catch (e) {} goGoogle(); }
+    }
   });
 })();
 </script>
