@@ -290,6 +290,7 @@
         <h2>تمام، اتظبط</h2>
         <p id="done-text"></p>
       </div>
+      <button class="quiet" id="btn-unlink" style="margin-top:10px">مش حسابك؟ <u>افصل الربط</u></button>
     </div>
 
     <p class="sub" id="privacy" style="margin:18px 0 0; font-size:12.5px; text-align:center">البوت بيبعت لصاحب الحساب بس. مفيش رسايل بتوصل لأي حد تاني.</p>
@@ -393,6 +394,7 @@
       var map = {
         invalid_token: 'الرابط ده استُخدم قبل كده أو انتهت صلاحيته. ابعت /start للبوت تاني.',
         no_business: 'الحساب ده مش مربوط بأي نشاط على سهلها لي. سجّل دخول بنفس الحساب اللي بتفتح بيه نظامك.',
+        chat_taken: 'التلجرام ده مربوط بحساب تاني. لو التلجرام بتاعك، افتح الرابط من الحساب التاني وافصل الربط من هناك الأول.',
         not_signed_in: 'محتاج تسجّل دخول الأول.'
       };
       showErr((res && map[res.error]) || 'حصلت مشكلة، جرّب تاني.');
@@ -468,6 +470,18 @@
         showErr('مش قادر أحفظ الوقت، جرّب تاني.');
       }
     }).catch(function () { btn.disabled = false; btn.textContent = 'تمام'; showErr('مش قادر أوصل للسيرفر، جرّب تاني.'); });
+  };
+
+  var unl = document.getElementById('btn-unlink');
+  if (unl) unl.onclick = function () {
+    if (!confirm('هتفصل ربط التلجرام بالحساب ده؟')) return;
+    rpc('bot_unlink', {}).then(function () {
+      session = null;
+      try { localStorage.removeItem(SKEY); } catch (e) {}
+      token = '';
+      screen('s-signin');
+      showErr('اتفصل الربط. لو عايز تربطه تاني، ابعت /start للبوت.');
+    }).catch(function () { showErr('مش قادر أفصل الربط دلوقتي، جرّب تاني.'); });
   };
 
   var fromHash = hashTokens();
