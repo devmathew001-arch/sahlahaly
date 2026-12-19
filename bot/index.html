@@ -5,172 +5,298 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex,nofollow" />
-<meta name="theme-color" content="#f5f6fb" />
-<title>اربط البوت بحسابك — سهلها لي</title>
+<meta name="theme-color" content="#04050a" />
+<title>بوت المدير — سهلها لي</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root{
-    --bg:#f5f6fb; --surface:#ffffff; --ink:#10131a; --muted:#6b7382; --line:#e5e7f0;
-    --accent:#3b5bfd;
-    --grad:linear-gradient(135deg,#3b82f6 0%,#8b5cf6 52%,#ec4899 100%);
-    --radius:22px; --radius-sm:14px;
-    --shadow:0 1px 2px rgba(16,19,26,.04), 0 24px 60px -30px rgba(16,19,26,.35);
-    --font:"Noto Sans Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
-    --font-head:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,sans-serif;
+    --ink:#04050a; --text:#eef1f8; --muted:#9aa4b9;
+    --line:rgba(255,255,255,.10); --line-strong:rgba(255,255,255,.20);
+    --blue:#6ea8ff; --violet:#a78bfa; --mint:#6ef0d0;
+    --pad:clamp(18px,5vw,72px); --max:1180px;
+    --ease:cubic-bezier(.16,1,.3,1);
+    --glass:linear-gradient(152deg,rgba(255,255,255,.145),rgba(255,255,255,.045) 44%,rgba(255,255,255,.085));
+    --glass-border:rgba(255,255,255,.17);
+    --glass-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.05),0 34px 90px -46px rgba(0,0,0,.95);
+    --blur:blur(22px) saturate(165%);
+    --ar-body:"Noto Sans Arabic",ui-sans-serif,system-ui,sans-serif;
+    --ar-head:"Noto Kufi Arabic","Noto Sans Arabic",ui-sans-serif,system-ui,sans-serif;
+    --radius:24px;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
-    font-family:var(--font); background:var(--bg); color:var(--ink);
-    min-height:100dvh; display:flex; align-items:center; justify-content:center;
-    padding:24px 18px calc(24px + env(safe-area-inset-bottom));
-    position:relative; overflow-x:hidden; -webkit-font-smoothing:antialiased;
+    background:var(--ink); color:var(--text); font-family:var(--ar-body);
+    min-height:100dvh; overflow-x:hidden; -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
   }
-  body::before,body::after{
-    content:""; position:fixed; border-radius:50%; filter:blur(70px); opacity:.5; pointer-events:none; z-index:0;
-  }
-  body::before{width:340px;height:340px;background:#c7d2fe;top:-140px;inset-inline-end:-120px}
-  body::after{width:320px;height:320px;background:#fbcfe8;bottom:-150px;inset-inline-start:-120px}
 
-  .card{
-    position:relative; z-index:1; width:100%; max-width:440px;
-    background:rgba(255,255,255,.86); backdrop-filter:blur(18px) saturate(1.2);
-    border:1px solid rgba(255,255,255,.9); border-radius:var(--radius);
-    box-shadow:var(--shadow); padding:30px 24px 26px;
+  /* --- atmosphere --- */
+  .sky{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+  .sky::before,.sky::after{content:""; position:absolute; border-radius:50%; filter:blur(90px)}
+  .sky::before{
+    width:min(78vw,980px); aspect-ratio:1; top:-32%; inset-inline-start:-12%;
+    background:radial-gradient(circle at 32% 34%, rgba(110,168,255,.55), rgba(167,139,250,.34) 44%, transparent 70%);
+    animation:drift1 26s var(--ease) infinite alternate;
   }
-  .brand{display:flex; align-items:center; gap:10px; margin-bottom:22px}
-  .brand img{width:34px;height:34px;border-radius:10px}
-  .brand span{font-family:var(--font-head); font-weight:700; font-size:16px; letter-spacing:.2px}
-  .brand em{font-style:normal; color:var(--muted); font-size:12px; font-weight:500; margin-inline-start:auto}
+  .sky::after{
+    width:min(64vw,780px); aspect-ratio:1; bottom:-34%; inset-inline-end:-10%;
+    background:radial-gradient(circle at 60% 40%, rgba(236,72,153,.42), rgba(167,139,250,.28) 46%, transparent 72%);
+    animation:drift2 32s var(--ease) infinite alternate;
+  }
+  .orb{
+    position:fixed; z-index:0; pointer-events:none;
+    width:min(46vw,560px); aspect-ratio:1; top:12%; inset-inline-end:6%;
+    border-radius:50%;
+    background:
+      radial-gradient(circle at 36% 30%, rgba(255,255,255,.34), transparent 42%),
+      radial-gradient(circle at 50% 50%, rgba(110,168,255,.55), rgba(167,139,250,.42) 46%, rgba(236,72,153,.22) 68%, transparent 78%);
+    filter:blur(26px) saturate(1.25);
+    opacity:.55;
+    animation:drift1 22s var(--ease) infinite alternate;
+  }
+  .grain{position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.35;
+    background-image:radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px);
+    background-size:3px 3px; mix-blend-mode:overlay}
+  @keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-4%,5%,0) scale(1.09)}}
+  @keyframes drift2{from{transform:translate3d(0,0,0) scale(1.04)}to{transform:translate3d(5%,-4%,0) scale(.96)}}
+  @keyframes rise{from{opacity:0; transform:translateY(18px)}to{opacity:1; transform:none}}
 
-  h1{font-family:var(--font-head); font-size:26px; line-height:1.35; margin:0 0 10px; font-weight:700}
-  p.sub{color:var(--muted); font-size:15px; line-height:1.7; margin:0 0 24px}
+  /* --- shell --- */
+  .top{
+    position:relative; z-index:3; display:flex; align-items:center; gap:14px;
+    padding:calc(18px + env(safe-area-inset-top)) var(--pad) 0;
+  }
+  .lock{display:flex; align-items:center; gap:12px; text-decoration:none; color:inherit}
+  .lock img{width:clamp(38px,3.4vw,46px); height:auto; border-radius:12px; box-shadow:0 10px 30px -12px rgba(110,168,255,.8)}
+  .lock b{font-family:var(--ar-head); font-weight:700; font-size:clamp(17px,1.6vw,21px); letter-spacing:.2px}
+  .tag{
+    margin-inline-start:auto; font-size:12.5px; color:var(--muted); letter-spacing:.4px;
+    border:1px solid var(--line); border-radius:999px; padding:8px 14px; backdrop-filter:var(--blur);
+    background:rgba(255,255,255,.04);
+  }
+
+  main{
+    position:relative; z-index:2; width:100%; max-width:var(--max); margin:0 auto;
+    padding:clamp(26px,4vw,54px) var(--pad) clamp(34px,5vw,64px);
+    min-height:calc(100dvh - 78px); display:grid; align-items:center; gap:clamp(28px,4vw,64px);
+    grid-template-columns:1fr;
+  }
+  @media (min-width:960px){
+    main{grid-template-columns:1.05fr .95fr; align-items:center; min-height:calc(100dvh - 84px)}
+  }
+
+  /* --- hero --- */
+  .hero{animation:rise .9s var(--ease) both}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:10px; color:var(--muted);
+    font-size:13.5px; letter-spacing:.6px; margin:0 0 18px;
+  }
+  .eyebrow i{
+    display:block; width:34px; height:2px; border-radius:2px;
+    background:linear-gradient(90deg,var(--blue),var(--violet),#ec4899);
+  }
+  h1{
+    font-family:var(--ar-head); font-weight:800; margin:0 0 20px;
+    font-size:clamp(31px,4.4vw,60px); line-height:1.22; letter-spacing:-.4px;
+  }
+  h1 span{
+    background:linear-gradient(120deg,var(--blue),var(--violet) 52%,#f472b6);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .lead{color:var(--muted); font-size:clamp(14.5px,1.2vw,17px); line-height:1.95; margin:0 0 26px; max-width:46ch}
+  .points{display:grid; gap:14px; margin:0; padding:0; list-style:none}
+  .points li{display:flex; align-items:flex-start; gap:12px; font-size:14.5px; line-height:1.8; color:#d7dde9}
+  .points i{
+    flex:0 0 auto; width:22px; height:22px; border-radius:50%; margin-top:2px;
+    background:radial-gradient(circle at 35% 30%, rgba(110,240,208,.95), rgba(110,168,255,.55));
+    box-shadow:0 0 18px -2px rgba(110,240,208,.6);
+  }
+
+  /* --- action panel --- */
+  .panel{
+    width:100%; max-width:520px; justify-self:center;
+    background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius);
+    box-shadow:var(--glass-shadow); backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+    padding:clamp(22px,2.4vw,34px);
+    animation:rise 1.05s .1s var(--ease) both;
+  }
+  .panel h2{font-family:var(--ar-head); font-size:clamp(19px,1.6vw,23px); margin:0 0 8px; font-weight:700}
+  .panel .sub{color:var(--muted); font-size:14px; line-height:1.85; margin:0 0 22px}
 
   .btn{
-    width:100%; border:0; border-radius:var(--radius-sm); font-family:var(--font-head);
-    font-size:16px; font-weight:600; padding:0 18px; height:56px; cursor:pointer;
-    display:flex; align-items:center; justify-content:center; gap:10px; transition:transform .15s ease, box-shadow .2s ease, opacity .2s;
+    width:100%; height:58px; border:0; border-radius:16px; cursor:pointer;
+    font-family:var(--ar-head); font-size:16px; font-weight:600;
+    display:flex; align-items:center; justify-content:center; gap:11px;
+    transition:transform .16s var(--ease), box-shadow .25s var(--ease), background .2s;
   }
   .btn:active{transform:scale(.985)}
-  .btn-primary{background:var(--grad); color:#fff; box-shadow:0 12px 26px -12px rgba(99,102,241,.8)}
-  .btn-ghost{background:#fff; color:var(--ink); border:1px solid var(--line); margin-top:12px}
-  .btn[disabled]{opacity:.6; cursor:default}
-  .btn svg{width:20px;height:20px}
+  .btn-light{
+    background:linear-gradient(180deg,#ffffff,#eef1f8); color:#0a0d16;
+    box-shadow:0 18px 40px -22px rgba(255,255,255,.9), inset 0 1px 0 #fff;
+  }
+  .btn-light:hover{box-shadow:0 22px 48px -20px rgba(255,255,255,.95)}
+  .btn svg{width:20px; height:20px}
 
-  .divider{display:flex; align-items:center; gap:12px; color:#9aa1ad; font-size:12px; margin:20px 0}
-  .divider::before,.divider::after{content:""; flex:1; height:1px; background:var(--line)}
+  .quiet{
+    width:100%; background:none; border:0; color:var(--muted); cursor:pointer;
+    font-family:var(--ar-body); font-size:14px; padding:16px 0 2px; text-align:center;
+    transition:color .2s;
+  }
+  .quiet:hover{color:var(--text)}
+  .quiet u{text-decoration:none; border-bottom:1px solid rgba(255,255,255,.28); padding-bottom:2px}
 
-  .field{margin-bottom:12px}
-  .field label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+  .or{display:flex; align-items:center; gap:12px; color:#6f788c; font-size:12px; margin:18px 0 4px}
+  .or::before,.or::after{content:""; flex:1; height:1px; background:var(--line)}
+
+  .field{margin:0 0 12px}
+  .field label{display:block; font-size:12.5px; color:var(--muted); margin:0 0 7px}
   .field input{
-    width:100%; height:52px; border-radius:var(--radius-sm); border:1px solid var(--line);
-    background:#fff; padding:0 14px; font-family:var(--font); font-size:15px; color:var(--ink); outline:none;
-    transition:border-color .15s, box-shadow .15s;
+    width:100%; height:54px; border-radius:14px; color:var(--text);
+    background:rgba(255,255,255,.05); border:1px solid var(--line);
+    padding:0 15px; font-family:var(--ar-body); font-size:15px; outline:none;
+    transition:border-color .18s, box-shadow .18s, background .18s;
   }
-  .field input:focus{border-color:#a5b4fc; box-shadow:0 0 0 4px rgba(99,102,241,.12)}
+  .field input::placeholder{color:#5f6879}
+  .field input:focus{
+    border-color:rgba(167,139,250,.7); background:rgba(255,255,255,.07);
+    box-shadow:0 0 0 4px rgba(167,139,250,.16);
+  }
   .field input[dir="ltr"]{text-align:left}
+  .mini{
+    background:none; border:0; color:var(--muted); font-family:var(--ar-body); font-size:13px;
+    cursor:pointer; padding:6px 0; transition:color .2s;
+  }
+  .mini:hover{color:var(--text)}
+  .row{display:flex; justify-content:space-between; align-items:center; margin-top:10px}
 
-  .link{background:none;border:0;padding:0;color:var(--accent);font-family:var(--font);font-size:14px;cursor:pointer}
-  .row{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-
-  .hours{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:4px 0 22px}
+  /* --- hours --- */
+  .hours{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:6px 0 22px}
+  @media (min-width:620px){.hours{grid-template-columns:repeat(4,1fr)}}
   .hour{
-    border:1px solid var(--line); background:#fff; border-radius:var(--radius-sm); height:52px;
-    font-family:var(--font-head); font-size:15px; font-weight:600; color:var(--ink); cursor:pointer;
-    transition:border-color .15s, box-shadow .15s, transform .12s;
+    height:54px; border-radius:14px; cursor:pointer; color:var(--text);
+    font-family:var(--ar-head); font-size:15px; font-weight:600;
+    background:rgba(255,255,255,.045); border:1px solid var(--line);
+    transition:transform .14s var(--ease), border-color .2s, box-shadow .25s, background .2s;
   }
+  .hour:hover{background:rgba(255,255,255,.08)}
   .hour:active{transform:scale(.97)}
-  .hour[aria-pressed="true"]{border-color:transparent; background:var(--grad); color:#fff; box-shadow:0 10px 22px -12px rgba(99,102,241,.9)}
-
-  .done{text-align:center; padding:6px 0 4px}
-  .done .tick{
-    width:74px;height:74px;border-radius:50%; margin:0 auto 18px; background:var(--grad);
-    display:flex;align-items:center;justify-content:center; box-shadow:0 16px 32px -16px rgba(99,102,241,.9);
+  .hour[aria-pressed="true"]{
+    background:rgba(255,255,255,.10); border-color:transparent;
+    box-shadow:0 0 0 1.5px rgba(167,139,250,.9), 0 0 34px -6px rgba(167,139,250,.75), inset 0 0 22px -12px #fff;
   }
-  .done .tick svg{width:34px;height:34px;stroke:#fff}
-  .done h2{font-family:var(--font-head); font-size:22px; margin:0 0 10px}
-  .done p{color:var(--muted); font-size:15px; line-height:1.7; margin:0}
-  .done b{color:var(--ink)}
 
-  .note{margin-top:18px; font-size:13px; color:var(--muted); text-align:center; line-height:1.7}
+  /* --- done --- */
+  .done{text-align:center; padding:6px 0 2px}
+  .done .tick{
+    width:84px; height:84px; border-radius:50%; margin:0 auto 20px;
+    display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 40% 32%, rgba(110,240,208,.9), rgba(110,168,255,.55) 52%, rgba(167,139,250,.35) 78%);
+    box-shadow:0 0 46px -8px rgba(110,168,255,.85);
+    animation:pop .6s var(--ease) both;
+  }
+  @keyframes pop{from{transform:scale(.6); opacity:0}to{transform:scale(1); opacity:1}}
+  .done .tick svg{width:38px; height:38px; stroke:#04050a}
+  .done h2{font-family:var(--ar-head); font-size:clamp(21px,1.9vw,26px); margin:0 0 12px}
+  .done p{color:var(--muted); font-size:14.5px; line-height:1.95; margin:0}
+  .done b{color:#fff}
+
   .err{
-    background:#fdeaea; color:#c62828; border-radius:var(--radius-sm); padding:12px 14px;
-    font-size:14px; margin-bottom:16px; display:none; line-height:1.6;
+    background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.35); color:#ffc2d9;
+    border-radius:14px; padding:12px 14px; font-size:13.5px; line-height:1.7;
+    margin:0 0 16px; display:none;
   }
   .err.on{display:block}
   .hide{display:none !important}
-
-  @media (min-width:900px){
-    .card{padding:40px 36px 34px}
-    h1{font-size:30px}
-    p.sub{font-size:16px}
-    .hours{grid-template-columns:repeat(4,1fr)}
+  .foot{
+    position:relative; z-index:2; text-align:center; color:#6f788c; font-size:12px;
+    padding:0 var(--pad) calc(18px + env(safe-area-inset-bottom));
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sky::before,.sky::after,.orb,.hero,.panel,.done .tick{animation:none !important}
   }
 </style>
 </head>
 <body>
-<main class="card">
-  <div class="brand">
+<div class="sky"></div><div class="orb"></div><div class="grain"></div>
+
+<header class="top">
+  <a class="lock" href="/">
     <img src="/assets/logo-256.png" alt="" />
-    <span>سهلها لي</span>
-    <em>بوت المدير</em>
-  </div>
+    <b>سهلها لي</b>
+  </a>
+  <span class="tag">بوت المدير</span>
+</header>
 
-  <div id="err" class="err"></div>
-
-  <!-- 1. sign in -->
-  <section id="s-signin">
-    <h1>اربط البوت بحسابك</h1>
-    <p class="sub">سجّل دخول بنفس الحساب اللي بتفتح بيه نظامك، والبوت يبعتلك طلباتك وحجوزاتك أول ما تيجي، وتقرير آخر اليوم.</p>
-
-    <button class="btn btn-primary" id="btn-google">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v2.9h5.35c-.23 1.4-1.66 4.1-5.35 4.1a5.9 5.9 0 1 1 0-11.8c1.68 0 2.8.72 3.45 1.33l2.35-2.27A9.4 9.4 0 0 0 12 2.6 9.4 9.4 0 1 0 21.35 11.1Z"/></svg>
-      الدخول بجوجل
-    </button>
-
-    <div class="divider">أو</div>
-
-    <button class="btn btn-ghost" id="btn-show-email">الدخول بالإيميل وكلمة السر</button>
-
-    <form id="email-form" class="hide" style="margin-top:16px" autocomplete="on">
-      <div class="field">
-        <label for="email">الإيميل</label>
-        <input id="email" type="email" dir="ltr" autocomplete="email" required />
-      </div>
-      <div class="field">
-        <label for="password">كلمة السر</label>
-        <input id="password" type="password" dir="ltr" autocomplete="current-password" required />
-      </div>
-      <button class="btn btn-primary" type="submit" id="btn-email">دخول</button>
-      <div class="row">
-        <button type="button" class="link" id="btn-forgot">نسيت كلمة السر؟</button>
-      </div>
-    </form>
+<main>
+  <section class="hero">
+    <p class="eyebrow"><i></i> بوت المدير</p>
+    <h1>شغلك كله<br><span>يوصلك على تلجرام</span></h1>
+    <p class="lead">أول ما ييجي طلب أو حجز أو تحويل، هتلاقي رسالة على تلجرام — مين، وبكام، ولينك تفتحه في الكونسول. وآخر اليوم تقرير باللي اتلغى واللي مستني قرارك وأرقام اليوم.</p>
+    <ul class="points">
+      <li><i></i> تنبيه فوري لكل طلب وحجز وتحويل</li>
+      <li><i></i> تقرير يومي بالعربي في الوقت اللي تختاره</li>
+      <li><i></i> كل صاحب نشاط بيشوف شغله هو بس</li>
+    </ul>
   </section>
 
-  <!-- 2. hour -->
-  <section id="s-hour" class="hide">
-    <h1>التقرير يوصلك الساعة كام؟</h1>
-    <p class="sub">تقرير آخر اليوم بيوصلك على تلجرام. اختار الوقت اللي يناسبك، وتقدر تغيّره بعدين من نفس الرابط.</p>
-    <div class="hours" id="hours"></div>
-    <button class="btn btn-primary" id="btn-hour">تمام</button>
-  </section>
+  <section class="panel">
+    <div id="err" class="err"></div>
 
-  <!-- 3. done -->
-  <section id="s-done" class="hide">
-    <div class="done">
-      <div class="tick">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-      </div>
-      <h2>تمام، اتظبط</h2>
-      <p id="done-text"></p>
+    <!-- 1. sign in -->
+    <div id="s-signin">
+      <h2>اربط البوت بحسابك</h2>
+      <p class="sub">سجّل دخول بنفس الحساب اللي بتفتح بيه نظامك.</p>
+
+      <button class="btn btn-light" id="btn-google">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v2.9h5.35c-.23 1.4-1.66 4.1-5.35 4.1a5.9 5.9 0 1 1 0-11.8c1.68 0 2.8.72 3.45 1.33l2.35-2.27A9.4 9.4 0 0 0 12 2.6 9.4 9.4 0 1 0 21.35 11.1Z"/></svg>
+        الدخول بجوجل
+      </button>
+
+      <button class="quiet" id="btn-show-email">أو الدخول <u>بالإيميل وكلمة السر</u></button>
+
+      <form id="email-form" class="hide" style="margin-top:14px" autocomplete="on">
+        <div class="field">
+          <label for="email">الإيميل</label>
+          <input id="email" type="email" dir="ltr" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="password">كلمة السر</label>
+          <input id="password" type="password" dir="ltr" autocomplete="current-password" required />
+        </div>
+        <button class="btn btn-light" type="submit" id="btn-email">دخول</button>
+        <div class="row">
+          <button type="button" class="mini" id="btn-forgot">نسيت كلمة السر؟</button>
+        </div>
+      </form>
     </div>
-  </section>
 
-  <div class="note" id="note">البوت بيبعت لصاحب الحساب بس. مفيش رسايل بتوصل لأي حد تاني.</div>
+    <!-- 2. hour -->
+    <div id="s-hour" class="hide">
+      <h2>التقرير يوصلك الساعة كام؟</h2>
+      <p class="sub">تقرير آخر اليوم بيوصلك على تلجرام. اختار الوقت اللي يناسبك، وتقدر تغيّره بعدين من نفس الرابط.</p>
+      <div class="hours" id="hours"></div>
+      <button class="btn btn-light" id="btn-hour">تمام</button>
+    </div>
+
+    <!-- 3. done -->
+    <div id="s-done" class="hide">
+      <div class="done">
+        <div class="tick">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2>تمام، اتظبط</h2>
+        <p id="done-text"></p>
+      </div>
+    </div>
+
+    <p class="sub" id="privacy" style="margin:18px 0 0; font-size:12.5px; text-align:center">البوت بيبعت لصاحب الحساب بس. مفيش رسايل بتوصل لأي حد تاني.</p>
+  </section>
 </main>
+
+<div class="foot">سهلها لي — أنظمة جاهزة لشغلك</div>
 
 <script>
 (function () {
@@ -182,10 +308,10 @@
 
   var el = function (id) { return document.getElementById(id); };
   function showErr(msg) { var e = el('err'); e.textContent = msg; e.classList.add('on'); }
-  function clearErr() { el('err').classList.remove('on'); }
+  function clearErr() { var e = el('err'); e.classList.remove('on'); e.style.background = ''; e.style.color = ''; }
   function screen(name) {
     ['s-signin', 's-hour', 's-done'].forEach(function (s) { el(s).classList.toggle('hide', s !== name); });
-    el('note').classList.toggle('hide', name === 's-done');
+    el('privacy').classList.toggle('hide', name === 's-done');
   }
 
   function saveSession(s) {
@@ -205,7 +331,10 @@
       headers: { apikey: K, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: rt })
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (j && j.access_token) { saveSession({ access_token: j.access_token, refresh_token: j.refresh_token || rt, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600) }); return session; }
+      if (j && j.access_token) {
+        saveSession({ access_token: j.access_token, refresh_token: j.refresh_token || rt, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600) });
+        return session;
+      }
       session = null; try { localStorage.removeItem(SKEY); } catch (e) {}
       return null;
     });
@@ -277,7 +406,6 @@
     return completeLink().then(function (ok) { if (ok) { clearErr(); goHour(true); } });
   }
 
-  // google
   el('btn-google').onclick = function () {
     clearErr();
     var back = location.origin + '/bot/' + (token ? '?t=' + encodeURIComponent(token) : '');
@@ -322,8 +450,10 @@
       headers: { apikey: K, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email })
     }).then(function () {
-      showErr('بعتنالك رابط على الإيميل تغيّر منه كلمة السر، وبعدها ادخل من هنا.');
-      el('err').style.background = '#e8f6ee'; el('err').style.color = '#0f9d58';
+      var e = el('err');
+      e.textContent = 'بعتنالك رابط على الإيميل تغيّر منه كلمة السر، وبعدها ادخل من هنا.';
+      e.style.background = 'rgba(110,240,208,.12)'; e.style.borderColor = 'rgba(110,240,208,.35)';
+      e.style.color = '#a8f5e2'; e.classList.add('on');
     }).catch(function () { showErr('مش قادر أبعت الإيميل دلوقتي، جرّب تاني.'); });
   };
 
@@ -340,7 +470,6 @@
     }).catch(function () { btn.disabled = false; btn.textContent = 'تمام'; showErr('مش قادر أوصل للسيرفر، جرّب تاني.'); });
   };
 
-  // boot
   var fromHash = hashTokens();
   if (fromHash) saveSession(fromHash);
   loadSession().then(function (s) {
