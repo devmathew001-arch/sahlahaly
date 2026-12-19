@@ -248,16 +248,9 @@
     <!-- 1. sign in -->
     <div id="s-signin">
       <h2>اربط البوت بحسابك</h2>
-      <p class="sub">سجّل دخول بنفس الحساب اللي بتفتح بيه نظامك.</p>
+      <p class="sub">سجّل دخول بنفس الحساب اللي بتفتح بيه نظامك — بالإيميل وكلمة السر، أو بجوجل.</p>
 
-      <button class="btn btn-light" id="btn-google">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v2.9h5.35c-.23 1.4-1.66 4.1-5.35 4.1a5.9 5.9 0 1 1 0-11.8c1.68 0 2.8.72 3.45 1.33l2.35-2.27A9.4 9.4 0 0 0 12 2.6 9.4 9.4 0 1 0 21.35 11.1Z"/></svg>
-        الدخول بجوجل
-      </button>
-
-      <button class="quiet" id="btn-show-email">أو الدخول <u>بالإيميل وكلمة السر</u></button>
-
-      <form id="email-form" class="hide" style="margin-top:14px" autocomplete="on">
+      <form id="email-form" autocomplete="on">
         <div class="field">
           <label for="email">الإيميل</label>
           <input id="email" type="email" dir="ltr" autocomplete="email" required />
@@ -271,6 +264,9 @@
           <button type="button" class="mini" id="btn-forgot">نسيت كلمة السر؟</button>
         </div>
       </form>
+
+      <p class="sub" style="margin:18px 0 8px; text-align:center; font-size:13px">أو</p>
+      <div id="gsi" style="display:flex; justify-content:center"></div>
     </div>
 
     <!-- 2. done -->
@@ -385,18 +381,38 @@
     return completeLink().then(function (res) { if (res) { clearErr(); goDone(res); } });
   }
 
-  function goGoogle() {
-    var back = location.origin + '/bot/' + (token ? '?t=' + encodeURIComponent(token) + '&m=google' : '');
-    location.href = U + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+  var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+
+  function loadGis(cb) {
+    if (window.google && google.accounts && google.accounts.id) return cb();
+    var s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = cb;
+    document.head.appendChild(s);
   }
 
-  el('btn-google').onclick = function () { clearErr(); goGoogle(); };
+  function googleCredential(res) {
+    if (!res || !res.credential) { showErr('جوجل ما رجّعش بيانات. جرّب تاني.'); return; }
+    clearErr();
+    fetch(U + '/auth/v1/token?grant_type=id_token', {
+      method: 'POST',
+      headers: { apikey: K, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'google', id_token: res.credential })
+    }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
+      if (!j || !j.access_token) { showErr('الدخول بجوجل مامشيش دلوقتي. جرّب بالإيميل وكلمة السر.'); return; }
+      saveSession({ access_token: j.access_token, refresh_token: j.refresh_token || '', expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600) });
+      afterAuth();
+    }).catch(function () { showErr('مش قادر أوصل لجوجل، جرّب تاني.'); });
+  }
 
-  el('btn-show-email').onclick = function () {
-    el('email-form').classList.remove('hide');
-    el('btn-show-email').classList.add('hide');
-    el('email').focus();
-  };
+  function mountGoogle() {
+    loadGis(function () {
+      var host = el('gsi');
+      if (!host || !window.google || !google.accounts || !google.accounts.id) return;
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: googleCredential, ux_mode: 'popup', auto_select: false, prompt: 'select_account' });
+      host.innerHTML = '';
+      google.accounts.id.renderButton(host, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ar', width: 320 });
+    });
+  }
 
   el('email-form').onsubmit = function (ev) {
     ev.preventDefault(); clearErr();
@@ -454,11 +470,9 @@
   loadSession().then(function (s) {
     if (s) { afterAuth(); return; }
     screen('s-signin');
-    if (mode === 'email') { el('email-form').classList.remove('hide'); el('btn-show-email').classList.add('hide'); el('email').focus(); return; }
-    if (mode === 'google' && token) {
-      var tried = null; try { tried = sessionStorage.getItem('slbot.g'); } catch (e) {}
-      if (!tried) { try { sessionStorage.setItem('slbot.g', '1'); } catch (e) {} goGoogle(); }
-    }
+    mountGoogle();
+    if (mode === 'email') { el('email').focus(); return; }
+    if (mode === 'google') { el('gsi').scrollIntoView({ block: 'center' }); }
   });
 })();
 </script>
