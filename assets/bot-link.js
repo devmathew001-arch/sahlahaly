@@ -46,14 +46,15 @@
     '#sl-botbox .sl-logo svg{width:26px;height:26px;margin-inline-start:-2px}' +
     '#sl-botbox .sl-copy{flex:1 1 320px;min-width:220px;line-height:1.7}' +
     '#sl-botbox .sl-copy b{display:block;font-size:15.5px;font-weight:700}' +
-    '#sl-botbox .sl-copy span{display:block;color:#9aa4b9;font-size:12.8px}' +
+    '#sl-botbox .sl-copy .sl-ar{display:block;color:#b9c1d1;font-size:12.8px}' +
+    '#sl-botbox .sl-copy .sl-en{display:block;color:#6f788c;font-size:11.8px;letter-spacing:.1px}' +
     '#sl-botbox .sl-go{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:11px 20px;' +
       'background:#fff;color:#04050a;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}' +
     '#sl-botbox .sl-go span{color:#4a5265;font-weight:600;font-size:12px}' +
     '#sl-botbox .sl-no{background:none;border:0;color:#6f788c;font-size:12px;cursor:pointer;padding:8px 4px;' +
       'text-decoration:underline;font-family:inherit}' +
     '#sl-botbox .sl-no:hover{color:#9aa4b9}' +
-    '@media(max-width:560px){#sl-botbox .sl-copy span{display:none}#sl-botbox .sl-go{padding:10px 16px}}';
+    '@media(max-width:560px){#sl-botbox .sl-copy .sl-en{display:none}#sl-botbox .sl-go{padding:10px 16px}}';
 
   function style() {
     if (document.getElementById('sl-bot-css')) return;
@@ -73,15 +74,17 @@
         '<span class="sl-logo">' + TG + '</span>' +
         '<div class="sl-copy">' +
           '<b>اربط حسابك بالبوت على تلجرام</b>' +
-          '<span>تنبيه أول ما ييجي طلب أو حجز، تقرير آخر اليوم، وتعرف تعمل دعوة أو حجز من الشات. ' +
-            'Instant alerts, an end-of-day report, and creating an invitation or a booking from the chat.</span>' +
+          '<span class="sl-ar">تنبيه أول ما ييجي طلب أو حجز، وتقرير آخر اليوم، وتقدر تعمل دعوة أو حجز من الشات.</span>' +
+          '<span class="sl-en">Instant alerts, a daily report, and creating an invitation or a booking from the chat.</span>' +
         '</div>' +
         '<a class="sl-go" href="' + BOT + '" target="_blank" rel="noopener">افتح تلجرام <span>Open Telegram</span></a>' +
         '<button class="sl-no" type="button">متظهرش تاني / Don\'t show again</button>' +
       '</div>';
     document.body.appendChild(d);
+    document.body.style.paddingBottom = (d.offsetHeight + 18) + 'px';
     d.querySelector('.sl-no').onclick = function () {
       d.remove();
+      document.body.style.paddingBottom = '';
       var t = token();
       if (t) rpc('bot_link_hide', t);
     };
