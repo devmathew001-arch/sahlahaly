@@ -3044,6 +3044,7 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
    radio sat on top of its own label (Dec 19) --- */
 .thumb-upload label.btn{background:#fff;border:1px solid #d1d5db;color:#111827;border-radius:12px;padding:9px 16px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.86rem}
 .thumb-upload label.btn::before{content:"📷";font-size:14px;line-height:1}
-.pick-card{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px 16px !important;padding-inline-start:48px !important;text-align:start;cursor:pointer}
+.pick-card.pick-card{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px 16px !important;padding-inline-start:50px !important;text-align:start;cursor:pointer}
+.pick-card.pick-card b,.pick-card.pick-card span{padding-inline-start:0 !important}
 .pick-card input[type=radio]{position:absolute !important;top:17px !important;right:16px !important;left:auto !important;margin:0 !important;width:16px !important;height:16px !important}
 .pick-card b{font-weight:600;line-height:1.35}
