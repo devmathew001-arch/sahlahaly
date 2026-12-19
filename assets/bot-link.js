@@ -52,9 +52,9 @@
       'background:#fff;color:#04050a;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}' +
     '#sl-botbox .sl-go span{color:#4a5265;font-weight:600;font-size:12px}' +
     '#sl-botbox .sl-no{background:none;border:0;color:#6f788c;font-size:12px;cursor:pointer;padding:8px 4px;' +
-      'text-decoration:underline;font-family:inherit}' +
+      'text-decoration:underline;font-family:inherit;white-space:normal;line-height:1.5}' +
     '#sl-botbox .sl-no:hover{color:#9aa4b9}' +
-    '@media(max-width:560px){#sl-botbox .sl-inner{gap:10px}#sl-botbox .sl-copy .sl-en{display:none}#sl-botbox .sl-logo{order:1}#sl-botbox .sl-copy{order:2;flex:1 1 auto}#sl-botbox .sl-go{order:3;padding:10px 16px;flex:1 1 auto;justify-content:center}#sl-botbox .sl-no{order:4;flex:1 1 100%;text-align:center}}';
+    '@media(max-width:560px){#sl-botbox .sl-inner{gap:10px}#sl-botbox .sl-copy .sl-en{display:none}#sl-botbox .sl-logo{order:1}#sl-botbox .sl-copy{order:2;flex:1 1 auto}#sl-botbox .sl-go{order:3;padding:10px 16px;flex:1 1 auto;justify-content:center}#sl-botbox .sl-no{order:4;flex:1 1 100%;text-align:center}#sl-botbox .sl-no-en{display:none}}';
 
   function style() {
     if (document.getElementById('sl-bot-css')) return;
@@ -78,7 +78,7 @@
           '<span class="sl-en">Instant alerts, a daily report, and creating an invitation or a booking from the chat.</span>' +
         '</div>' +
         '<a class="sl-go" href="' + BOT + '" target="_blank" rel="noopener">افتح تلجرام <span>Open Telegram</span></a>' +
-        '<button class="sl-no" type="button">متظهرش تاني / Don\'t show again</button>' +
+        '<button class="sl-no" type="button">متظهرش تاني<span class="sl-no-en"> / Don\'t show again</span></button>' +
       '</div>';
     document.body.appendChild(d);
     document.body.style.paddingBottom = (d.offsetHeight + 18) + 'px';
