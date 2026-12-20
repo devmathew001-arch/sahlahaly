@@ -10,6 +10,33 @@
 <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="stylesheet" href="assets/fonts.css" />
 <link rel="stylesheet" href="styles.css?v=23" />
+<style>
+  .hw-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 16px}
+  @media(max-width:560px){.hw-pick{grid-template-columns:1fr}}
+  .hw-card{position:relative;display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-radius:16px;
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);cursor:pointer;
+    transition:border-color .16s,background .16s,transform .16s}
+  .hw-card:hover{background:rgba(255,255,255,.07);transform:translateY(-1px)}
+  .hw-card input{position:absolute;opacity:0;width:0;height:0}
+  .hw-card b{font-size:15px;color:#fff}
+  .hw-card small{font-size:12px;color:#9a9aa8}
+  .hw-card .hw-price{margin-top:8px;font-size:15px;font-weight:800;color:#c4b5fd;font-variant-numeric:tabular-nums}
+  .hw-card.on{border-color:rgba(139,92,246,.6);background:rgba(139,92,246,.14)}
+  .hw-card.on::after{content:"";position:absolute;top:14px;inset-inline-end:14px;width:9px;height:9px;border-radius:50%;
+    background:#8b5cf6;box-shadow:0 0 0 4px rgba(139,92,246,.24)}
+  .hw-sum{border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.03);padding:4px 18px;margin-bottom:16px}
+  .hw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;font-size:14px;
+    border-bottom:1px solid rgba(255,255,255,.08);color:#cfcfda}
+  .hw-row b{color:#fff;font-variant-numeric:tabular-nums}
+  .hw-total{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0}
+  .hw-total span{font-weight:700;color:#fff}
+  .hw-total b{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+    background:linear-gradient(100deg,#8b5cf6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hw-fine{font-size:12px;color:#9a9aa8;padding-bottom:12px;line-height:1.6}
+  .pay-off{border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.1);color:#fde68a;
+    border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.7;margin-bottom:14px}
+</style>
+
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page">
@@ -41,7 +68,8 @@
         <div class="start-dots" id="start-dots" aria-hidden="true">
           <span data-step="1"><i>1</i><b><span class="i18n-ar">بياناتك</span><span class="i18n-en">Your details</span></b></span>
           <span data-step="2"><i>2</i><b><span class="i18n-ar">الباقة</span><span class="i18n-en">Plan</span></b></span>
-          <span data-step="3"><i>3</i><b><span class="i18n-ar">الدفع</span><span class="i18n-en">Payment</span></b></span>
+          <span data-step="3"><i>3</i><b><span class="i18n-ar">الهاردوير</span><span class="i18n-en">Hardware</span></b></span>
+          <span data-step="4"><i>4</i><b><span class="i18n-ar">الدفع</span><span class="i18n-en">Payment</span></b></span>
         </div>
       </div>
 
@@ -81,7 +109,24 @@
         </div>
 
         <div class="start-step" data-step="3" hidden>
-          <h2><span class="i18n-ar">٣ · الدفع</span><span class="i18n-en">3 · Payment</span></h2>
+          <h2><span class="i18n-ar">٣ · الهاردوير</span><span class="i18n-en">3 · Hardware</span></h2>
+          <p class="start-hint"><span class="i18n-ar">صفحة التاتش بتشتغل باستيكرات NFC على الترابيزات. تختار ٥ استيكرات أو كارت واحد، والشحن بيتحسب معاهم.</span><span class="i18n-en">The tap page works with NFC stickers on the tables. Pick five stickers or one card, and shipping is added.</span></p>
+          <div class="hw-pick" id="hw-pick"></div>
+          <div class="hw-sum" id="hw-sum"></div>
+          <div class="form-grid">
+            <div class="field-block field-wide">
+              <label for="hw-addr"><span class="i18n-ar">عنوان التوصيل</span><span class="i18n-en">Delivery address</span></label>
+              <textarea id="hw-addr" name="hw-addr" rows="3" placeholder="المحافظة، الشارع، رقم العمارة، الدور"></textarea>
+            </div>
+            <div class="field-block">
+              <label for="hw-phone2"><span class="i18n-ar">رقم احتياطي</span><span class="i18n-en">Backup phone</span></label>
+              <input id="hw-phone2" name="hw-phone2" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" />
+            </div>
+          </div>
+        </div>
+
+        <div class="start-step" data-step="4" hidden>
+          <h2><span class="i18n-ar">٤ · الدفع</span><span class="i18n-en">4 · Payment</span></h2>
           <p class="start-hint"><span class="i18n-ar">قبل ما تحوّل، اقرا <a href="/refund" style="color:#9dc0ff;text-decoration:underline">سياسة الاسترجاع</a>.</span><span class="i18n-en">Before you transfer, read the <a href="/refund" style="color:#9dc0ff;text-decoration:underline">refund policy</a>.</span></p>
           <div id="transfer-box"></div>
           <div class="form-grid">
@@ -120,7 +165,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="start.js?v=15"></script>
+<script src="start.js?v=16"></script>
 <script src="footer.js?v=5" defer></script>
 <script src="assets/lang.js?v=1" defer></script>
 </body>

@@ -62,7 +62,8 @@ const SYS = {
   }
 };
 
-const state = { system: '', step: 1, plans: [], plan: null, data: {}, account: null, accMode: 'signup', payLink: '' };
+const state = { system: '', step: 1, plans: [], plan: null, data: {}, account: null, accMode: 'signup', payLink: '',
+  hw: 'stickers', addons: [], addonRows: [], session: null, gatewayOff: false };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,10 +94,10 @@ function setStep(n) {
     el.classList.toggle('done', k < n);
   });
   $('back').hidden = n <= 1;
-  $('next').hidden = n === 3 || n === 0;
+  $('next').hidden = n === 4 || n === 0;
   /* the plan list only governs the next button while the plan step is showing */
   if (n !== 2) $('next').disabled = false;
-  $('send').hidden = n !== 3;
+  $('send').hidden = n !== 4;
   payErr('');
   const top = document.querySelector('.start-head');
   if (top) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -271,11 +272,137 @@ function bankDetails() {
   return t;
 }
 
+
+/* ------------------------------------------------------------ hardware -- */
+/* the money is never typed in the browser: the plan price comes from the plans
+   row the customer picked, the addon prices come from pay_addons, and the final
+   amount is whatever the pay endpoint returns when it opens a session */
+const ADDON_FOR = { stickers: 'nfc_card', card: 'nfc_card' };
+
+function planHasTap(plan) {
+  if (!plan) return false;
+  const feats = Array.isArray(plan.features) ? plan.features.join(' ') : '';
+  return /tap|تاتش|nfc/i.test(feats) || /premium/i.test(String(plan.id || ''));
+}
+
+function addonPrice(code) {
+  const row = (state.addonRows || []).find((a) => a.code === code);
+  return row ? Number(row.price_egp) : null;
+}
+
+function planPrice(p) {
+  return p ? Number(p.price_egp != null ? p.price_egp : p.price) : 0;
+}
+
+function previewTotal() {
+  const p = chosenPlan();
+  const nfc = addonPrice(ADDON_FOR[state.hw]);
+  const ship = addonPrice('shipping');
+  return planPrice(p) + (nfc == null ? 0 : nfc) + (ship == null ? 0 : ship);
+}
+
+function chosenAddons() {
+  return [ADDON_FOR[state.hw], 'shipping'];
+}
+
+async function loadAddons() {
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/pay_addons?select=code,name_ar,price_egp,is_active&is_active=eq.true&order=sort', { headers: { apikey: SB_KEY } });
+    state.addonRows = r.ok ? (await r.json()) || [] : [];
+  } catch (e) { state.addonRows = []; }
+}
+
+function renderHardware() {
+  const p = chosenPlan();
+  const nfc = addonPrice(ADDON_FOR[state.hw]);
+  const ship = addonPrice('shipping');
+  $('hw-pick').innerHTML = [
+    ['stickers', '٥ استيكرات NFC', 'تتلزق على ٥ ترابيزات'],
+    ['card', 'كارت واحد', 'NFC كارت للكاشير']
+  ].map(([v, title, note]) => `
+    <label class="hw-card${state.hw === v ? ' on' : ''}" data-hw="${v}">
+      <input type="radio" name="hw" value="${v}"${state.hw === v ? ' checked' : ''}>
+      <b>${title}</b><small>${note}</small>
+      <span class="hw-price">${nfc == null ? '' : '+' + money(nfc) + ' ج.م'}</span>
+    </label>`).join('');
+  $('hw-pick').querySelectorAll('[data-hw]').forEach((el) => {
+    el.onclick = () => { state.hw = el.dataset.hw; renderHardware(); };
+  });
+  $('hw-sum').innerHTML =
+    `<div class="hw-row"><span>${esc(p ? (p.name_ar || p.id) : '')}</span><b>${money(planPrice(p))} ج.م</b></div>` +
+    `<div class="hw-row"><span>الهاردوير · ${state.hw === 'card' ? 'كارت واحد' : '٥ استيكرات'}</span><b>${nfc == null ? '—' : '+' + money(nfc) + ' ج.م'}</b></div>` +
+    `<div class="hw-row"><span>الشحن</span><b>${ship == null ? '—' : '+' + money(ship) + ' ج.م'}</b></div>` +
+    `<div class="hw-total"><span>الإجمالي</span><b>${money(previewTotal())} ج.م</b></div>` +
+    `<div class="hw-fine">المبلغ النهائي بييجي من بوابة الدفع قبل ما تدفع، وممكن يختلف لوحده لو الأرقام دي اتغيرت في الداتابيز.</div>`;
+}
+
+/* ---------------------------------------------------------- pay session -- */
+async function payCreate() {
+  const p = chosenPlan();
+  const d = state.data || {};
+  if (!p) return { ok: false, error: 'no_plan' };
+  try {
+    const r = await fetch(SB_URL + '/functions/v1/pay?action=create', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'platform',
+        tenant: '00000000-0000-0000-0000-000000000000',
+        purpose: 'plan',
+        ref: { plan_id: p.id, addons: chosenAddons() },
+        customer: { name: d.name || '', phone: d.phone || '', email: d.email || '' },
+        description: (p.name_ar || p.id) + ' — ' + (state.hw === 'card' ? 'كارت NFC' : '٥ استيكرات NFC') + ' + شحن'
+      })
+    });
+    const body = await r.json().catch(() => null);
+    if (r.ok && body && body.url) return { ok: true, ...body };
+    return { ok: false, status: r.status, error: (body && body.error) || ('HTTP ' + r.status) };
+  } catch (e) {
+    return { ok: false, error: 'network' };
+  }
+}
+
 function renderTransfer() {
   const box = $('transfer-box');
   const t = bankDetails();
   const p = chosenPlan();
-  const price = p ? Number(p.price_egp != null ? p.price_egp : p.price) : 0;
+  const price = previewTotal();
+
+  /* the endpoint prices the purchase; the browser only sends ids */
+  box.innerHTML = '<p class="start-hint">بنجهز الدفع…</p>';
+  payCreate().then((res) => {
+    state.session = res.ok ? res : null;
+    state.gatewayOff = !res.ok && res.error === 'gateway_off';
+    paintPay(res);
+  });
+}
+
+function paintPay(res) {
+  const box = $('transfer-box');
+  const t = bankDetails();
+  const p = chosenPlan();
+  const price = previewTotal();
+  const offBanner = state.gatewayOff
+    ? '<div class="pay-off"><b>الدفع الأونلاين مش متوصل لسه.</b><br>بوابة الدفع على حساب سهلهالي نفسه محتاجة تتوصل مرة واحدة. لحد ما تتوصل، الطلب بيتسجل ومفيش أي فلوس بتتخصم، وهنكلمك نرتب الدفع.</div>'
+    : '';
+
+  if (state.session) {
+    box.innerHTML = offBanner +
+      '<p class="start-hint">الإجمالي من بوابة الدفع: <b>' + money(state.session.amount) + ' ج.م</b>' +
+      (state.session.mode ? ' <span class="muted">(' + esc(state.session.mode) + ')</span>' : '') + '</p>' +
+      '<p class="start-hint">اضغط «ادفع وافتح نظامي»: بيتفتح لينك الدفع، وطلبك بيتسجل مستني تأكيد الدفع.</p>' +
+      '<p class="start-hint"><a class="btn btn-solid" href="' + esc(state.session.url) + '" target="_blank" rel="noopener">افتح لينك الدفع</a></p>';
+    $('send').disabled = false;
+    $('send').innerHTML = '<span class="i18n-ar">ادفع وافتح نظامي</span><span class="i18n-en">Pay and open my system</span>';
+    $('proof-block').hidden = true;
+    $('proof').required = false;
+    return;
+  }
+  if (state.gatewayOff) {
+    /* fall through to the transfer path below, with the reason on screen */
+  } else if (res && res.error && res.error !== 'no_plan') {
+    box.innerHTML = '<div class="pay-off"><b>الدفع مش راضي يفتح دلوقتي.</b><br>الرد: <span dir="ltr">' + esc(res.error) + '</span></div>';
+  }
   if (state.payLink) {
     box.innerHTML = '<p class="start-hint">الدفع على لينك آمن. اضغط «ادفع وافتح نظامي»: بيتفتح لينك الدفع في تاب جديد، وطلبك بيتسجل عندنا مستني تأكيد الدفع، ونظامك بيفتح على طول في نفس الوقت.</p>' +
       '<p class="start-hint"><a class="btn btn-glass" href="' + esc(state.payLink) + '" target="_blank" rel="noopener">افتح لينك الدفع</a></p>';
@@ -286,7 +413,7 @@ function renderTransfer() {
     return;
   }
   if (!t) {
-    box.innerHTML = '<p class="start-hint">مفيش دفع أونلاين متوصل عندنا لسه، ومش هنطلب منك تحوّل دلوقتي. اضغط «افتح نظامي»: طلبك بيتسجل باسمك وبالباقة اللي اخترتها مستني الدفع، ونظامك بيفتح على طول، وبنكلمك على الرقم اللي كتبته نرتب الدفع. مفيش فلوس بتتخصم في الخطوة دي.</p>';
+    box.innerHTML = offBanner + '<p class="start-hint">مفيش دفع أونلاين متوصل عندنا لسه، ومش هنطلب منك تحوّل دلوقتي. اضغط «افتح نظامي»: طلبك بيتسجل باسمك وبالباقة اللي اخترتها مستني الدفع، ونظامك بيفتح على طول، وبنكلمك على الرقم اللي كتبته نرتب الدفع. مفيش فلوس بتتخصم في الخطوة دي.</p>';
     $('send').disabled = false;
     $('send').innerHTML = '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span>';
     $('proof-block').hidden = true;
@@ -304,7 +431,7 @@ function renderTransfer() {
     t.instapay ? ['إنستا باي', t.instapay] : null,
     t.wallet ? ['محفظة', t.wallet] : null
   ].filter(Boolean);
-  box.innerHTML = '<div class="pay-methods">' + rows.map((r) =>
+  box.innerHTML = offBanner + '<div class="pay-methods">' + rows.map((r) =>
     '<div class="pay-method"><span>' + esc(r[0]) + '</span><b dir="ltr">' + esc(r[1]) + '</b></div>').join('') + '</div>' +
     '<p class="start-hint">حوّل <b>' + money(price) + ' ج.م</b> على أي وسيلة من دول، وبعدين ارفع صورة التحويل تحت. الطلب بيتسجل مستني موافقة صاحب النظام، وأول ما يتأكد هيتفعّل.</p>';
 }
@@ -321,7 +448,16 @@ function next() {
   if (state.step === 2) {
     if (!state.plan) { warn('اختار الباقة الأول.'); return; }
     warn('');
-    setStep(3);
+    const p = chosenPlan();
+    if (planHasTap(p)) { setStep(3); renderHardware(); }
+    else { setStep(4); renderTransfer(); }
+    return;
+  }
+  if (state.step === 3) {
+    const addr = ($('hw-addr') && $('hw-addr').value || '').trim();
+    if (addr.length < 8) { warn('اكتب عنوان التوصيل بالتفصيل عشان الهاردوير يوصل.'); if ($('hw-addr')) $('hw-addr').focus(); return; }
+    warn('');
+    setStep(4);
     renderTransfer();
   }
 }
@@ -421,6 +557,14 @@ async function send() {
     detail.payment_methods = paymentMethodsFor(d.fulfilment).join(', ');
   }
   detail.notes = (document.getElementById('ref') || {}).value || '';
+  if (planHasTap(plan)) {
+    detail.hardware = state.hw === 'card' ? 'كارت NFC واحد' : '٥ استيكرات NFC';
+    detail.addons = chosenAddons().join(', ');
+    detail.address = (document.getElementById('hw-addr') || {}).value || '';
+    detail.backup_phone = (document.getElementById('hw-phone2') || {}).value || '';
+    detail.total_expected = previewTotal();
+    if (state.session && state.session.amount != null) detail.paid_amount = state.session.amount;
+  }
 
   let tok = SB_KEY;
   try {
@@ -655,6 +799,7 @@ function boot() {
   accWire();
   accBoot();
   renderPlans();
+  loadAddons().then(() => { if (state.step === 3) renderHardware(); });
 
   $('next').addEventListener('click', next);
   $('back').addEventListener('click', () => setStep(Math.max(1, state.step - 1)));
