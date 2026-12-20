@@ -224,7 +224,7 @@ begin
       -- a confirmed request is what unlocks the lesson for the student
       insert into public.payment_requests
         (teacher_id, student_id, amount_egp, method, state, status, decided_at, created_at, data)
-      values (s.tenant_id, v_student, s.amount, 'card', 'confirmed', 'confirmed', now(), now(),
+      values (s.tenant_id, v_student, s.amount, 'link', 'confirmed', 'confirmed', now(), now(),
               jsonb_build_object('model', coalesce(s.ref->>'model','perLesson'),
                                  'method', 'card', 'lessonId', coalesce(v_lesson::text,''),
                                  'gateway', jsonb_build_object('provider', s.provider,
@@ -240,11 +240,8 @@ begin
          set payment_status = 'paid', payment_ref = s.id::text, payment_method = s.provider,
              paid_at = now(), updated_at = now()
        where id = v_order and restaurant_id = s.tenant_id;
-      if to_regclass('menu.events') is not null then
-        insert into menu.events(restaurant_id, kind, entity_id, meta)
-        values (s.tenant_id, 'payment', v_order::text,
-                jsonb_build_object('amount', s.amount, 'provider', s.provider, 'session', s.id));
-      end if;
+      -- the order row carries the payment reference; the events feed has its own
+      -- fixed set of kinds, so nothing is written there for a card payment
     end if;
     return jsonb_build_object('ok', true, 'order_id', v_order);
 

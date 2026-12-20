@@ -14,6 +14,8 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const SITE = (Deno.env.get("SITE_URL") || "https://sahlahaly.com").replace(/\/+$/, "");
+// publishable key of this project, so the return pages can read this project's sessions
+const PUB_KEY = Deno.env.get("PAY_PUBLISHABLE_KEY") || "";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -48,9 +50,9 @@ async function one(path: string) {
 }
 
 // the products' own tables live in `public`
-async function onePublic(path: string) {
+async function onePublic(path: string, schema = "public") {
   const r = await fetch(`${SUPABASE_URL}${path}`, {
-    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Accept-Profile": "public" },
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Accept-Profile": schema },
   });
   if (!r.ok) return null;
   const rows = await r.json();
@@ -66,6 +68,9 @@ async function rpc(name: string, args: Record<string, unknown>, schema = "pay") 
   if (!r.ok) return { ok: false, status: r.status, body: await r.text() };
   return { ok: true, body: await r.json() };
 }
+
+// which project this session lives in, so /pay/done.html can read it back
+const projQS = () => `&p=${encodeURIComponent(SUPABASE_URL)}${PUB_KEY ? `&k=${encodeURIComponent(PUB_KEY)}` : ""}`;
 
 const money = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
 
@@ -120,7 +125,7 @@ async function orderTotal(tenant: string, ref: any) {
   const orderId = String(ref?.order_id || "");
   if (!orderId) return { error: "missing_ref" };
   const o = await onePublic(
-    `/rest/v1/orders?select=id,restaurant_id,total,payment_status&id=eq.${orderId}&limit=1`,
+    `/rest/v1/orders?select=id,restaurant_id,total,payment_status&id=eq.${orderId}&limit=1`, "menu",
   );
   if (!o || o.restaurant_id !== tenant) return { error: "order_not_found" };
   if (o.payment_status === "paid") return { error: "already_paid" };
@@ -140,7 +145,7 @@ async function kashierSession(acc: any, sessionId: string, amount: number, desc:
     currency: "EGP",
     order: sessionId,
     merchantId: acc.merchant_id,
-    merchantRedirect: `${SITE}/pay/done.html?s=${sessionId}`,
+    merchantRedirect: `${SITE}/pay/done.html?s=${sessionId}${projQS()}`,
     serverWebhook: `${SUPABASE_URL}/functions/v1/pay?action=callback&provider=kashier`,
     display: "ar",
     type: "one-time",
@@ -324,7 +329,7 @@ serve(async (req) => {
       const desc = String(b.description || "Sahlahaly payment");
       let built: any;
       if (acc.provider === "sandbox") {
-        built = { url: `${SITE}/pay/test.html?s=${session.id}`, provider_ref: "sandbox" };
+        built = { url: `${SITE}/pay/test.html?s=${session.id}${projQS()}`, provider_ref: "sandbox" };
       } else if (acc.provider === "kashier") {
         built = await kashierSession(acc, session.id, amount, desc, b.customer || {});
       } else {
