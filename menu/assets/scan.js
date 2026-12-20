@@ -63,7 +63,13 @@ async function find(query) {
   box.innerHTML = `
     <div class="card flat card-pad stack" style="gap:12px">
       <div class="spread">
-        <div><b>${esc(c.name)}</b><div class="cell-sub mono">${esc(c.phone)} · ${esc(c.membership_no)}</div></div>
+        <div><b>${esc(c.name)}</b><div class="cell-sub mono">${esc(c.phone)} · ${esc(c.membership_no)}</div>
+          <div class="cell-sub" style="margin-top:6px">
+            ${tr('آخر ختم/عملية على الكارت', 'Last stamp/activity on the card')}:
+            <b>${(r.body.points_history && r.body.points_history[0]) ? ago(r.body.points_history[0].created_at) : tr('لسه مفيش', 'none yet')}</b>
+            · ${num(c.stamps)} ${t('stamps')}
+          </div>
+        </div>
         <span class="badge accent">${num(c.points)} ${t('points')} · ${num(c.stamps)} ${t('stamps')}</span>
       </div>
       <div class="f2">
@@ -72,6 +78,7 @@ async function find(query) {
           <button class="btn primary" id="rec">${ic('plus')} ${t('record_purchase')}</button></div>
       </div>
       <div class="row" style="gap:8px">
+        <button class="btn primary" id="stamp">${ic('plus')} ${tr('ختم واحد', 'One stamp')}</button>
         <button class="btn sm" data-redeem>${ic('gift')} ${t('redeem')}</button>
         <button class="btn sm" data-verify>${ic('check')} ${t('verify_code')}</button>
       </div>
@@ -87,6 +94,19 @@ async function find(query) {
     const res = await L.api.rpc('record_purchase', { p_token: card.token, p_amount: amt, p_idempotency: key });
     if (!res.ok || res.body?.ok === false) return L.toast(res.body?.error || t('error'), 'bad');
     L.toast(`+${res.body.points_earned} ${t('points')} · +${res.body.stamps_earned} ${t('stamps')}`);
+    find(query);
+  };
+  document.getElementById('stamp').onclick = async (ev) => {
+    const b = ev.currentTarget;
+    if (!confirm(tr('تضيف ختم واحد لـ ' + c.name + '؟', 'Add one stamp for ' + c.name + '?'))) return;
+    b.disabled = true;
+    /* one tap, one stamp: the key is the token plus a per-action nonce, so a
+       double tap on the same action cannot land twice */
+    const key = 'stamp-' + card.token + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    const res = await L.api.rpc('add_stamp', { p_token: card.token, p_idempotency: key });
+    b.disabled = false;
+    if (!res.ok || res.body?.ok === false) return L.toast(res.body?.error || t('error'), 'bad');
+    L.toast(tr('الختم اتضاف: ' + res.body.stamps + ' من ' + res.body.stamp_goal, 'Stamp added: ' + res.body.stamps + ' of ' + res.body.stamp_goal));
     find(query);
   };
   box.querySelector('[data-redeem]').onclick = () => openRedeem(card.token, query);

@@ -34,6 +34,15 @@ export function moreViews(ctx) {
     ]);
     const needStarter = !rewards.length || !camps.length;
     host.innerHTML = `
+      <div class="card card-pad" style="margin-bottom:var(--sp)">
+        <div class="spread wrap" style="gap:14px">
+          <div class="grow">
+            <b>${tr('امسح كارت العميل', 'Scan a customer card')}</b>
+            <p class="small muted" style="margin:6px 0 0">${tr('الكاميرا بتقرا كود الكارت، وبتشوف اسم العميل وأختامه، وتضيف ختم أو تسجل مشترى.', 'The camera reads the card code, shows the customer and their stamps, and adds a stamp or records a purchase.')}</p>
+          </div>
+          <a class="btn primary" href="./scan.html">${ic('scan')} ${tr('امسح كارت العميل', 'Scan a customer card')}</a>
+        </div>
+      </div>`
       ${needStarter ? `<div class="card card-pad" style="border-color:var(--accent-line);background:linear-gradient(120deg,var(--accent-soft),transparent)">
         <div class="spread wrap" style="gap:14px">
           <div class="grow">
