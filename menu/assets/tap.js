@@ -5,6 +5,8 @@
    QR button, action rows, socials, wordmark.
    ========================================================================= */
 
+import { BRAND as SOCIAL, socialList } from './brand-icons.js?v=1';
+
 const CFG = {
   url: 'https://jnyyjbezwmmliosktxsa.supabase.co',
   key: 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J',
@@ -61,6 +63,10 @@ const I = {
   ig: '<svg viewBox="0 0 24 24"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fdc468"/><stop offset=".5" stop-color="#df4996"/><stop offset="1" stop-color="#5b4ee5"/></linearGradient></defs><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.4" fill="url(#igg)"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg>',
   tt: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#111"/><path d="M15.6 6.2h-1.9v8.3a2 2 0 1 1-1.6-1.96V10.6a4 4 0 1 0 3.6 3.98V9.2a4.2 4.2 0 0 0 2.5.82V8.1a2.3 2.3 0 0 1-2.6-1.9z" fill="#fff"/></svg>',
   fb: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#1877f2"/><path d="M13.6 20v-6.2h2.1l.35-2.5h-2.45V9.7c0-.72.24-1.2 1.28-1.2h1.27V6.26c-.6-.08-1.3-.14-2-.14-1.98 0-3.3 1.2-3.3 3.4v1.78H8.7v2.5h2.15V20z" fill="#fff"/></svg>',
+  yt: '<svg viewBox="0 0 24 24"><rect x="2" y="4.6" width="20" height="14.8" rx="4.6" fill="#FF0000"/><path d="M10.2 8.7 16.2 12l-6 3.3z" fill="#fff"/></svg>',
+  sc: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#FFFC00"/><g transform="translate(4.6,4.6) scale(.617)"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z" fill="#111"/></g></svg>',
+  wa: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#25D366"/><g transform="translate(4.6,4.6) scale(.617)"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" fill="#fff"/></g></svg>',
+  xx: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#0f1419"/><g transform="translate(5.6,5.6) scale(.533)"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" fill="#fff"/></g></svg>',
   google: '<svg viewBox="0 0 48 48"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4.1H24v7.5h12c-.2 2-1.5 5-4.4 7l6.7 5.2c4-3.7 6.8-9.1 6.8-15.6z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-6.9-5.4c-1.9 1.3-4.4 2.2-7.7 2.2-5.9 0-10.9-3.9-12.7-9.2l-7.1 5.5C7.8 41 15.3 46 24 46z"/><path fill="#FBBC05" d="M11.3 28.2A13.6 13.6 0 0 1 10.6 24c0-1.5.3-2.9.7-4.2l-7.1-5.5A22 22 0 0 0 2 24c0 3.5.8 6.9 2.2 9.7z"/><path fill="#EA4335" d="M24 10.6c4.2 0 7 1.8 8.6 3.3l6.1-6C35 4.3 30 2 24 2 15.3 2 7.8 7 4.2 14.3l7.1 5.5C13.1 14.5 18.1 10.6 24 10.6z"/></svg>',
   gpay: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 12.2c0-.6-.05-1.2-.16-1.75H12v3.3h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.75 3-4.3 3-7.05z"/><path d="M12 22c2.7 0 4.95-.9 6.6-2.4l-3.2-2.5c-.9.6-2.05.95-3.4.95-2.6 0-4.8-1.75-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" opacity=".85"/><path d="M6.4 13.95a6 6 0 0 1 0-3.9V7.45H3.1a10 10 0 0 0 0 9.1z" opacity=".7"/><path d="M12 6c1.47 0 2.8.5 3.85 1.5l2.85-2.85A10 10 0 0 0 3.1 7.45l3.3 2.6C7.2 7.75 9.4 6 12 6z" opacity=".9"/></svg>'
 };
@@ -103,14 +109,6 @@ function menuURL() {
   return tbl ? `${base}?t=${encodeURIComponent(tbl)}` : base;
 }
 const cardURL = token => `./card.html#/c/${encodeURIComponent(token || '')}`;
-
-function socialURL(kind, value) {
-  const v = String(value || '').trim();
-  if (!v) return '';
-  if (/^https?:\/\//i.test(v)) return v;
-  const h = v.replace(/^@/, '');
-  return kind === 'instagram' ? `https://instagram.com/${h}` : kind === 'tiktok' ? `https://tiktok.com/@${h}` : `https://facebook.com/${h}`;
-}
 
 const stickerLabel = () => ((state.tap.stickers || []).find(x => x.code === state.sticker) || {}).label || '';
 
@@ -202,12 +200,9 @@ function render() {
   $('#list').innerHTML = rows();
   $('#list').querySelectorAll('[data-k]').forEach(b => { b.onclick = () => onRow(b.dataset.k); });
 
-  const socials = [];
-  if (rest.instagram) socials.push(`<a href="${esc(socialURL('instagram', rest.instagram))}" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a>`);
-  if (rest.tiktok) socials.push(`<a href="${esc(socialURL('tiktok', rest.tiktok))}" target="_blank" rel="noopener" aria-label="TikTok">${I.tt}</a>`);
-  if (rest.facebook) socials.push(`<a href="${esc(socialURL('facebook', rest.facebook))}" target="_blank" rel="noopener" aria-label="Facebook">${I.fb}</a>`);
-  $('#socials').innerHTML = socials.join('');
-  $('#socials').hidden = !socials.length;
+  /* socials live in the action rows now, each with its own logo */
+  $('#socials').innerHTML = '';
+  $('#socials').hidden = true;
 
   $('#wordmark').innerHTML = `${I.heart}<span>${tr('من', 'by')}</span> <b>Sahlahaly</b>`;
   $('#langBtn').onclick = () => {
@@ -235,32 +230,31 @@ function rows() {
   if (t.wifi && t.wifi.ssid && t.wifi_on !== false) out.push(row('wifi', I.wifi, tr('اتصل بالواي فاي', 'Connect to Wi-Fi')));
   if (rest.phone) out.push(row('call', I.phone, tr('كلّم المطعم', 'Call the restaurant')));
   if (rest.maps_url) out.push(row('map', I.pin, tr('مكان المطعم', 'Find us')));
+  /* one row per social the owner filled in, each with its own logo */
+  socialList(rest, t.socials).forEach(s => {
+    const def = SOCIAL[s.kind];
+    out.push(row('social:' + s.kind, def.icon, tr(def.ar, def.en)));
+  });
   return out.join('');
 }
 
 function onRow(k) {
-  if (k === 'menu') return openMenu();
+  /* the menu row opens the restaurant's real menu page — nothing is re-rendered here */
+  if (k === 'menu') return location.href = menuURL();
   if (k === 'google') return openGoogle();
   if (k === 'feedback') return openFeedback();
   if (k === 'wifi') return openWifi();
   if (k === 'call') return location.href = 'tel:' + String(state.rest.phone).replace(/[^\d+]/g, '');
   if (k === 'map') return window.open(state.rest.maps_url, '_blank', 'noopener');
+  if (k.indexOf('social:') === 0) {
+    const hit = socialList(state.rest, state.tap.socials).find(s => s.kind === k.slice(7));
+    if (hit) window.open(hit.url, '_blank', 'noopener');
+    return;
+  }
 }
 
 /* ----------------------------------------------------------------- sheets */
-function openMenu() {
-  sheet({
-    title: tr('المنيو', 'The menu'),
-    sub: stickerLabel() ? tr(`طلبك هيتحسب على ${stickerLabel()}`, `Your order goes to ${stickerLabel()}`) : '',
-    body: `<div class="menu-open">
-      <div class="menu-preview"><div class="banner"></div>
-        <div class="txt"><b>${esc(state.lang === 'ar' ? state.rest.name_ar : state.rest.name_en)}</b>
-        <p>${tr('المنيو بيفتح في صفحة المطعم، وطلبك بيوصل المطبخ على طول.', 'Opens the restaurant menu; your order lands in the kitchen.')}</p></div></div>
-      <button class="btn primary" id="goMenu" type="button">${I.menu} ${tr('افتح المنيو', 'Open the menu')}</button>
-    </div>`
-  });
-  $('#goMenu').onclick = () => { location.href = menuURL(); };
-}
+function openMenu() { location.href = menuURL(); }
 
 function openGoogle() {
   sheet({
@@ -407,10 +401,57 @@ async function walletSaveLink(token) {
       headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + CFG.key },
       body: JSON.stringify({ token })
     });
-    if (!r.ok) return null;
     const j = await r.json().catch(() => null);
-    return j && j.saveUrl ? j.saveUrl : null;
-  } catch { return null; }
+    if (!r.ok) return { ok: false, status: r.status, error: (j && (j.error || j.message)) || ('HTTP ' + r.status) };
+    if (!j || !j.saveUrl) return { ok: false, status: r.status, error: 'no_save_url' };
+    return { ok: true, link: j.saveUrl, objectId: j.objectId || '' };
+  } catch (e) {
+    return { ok: false, status: 0, error: 'network' };
+  }
+}
+
+/* the hand-off: a real link the browser opens itself, plus a QR for a phone,
+   so the page never closes under the guest and the reason is always visible */
+function walletHandoff(res) {
+  const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!res.ok) {
+    sheet({
+      title: tr('محفظة جوجل مش راضية تضيف الكارت', 'Google Wallet did not accept the pass'),
+      sub: tr('الكارت نفسه سليم — جوجل هو اللي رافض.', 'The pass is fine; Google is the one refusing.'),
+      body: `<div class="err-box">
+          <b>${tr('الرد من جوجل', 'Google answered')}: <span dir="ltr">${esc(res.error)}</span></b>
+          <p>${tr('لو الرد عن حساب تجريبي أو صلاحية نشر، ده إعداد في حساب صاحب المطعم على محفظة جوجل — مش حاجة في الكارت.', 'If it mentions a test account or publishing access, that is a setting on the restaurant owner’s Google Wallet account, not the pass.')}</p>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn primary" id="wRetry" type="button">${tr('جرّب تاني', 'Try again')}</button>
+          <button class="btn ghost" id="wClose" type="button">${tr('قفل', 'Close')}</button>
+        </div>`
+    });
+    $('#wClose').onclick = closeSheet;
+    $('#wRetry').onclick = () => { closeSheet(); setTimeout(openWallet, 200); };
+    return;
+  }
+  sheet({
+    title: tr('كارتك جاهز لمحفظة جوجل', 'Your pass is ready for Google Wallet'),
+    sub: isPhone
+      ? tr('اضغط الزرار — جوجل هيسألك تأكيد الإضافة.', 'Tap the button; Google asks you to confirm.')
+      : tr('افتح اللينك على موبايلك، أو امسح الكود.', 'Open the link on your phone, or scan the code.'),
+    body: `<a class="btn primary block" id="wGo" href="${esc(res.link)}" target="_blank" rel="noopener">${I.gpay} ${tr('افتح محفظة جوجل', 'Open Google Wallet')}</a>
+      <p class="hint" style="text-align:center">${tr('بيفتح في تاب جديد — الصفحة دي بتفضل مكانها.', 'Opens in a new tab; this page stays where it is.')}</p>
+      <div class="qr-wrap">
+        <div class="qr-box" id="wQr"></div>
+        <div class="qr-meta">${tr('امسح الكود بكاميرا الموبايل', 'Scan with the phone camera')}</div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn ghost" id="wCopy" type="button">${tr('انسخ اللينك', 'Copy the link')}</button>
+        <button class="btn ghost" id="wDone" type="button">${tr('قفل', 'Close')}</button>
+      </div>
+      <p class="hint">${tr('لو جوجل قال إن الكارت مش متاح للحساب ده: الحساب لازم يتضاف كحساب تجريبي عند صاحب المطعم لحد ما جوجل تدّي صلاحية النشر.', 'If Google says the pass is not available for this account, the account has to be added as a test account on the restaurant owner’s Wallet issuer until Google grants publishing access.')}</p>`
+  });
+  const q = $('#wQr');
+  if (window.QRCode && q) new window.QRCode(q, { text: res.link, width: 168, height: 168, correctLevel: window.QRCode.CorrectLevel.L, colorDark: '#1c1c1e', colorLight: '#ffffff' });
+  $('#wCopy').onclick = () => copyText(res.link);
+  $('#wDone').onclick = closeSheet;
 }
 
 function openWallet() {
@@ -475,12 +516,14 @@ function openWallet() {
 
     $('#gwalletBtn').onclick = async () => {
       const btn = $('#gwalletBtn');
+      if (!state.token) return toast(tr('اعمل كارت المطعم الأول', 'Get your loyalty card first'));
       btn.disabled = true;
-      if (state.demo) { toast(tr('معاينة — محفظة جوجل بتشتغل على كارت حقيقي', 'Preview — Wallet works with a real card')); btn.disabled = false; return; }
-      const link = await walletSaveLink(state.token);
+      btn.innerHTML = tr('بنجهز اللينك…', 'Preparing the link…');
+      const res = await walletSaveLink(state.token);
       btn.disabled = false;
-      if (!link) return toast(tr('محفظة جوجل مش متاحة دلوقتي — جرّب بعدين', 'Google Wallet is not available right now'));
-      window.location.href = link;
+      btn.innerHTML = `${I.gpay} ${tr('أضف لمحفظة جوجل', 'Add to Google Wallet')}`;
+      /* never navigate away from the page: open the hand-off sheet instead */
+      walletHandoff(res);
     };
   }, 1050);
 }
