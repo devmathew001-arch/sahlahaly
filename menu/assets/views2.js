@@ -25,12 +25,13 @@ export function moreViews(ctx) {
       </div>`);
       return;
     }
-    const [s, camps, rewards, levels, stats] = await Promise.all([
+    const [s, camps, rewards, levels, stats, autoStamps] = await Promise.all([
       L.api.one('loyalty_settings', { restaurant_id: `eq.${rid()}`, select: '*' }),
       L.api.sel('stamp_campaigns', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' }),
       L.api.sel('rewards', { restaurant_id: `eq.${rid()}`, select: '*', order: 'points_cost' }),
       L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*', order: 'min_points' }),
-      analytics(30)
+      analytics(30),
+      L.api.sel('stamp_transactions', { restaurant_id: `eq.${rid()}`, kind: 'eq.earn', select: 'created_at,delta,order_id,customer_id', order: 'created_at.desc', limit: 5 })
     ]);
     const needStarter = !rewards.length || !camps.length;
     host.innerHTML = `
@@ -41,6 +42,25 @@ export function moreViews(ctx) {
             <p class="small muted" style="margin:6px 0 0">${tr('الكاميرا بتقرا كود الكارت، وبتشوف اسم العميل وأختامه، وتضيف ختم أو تسجل مشترى.', 'The camera reads the card code, shows the customer and their stamps, and adds a stamp or records a purchase.')}</p>
           </div>
           <a class="btn primary" href="./scan.html">${ic('scan')} ${tr('امسح كارت العميل', 'Scan a customer card')}</a>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:var(--sp)">
+        <div class="card-head">
+          <h3>${tr('آخر الأختام الأوتوماتيكية', 'Last automatic stamps')}</h3>
+          <span class="badge ${s?.earn_on_order ? 'ok' : ''}">${s?.earn_on_order
+            ? (s.earn_mode === 'per_amount'
+                ? tr('ختم لكل ' + num(s.earn_amount || 0) + ' ج.م', 'One stamp per ' + num(s.earn_amount || 0) + ' EGP')
+                : tr('ختم لكل طلب مدفوع', 'One stamp per paid order'))
+            : tr('متوقف', 'Off')}</span>
+        </div>
+        <div class="card-pad">
+          ${(autoStamps || []).length
+            ? `<div class="t-wrap"><table><tbody>${autoStamps.map(a => `<tr>
+                <td class="cell-sub">${ago(a.created_at)}</td>
+                <td class="num">+${num(a.delta)}</td>
+                <td class="mono small">${esc((a.order_id || '').slice(0, 8))}</td>
+              </tr>`).join('')}</tbody></table></div>`
+            : `<p class="small muted" style="margin:0">${tr('لسه مفيش أختام أوتوماتيك. أول طلب مدفوع هيظهر هنا.', 'No automatic stamps yet. The first paid order shows up here.')}</p>`}
         </div>
       </div>`
       ${needStarter ? `<div class="card card-pad" style="border-color:var(--accent-line);background:linear-gradient(120deg,var(--accent-soft),transparent)">
@@ -98,6 +118,12 @@ export function moreViews(ctx) {
         { name: 'min_redeem_points', label: t('min_redeem'), type: 'number' },
         { name: 'stamp_goal', label: t('stamp_goal'), type: 'number' },
         { name: 'stamp_reward_ar', label: t('reward'), full: true },
+        { name: 'earn_on_order', label: tr('ختم أوتوماتيك مع الطلب المدفوع', 'Stamp automatically when an order is paid'), type: 'switch' },
+        { name: 'earn_mode', label: tr('إزاي بيتحسب', 'How it counts'), type: 'select', options: [
+          { value: 'per_order', label: tr('ختم لكل طلب', 'One stamp per order') },
+          { value: 'per_amount', label: tr('ختم لكل مبلغ', 'One stamp per amount') }] },
+        { name: 'earn_amount', label: tr('المبلغ لكل ختم (ج.م)', 'Amount per stamp (EGP)'), type: 'number' },
+        { name: 'daily_cap', label: tr('أقصى أختام في اليوم (٠ = بدون حد)', 'Max stamps a day (0 = no cap)'), type: 'number' },
         { name: 'is_active', label: t('active'), type: 'switch' }
       ];
       const m = L.modal({ title: t('loyalty'), body: `<div class="f2">${L.buildForm(fields, s || {})}</div>`,
@@ -105,7 +131,7 @@ export function moreViews(ctx) {
       m.el.querySelector('[data-x2]').onclick = m.close;
       m.el.querySelector('[data-save]').onclick = async () => {
         const v = L.readForm(m.body, fields);
-        for (const k of ['points_per_currency','welcome_points','birthday_points','min_redeem_points','stamp_goal'])
+        for (const k of ['points_per_currency','welcome_points','birthday_points','min_redeem_points','stamp_goal','earn_amount','daily_cap'])
           v[k] = Number(v[k]) || 0;
         v.restaurant_id = rid();
         await L.api.upsert('loyalty_settings', v, 'restaurant_id');
