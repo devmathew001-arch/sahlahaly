@@ -441,6 +441,14 @@
     if (root.getAttribute('data-init')) { pvdSweep(); return; }
     root.setAttribute('data-init', '1');
     root.addEventListener('click', function (e) {
+      /* «سجّل معايا» opens the platform's own blurred overlay form */
+      var reg = e.target.closest ? e.target.closest('[data-goreg]') : null;
+      if (reg) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.regSet === 'function') window.regSet(true);
+        return;
+      }
       var menu = e.target.closest ? e.target.closest('[data-pvd-menu]') : null;
       if (menu) {
         e.preventDefault();
