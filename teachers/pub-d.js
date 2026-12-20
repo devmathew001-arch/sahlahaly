@@ -383,7 +383,8 @@
         '<div><h4>الصفحة</h4><ul>' +
           (stages.length ? '<li><a href="#pvd-stages" data-pvd-go="stages">المراحل</a></li>' : '') +
           (faqs.length ? '<li><a href="#pvd-faq" data-pvd-go="faq">الأسئلة</a></li>' : '') +
-          '<li><a href="#/student/login">تسجيل دخول الطلبة</a></li>' +
+          '<li><a href="#/student/login">تسجيل الدخول</a></li>' +
+          '<li><a href="#/parent/login">دخول ولي الأمر</a></li>' +
           '<li><a href="#/" >عن سهلها لي</a></li>' +
         '</ul></div>' +
         '<div><h4>تواصل</h4><ul>' +
@@ -582,5 +583,127 @@
       } catch (e) {}
       return r;
     };
+  }
+})();
+
+/* ==========================================================================
+   the login screen: one page, three doors (student · parent · teacher)
+   the three original views keep their own forms and handlers; this only
+   wraps them in one shell so the palette and the layout match the new page
+   ========================================================================== */
+(function () {
+  if (window.__pvdAuth) return;
+  if (typeof window.viewStudentLogin !== 'function' || typeof window.viewParentLogin !== 'function' || typeof window.viewTeacherLogin !== 'function') return;
+  window.__pvdAuth = 1;
+
+  var orig = {
+    student: window.viewStudentLogin,
+    parent: window.viewParentLogin,
+    teacher: window.viewTeacherLogin
+  };
+
+  var COPY = {
+    student: {
+      t: 'دخول الطالب',
+      s: 'برقم موبايلك، وكلمة السر اللي كتبتها وقت التسجيل.',
+      f: 'لسه معندكش حساب؟ التسجيل بيتم من صفحة المدرس اللي هتدرس معاه.'
+    },
+    parent: {
+      t: 'دخول ولي الأمر',
+      s: 'برقم ابنك اللي سجل بيه وكلمة السر بتاعته. بتشوف تقدمه وحضوره ودرجاته، ومش بتعدّل حاجة.',
+      f: 'ولي الأمر بيدخل بحساب ابنه نفسه، شاشة عرض من غير أي تعديل.'
+    },
+    teacher: {
+      t: 'دخول المدرس',
+      s: 'بجوجل أو بإيميلك. مفيش كلمة سر تتحفظ ولا تتنسي.',
+      f: 'نفس حساب جوجل بيفتح نظامك من أي جهاز.'
+    }
+  };
+
+  var TABS = [
+    ['student', 'طالب', '#/student/login'],
+    ['parent', 'ولي أمر', '#/parent/login'],
+    ['teacher', 'مدرس', '#/teacher/login']
+  ];
+
+  var POINTS = [
+    ['صفحة باسمك', 'لينك واحد تبعته لأي طالب، فيها حصصك وأسعارك.'],
+    ['حساب لكل طالب وولي أمر', 'كل واحد يدخل بحسابه ويشوف اللي يخصه بس.'],
+    ['حصص وامتحانات ودرجات', 'كل حاجة متسجلة، ومفيش ورق يضيع.']
+  ];
+
+  /* the original views carry their own title and back link; the shell has both */
+  function strip(h) {
+    return String(h == null ? '' : h)
+      .replace(/<a href="[^"]*" style="font-size:\.8rem;color:var\(--muted\)">[^<]*<\/a>/, '')
+      .replace(/<h2[^>]*>[\s\S]*?<\/h2>/, '')
+      .replace(/<p style="color:var\(--muted\);font-size:\.86rem;[^"]*">[\s\S]*?<\/p>/, '');
+  }
+
+  function shell(mode) {
+    var c = COPY[mode] || COPY.student;
+    var body;
+    try { body = strip(orig[mode]()); } catch (e) { body = orig[mode](); }
+    var tabs = TABS.map(function (t) {
+      return '<a href="' + t[2] + '"' + (t[0] === mode ? ' class="on" aria-current="page"' : '') + '>' + t[1] + '</a>';
+    }).join('');
+    var pts = POINTS.map(function (p, i) {
+      return '<li><i>' + (i + 1) + '</i><div><b>' + p[0] + '</b><span>' + p[1] + '</span></div></li>';
+    }).join('');
+    return '<div class="pva pva-' + mode + '">' +
+      '<main class="pva-main"><div class="pva-card">' +
+        '<div class="pva-tabs" role="tablist" aria-label="نوع الحساب">' + tabs + '</div>' +
+        '<h2 class="pva-title">' + c.t + '</h2>' +
+        '<p class="pva-note">' + c.s + '</p>' +
+        '<div class="pva-body">' + body + '</div>' +
+        '<p class="pva-foot">' + c.f + '</p>' +
+      '</div></main>' +
+      '<aside class="pva-side">' +
+        '<div class="pva-side-top">' +
+          '<a class="pva-brand" href="#/"><img src="../assets/logo-256.png" alt="" /><span>سهلها لي</span></a>' +
+          '<a class="pva-home" href="#/">الصفحة الرئيسية</a>' +
+        '</div>' +
+        '<div class="pva-side-mid">' +
+          '<p class="pva-kicker">منصة المدرسين</p>' +
+          '<h1>كل حاجة المدرس محتاجها<br /><span>في مكان واحد</span></h1>' +
+          '<p class="pva-lead">صفحة عامة، طلاب، حصص، امتحانات، وفلوس. من غير ما تفتح خمس برامج.</p>' +
+          '<ul class="pva-points">' + pts + '</ul>' +
+        '</div>' +
+        '<div class="pva-side-foot">سهلها لي · منصة المدرسين</div>' +
+      '</aside>' +
+    '</div>';
+  }
+
+  window.viewStudentLogin = function () { try { return shell('student'); } catch (e) { return orig.student.apply(this, arguments); } };
+  window.viewParentLogin = function () { try { return shell('parent'); } catch (e) { return orig.parent.apply(this, arguments); } };
+  window.viewTeacherLogin = function () { try { return shell('teacher'); } catch (e) { return orig.teacher.apply(this, arguments); } };
+
+  function authMode(h) {
+    if (h.indexOf('#/parent/login') === 0) return 'parent';
+    if (h.indexOf('#/teacher/login') === 0) return 'teacher';
+    if (h.indexOf('#/student/login') === 0) return 'student';
+    return '';
+  }
+
+  var prevRender = window.render;
+  if (typeof prevRender === 'function') {
+    window.render = function () {
+      var h = location.hash || '';
+      var m = authMode(h);
+      var r = prevRender.apply(this, arguments);
+      try {
+        if (m) {
+          document.documentElement.classList.add('pvd', 'pvd-auth');
+          document.title = (m === 'parent' ? 'دخول ولي الأمر' : m === 'teacher' ? 'دخول المدرس' : 'دخول الطالب') + ' — سهلها لي';
+        } else {
+          document.documentElement.classList.remove('pvd-auth');
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  if (authMode(location.hash || '')) {
+    setTimeout(function () { try { window.render(); } catch (e) {} }, 40);
   }
 })();
