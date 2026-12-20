@@ -106,6 +106,15 @@ html.pvd .sz-powered{background:transparent!important;color:#7a89a8!important}
 .pvd-scroll i::after{content:"";position:absolute;inset-inline-start:50%;top:7px;width:4px;height:7px;border-radius:99px;
   background:linear-gradient(#2f6bff,#c85ce0);transform:translateX(50%);animation:pvd-wheel 1.7s ease-in-out infinite}
 @keyframes pvd-wheel{0%{opacity:0;transform:translate(50%,0)}30%{opacity:1}100%{opacity:0;transform:translate(50%,12px)}}
+/* ---------- the teacher's own preview note ---------- */
+.pvd-ownbanner{position:relative;padding-top:clamp(84px,11vh,116px)}
+.pvd-owncard{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+  padding:16px 20px;border-radius:18px;border:1px solid rgba(47,107,255,.18);
+  background:rgba(255,255,255,.85);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+.pvd-owncard b{display:block;font-family:'Noto Kufi Arabic',sans-serif;font-size:.95rem;color:#0e1729}
+.pvd-owncard p{margin:4px 0 0;font-size:.84rem;color:#5f6f8f}
+.pvd-ownbtns{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:760px){.pvd-ownbanner{padding-top:76px}.pvd-owncard{padding:14px 16px}}
 /* ---------- marquee ---------- */
 .pvd-tick{position:relative;border-block:1px solid rgba(47,107,255,.12);background:rgba(255,255,255,.66);
   backdrop-filter:blur(10px);overflow:hidden;padding:14px 0}

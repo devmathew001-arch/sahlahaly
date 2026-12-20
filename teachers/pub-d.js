@@ -123,6 +123,18 @@
       '</div>' +
     '</div></header>');
 
+    /* his own page: the same gentle prompt the old page carried, so he knows it is a preview */
+    var own = (typeof sess !== 'undefined' && sess && sess.role === 'teacher' && sess.id === t.id);
+    if (own && !t.showPhone && !t.phonePromptSeen) {
+      H.push('<section class="pvd-ownbanner"><div class="pvd-in"><div class="pvd-owncard">' +
+        '<div><b>دي صفحتك زي ما الطلبة بيشوفوها</b>' +
+        '<p>رقمك مش ظاهر للطلبة دلوقتي، فمحدش يقدر يكلّمك من هنا. تحب يكلّموك على واتساب؟</p></div>' +
+        '<div class="pvd-ownbtns">' +
+          '<button type="button" class="pvd-btn pvd-btn-main pvd-btn-sm" data-act="phone-on">أظهر رقمي (' + safe(t.phone || '') + ')</button>' +
+          '<button type="button" class="pvd-btn pvd-btn-sm" data-act="phone-prompt-dismiss">مش دلوقتي</button>' +
+        '</div></div></div></section>');
+    }
+
     /* ---- hero ---- */
     var hs = [];
     if (years) hs.push([years + (years >= 10 ? '+' : ''), 'سنة خبرة']);
@@ -485,27 +497,25 @@
   window.pvdInit = pvdInit;
 
   /* ---------- wiring ---------- */
-  var prevVariant = window.viewPublicVariant;
-  window.viewPublicVariant = function (slug, variant) {
-    if (variant !== 'd') return prevVariant.apply(this, arguments);
-    var t = (typeof teacherBySlug === 'function') ? teacherBySlug(slug) : null;
-    if (!t) return prevVariant.apply(this, arguments);
+  /* one review pull per teacher, and an empty list is not cached for the session */
+  function ensureRevs(t) {
+    if (!(t.pubRevs === undefined || (!t.pubRevs.length && Date.now() - (t.pubRevsAt || 0) > 8000))) return;
+    t.pubRevsAt = Date.now();
+    t.pubRevs = t.pubRevs || [];
+    if (typeof sbRest !== 'function' || !t.id) return;
+    sbRest('reviews?select=*&teacher_id=eq.' + t.id).then(function (r) {
+      t.pubRevs = (r.body || []).map(function (x) {
+        return { id: x.id, rating: x.rating || 0, body: x.body, at: x.created_at, studentName: (x.data || {}).studentName };
+      }).filter(function (x) { return typeof revShown === 'function' ? revShown(x) : true; });
+      try { render(); } catch (e) {}
+    }).catch(function () {});
+  }
+
+  /* the whole public page, whichever route asked for it */
+  function pvdPage(t) {
+    ensureRevs(t);
     try { sessionStorage.setItem('sahlahaly.lastT', t.slug); } catch (e) {}
-    /* the same one-shot review pull the live page does, so an empty list is not cached forever */
-    if (t.pubRevs === undefined || (!t.pubRevs.length && Date.now() - (t.pubRevsAt || 0) > 8000)) {
-      t.pubRevsAt = Date.now();
-      t.pubRevs = t.pubRevs || [];
-      if (typeof sbRest === 'function' && t.id) {
-        sbRest('reviews?select=*&teacher_id=eq.' + t.id).then(function (r) {
-          t.pubRevs = (r.body || []).map(function (x) {
-            return { id: x.id, rating: x.rating || 0, body: x.body, at: x.created_at, studentName: (x.data || {}).studentName };
-          }).filter(function (x) { return typeof revShown === 'function' ? revShown(x) : true; });
-          try { render(); } catch (e) {}
-        }).catch(function () {});
-      }
-    }
-    var html;
-    try { html = pvdLayout(t, {}); } catch (err) { return prevVariant.apply(this, arguments); }
+    var html = pvdLayout(t, {});
     var open = (typeof ui !== 'undefined' && ui && ui.regOpen);
     if (open && typeof studentRegisterForm === 'function') {
       html += '<div class="reg-ov" id="pv-reg" data-regbg="1"><div class="reg-card" role="dialog" aria-modal="true" aria-label="سجّل معايا">' +
@@ -514,10 +524,31 @@
     }
     setTimeout(pvdInit, 0);
     return '<div class="pvd">' + html + '</div>';
+  }
+
+  /* #/t/<slug> — the public page for every teacher */
+  var prevTeacher = window.viewPublicTeacher;
+  window.viewPublicTeacher = function (slug) {
+    var t = (typeof teacherBySlug === 'function') ? teacherBySlug(slug) : null;
+    if (!t) return prevTeacher.apply(this, arguments);
+    try { return pvdPage(t); } catch (err) { return prevTeacher.apply(this, arguments); }
   };
 
+  /* #/tv/d/<slug> — the same page on its preview route */
+  var prevVariant = window.viewPublicVariant;
+  window.viewPublicVariant = function (slug, variant) {
+    if (variant !== 'd') return prevVariant.apply(this, arguments);
+    var t = (typeof teacherBySlug === 'function') ? teacherBySlug(slug) : null;
+    if (!t) return prevVariant.apply(this, arguments);
+    try { return pvdPage(t); } catch (err) { return prevVariant.apply(this, arguments); }
+  };
+
+  function isPublicHash(h) {
+    return h.indexOf('#/t/') === 0 || h.indexOf('#/tv/d/') === 0 || h.indexOf('#/t2/') === 0;
+  }
+
   /* if the app had already painted before this file ran, paint again with the new layout */
-  if ((location.hash || '').indexOf('#/tv/d/') === 0) {
+  if (isPublicHash(location.hash || '')) {
     setTimeout(function () { try { if (typeof window.render === 'function') window.render(); } catch (e) {} }, 40);
   }
 
@@ -531,13 +562,25 @@
     };
   }
 
-  /* the dark shell belongs to this page only: every other route drops it */
+  /* the page shell belongs to the public page only, and the tab carries the teacher's name */
   var prevRender = window.render;
   if (typeof prevRender === 'function') {
     window.render = function () {
       var h = location.hash || '';
-      if (h.indexOf('#/tv/d/') !== 0 && h.indexOf('#/t2/') !== 0) document.documentElement.classList.remove('pvd');
-      return prevRender.apply(this, arguments);
+      var pub = isPublicHash(h);
+      if (!pub) document.documentElement.classList.remove('pvd');
+      var r = prevRender.apply(this, arguments);
+      try {
+        if (pub) {
+          var parts = h.replace(/^#\/?/, '').split('?')[0].split('/');
+          var sl = (parts[0] === 't') ? (parts[1] || '') : (parts[2] || '');
+          var t = (typeof teacherBySlug === 'function') ? teacherBySlug(sl) : null;
+          if (t) document.title = (t.name || '') + ' — سهلها لي';
+        } else if (/نظام المدرسين/.test(document.title || '')) {
+          document.title = 'نظام المدرسين — سهلها لي';
+        }
+      } catch (e) {}
+      return r;
     };
   }
 })();
