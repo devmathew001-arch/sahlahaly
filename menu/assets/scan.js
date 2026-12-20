@@ -47,6 +47,16 @@ async function boot() {
   document.getElementById('cam').onclick = startCamera;
 }
 
+/* the newest thing that happened on the card: a point or a stamp */
+function lastAt(body) {
+  const times = []
+    .concat((body.points_history || []).map(h => h.created_at))
+    .concat((body.stamps_history || []).map(h => h.created_at))
+    .concat(body.last_stamp_at ? [body.last_stamp_at] : [])
+    .filter(Boolean).sort();
+  return times.length ? times[times.length - 1] : null;
+}
+
 async function find(query) {
   const box = document.getElementById('result');
   if (!query) return;
@@ -66,7 +76,7 @@ async function find(query) {
         <div><b>${esc(c.name)}</b><div class="cell-sub mono">${esc(c.phone)} · ${esc(c.membership_no)}</div>
           <div class="cell-sub" style="margin-top:6px">
             ${tr('آخر ختم/عملية على الكارت', 'Last stamp/activity on the card')}:
-            <b>${(r.body.points_history && r.body.points_history[0]) ? ago(r.body.points_history[0].created_at) : tr('لسه مفيش', 'none yet')}</b>
+            <b>${lastAt(r.body) ? ago(lastAt(r.body)) : tr('لسه مفيش', 'none yet')}</b>
             · ${num(c.stamps)} ${t('stamps')}
           </div>
         </div>
