@@ -341,3 +341,12 @@ body.locked{overflow:hidden}
 .keep-note{margin:14px 0 0;font-size:13px;line-height:1.7;color:var(--ink-2);text-align:center;font-weight:600}
 .keep-note.small{font-size:11.5px;color:var(--muted);font-weight:500;margin-block-start:8px}
 .keep-note.tiny{font-size:11px;color:var(--muted);font-weight:500;margin-block-start:6px;opacity:.8}
+
+/* the social row: small brand marks, one line, under the action rows */
+.socials{flex-wrap:wrap;gap:10px}
+.socials a{width:42px;height:42px;border-radius:12px;background:#fff;border:1px solid var(--line);
+  display:grid;place-items:center;box-shadow:0 1px 2px rgba(20,20,25,.05);transition:transform .15s var(--ease),box-shadow .2s}
+.socials a:hover{transform:translateY(-1px);box-shadow:0 6px 16px -10px rgba(20,20,25,.4)}
+.socials a:active{transform:scale(.95)}
+.socials svg{width:24px;height:24px;display:block}
+@media (min-width:900px){.socials{padding-block-start:26px}}

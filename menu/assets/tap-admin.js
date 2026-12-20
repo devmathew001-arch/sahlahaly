@@ -5,7 +5,7 @@
    ========================================================================= */
 
 import * as L from './lib.js?v=54';
-import { BRAND, SOCIAL_ORDER, socialURL } from './brand-icons.js?v=1';
+import { BRAND, SOCIAL_ORDER, socialURL } from './brand-icons.js?v=6';
 
 const $ = (s) => document.querySelector(s);
 const qp = new URLSearchParams(location.search);

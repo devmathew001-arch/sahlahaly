@@ -5,7 +5,7 @@
    QR button, action rows, socials, wordmark.
    ========================================================================= */
 
-import { BRAND as SOCIAL, socialList } from './brand-icons.js?v=1';
+import { BRAND as SOCIAL, socialList } from './brand-icons.js?v=6';
 
 const CFG = {
   url: 'https://jnyyjbezwmmliosktxsa.supabase.co',
@@ -205,9 +205,13 @@ function render() {
   $('#list').innerHTML = rows();
   $('#list').querySelectorAll('[data-k]').forEach(b => { b.onclick = () => onRow(b.dataset.k); });
 
-  /* socials live in the action rows now, each with its own logo */
-  $('#socials').innerHTML = '';
-  $('#socials').hidden = true;
+  /* a row of brand marks under the action rows, only what the owner filled */
+  const links = socialList(rest, state.tap.socials);
+  $('#socials').innerHTML = links.map((s) => {
+    const def = SOCIAL[s.kind];
+    return `<a href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${esc(def.en)}" title="${esc(tr(def.ar, def.en))}">${def.icon}</a>`;
+  }).join('');
+  $('#socials').hidden = !links.length;
 
   $('#wordmark').innerHTML = `${I.heart}<span>${tr('من', 'by')}</span> <b>Sahlahaly</b>`;
   $('#langBtn').onclick = () => {
@@ -235,11 +239,6 @@ function rows() {
   if (t.wifi && t.wifi.ssid && t.wifi_on !== false) out.push(row('wifi', I.wifi, tr('اتصل بالواي فاي', 'Connect to Wi-Fi')));
   if (rest.phone) out.push(row('call', I.phone, tr('كلّم المطعم', 'Call the restaurant')));
   if (rest.maps_url) out.push(row('map', I.pin, tr('مكان المطعم', 'Find us')));
-  /* one row per social the owner filled in, each with its own logo */
-  socialList(rest, t.socials).forEach(s => {
-    const def = SOCIAL[s.kind];
-    out.push(row('social:' + s.kind, def.icon, tr(def.ar, def.en)));
-  });
   return out.join('');
 }
 
