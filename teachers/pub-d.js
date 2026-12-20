@@ -612,18 +612,12 @@
       t: 'دخول ولي الأمر',
       s: 'برقم ابنك اللي سجل بيه وكلمة السر بتاعته. بتشوف تقدمه وحضوره ودرجاته، ومش بتعدّل حاجة.',
       f: 'ولي الأمر بيدخل بحساب ابنه نفسه، شاشة عرض من غير أي تعديل.'
-    },
-    teacher: {
-      t: 'دخول المدرس',
-      s: 'بجوجل أو بإيميلك. مفيش كلمة سر تتحفظ ولا تتنسي.',
-      f: 'نفس حساب جوجل بيفتح نظامك من أي جهاز.'
     }
   };
 
   var TABS = [
     ['student', 'طالب', '#/student/login'],
-    ['parent', 'ولي أمر', '#/parent/login'],
-    ['teacher', 'مدرس', '#/teacher/login']
+    ['parent', 'ولي أمر', '#/parent/login']
   ];
 
   var POINTS = [
@@ -676,11 +670,9 @@
 
   window.viewStudentLogin = function () { try { return shell('student'); } catch (e) { return orig.student.apply(this, arguments); } };
   window.viewParentLogin = function () { try { return shell('parent'); } catch (e) { return orig.parent.apply(this, arguments); } };
-  window.viewTeacherLogin = function () { try { return shell('teacher'); } catch (e) { return orig.teacher.apply(this, arguments); } };
 
   function authMode(h) {
     if (h.indexOf('#/parent/login') === 0) return 'parent';
-    if (h.indexOf('#/teacher/login') === 0) return 'teacher';
     if (h.indexOf('#/student/login') === 0) return 'student';
     return '';
   }
@@ -694,7 +686,7 @@
       try {
         if (m) {
           document.documentElement.classList.add('pvd', 'pvd-auth');
-          document.title = (m === 'parent' ? 'دخول ولي الأمر' : m === 'teacher' ? 'دخول المدرس' : 'دخول الطالب') + ' — سهلها لي';
+          document.title = (m === 'parent' ? 'دخول ولي الأمر' : 'دخول الطالب') + ' — سهلها لي';
         } else {
           document.documentElement.classList.remove('pvd-auth');
         }
