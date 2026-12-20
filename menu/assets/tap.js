@@ -110,6 +110,11 @@ function menuURL() {
 }
 const cardURL = token => `./card.html#/c/${encodeURIComponent(token || '')}`;
 
+/* Google Wallet on iPhone is US-only (launched 17 Nov 2026), so an Egyptian
+   iPhone guest has nowhere to put the pass: no wallet button there at all */
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 const stickerLabel = () => ((state.tap.stickers || []).find(x => x.code === state.sticker) || {}).label || '';
 
 /* ------------------------------------------------------------------- boot */
@@ -381,7 +386,11 @@ function openQr() {
         <div class="v"><b>${c.stamps || 0}/${goal}</b><span>${tr('أختام', 'stamps')}</span></div>
       </div>
       <div class="qr-wrap"><div class="qr-box" id="qrBox"></div><div class="qr-meta">${esc(c.membership_no || '')}</div></div>
-      <button class="gwallet" id="walletBtn" type="button" style="margin-block-start:14px">${I.gpay} ${tr('أضف الكارت لمحفظة جوجل', 'Add to Google Wallet')}</button>
+      ${IS_IOS
+        ? `<p class="keep-note">${tr('اعرض الكود ده عند الكاشير وهو بيحسبلك الختم.', 'Show this code at the counter and they add your stamp.')}</p>
+           <p class="keep-note small">${tr('الكارت محفوظ في الصفحة دي — ضيفها للشاشة الرئيسية من زرار المشاركة عشان ترجعله بسرعة.', 'The card lives on this page — add the page to your Home Screen from Share so you can come back to it.')}</p>
+           <p class="keep-note tiny">${tr('محفظة آبل قريبًا.', 'Apple Wallet is coming.')}</p>`
+        : `<button class="gwallet" id="walletBtn" type="button" style="margin-block-start:14px">${I.gpay} ${tr('أضف الكارت لمحفظة جوجل', 'Add to Google Wallet')}</button>`}
       <div class="sheet-actions">
         <a class="btn ghost" id="qrOpen" href="${cardURL(state.token)}">${tr('افتح الكارت', 'Open my card')}</a>
         <button class="btn ghost" id="qrCopy" type="button">${tr('انسخ اللينك', 'Copy link')}</button>
@@ -389,7 +398,8 @@ function openQr() {
   });
   const box = $('#qrBox');
   if (window.QRCode && box) new window.QRCode(box, { text: state.token || '', width: 196, height: 196, correctLevel: window.QRCode.CorrectLevel.M, colorDark: '#1c1c1e', colorLight: '#ffffff' });
-  $('#walletBtn').onclick = () => { closeSheet(); setTimeout(openWallet, 260); };
+  const wb = $('#walletBtn');
+  if (wb) wb.onclick = () => { closeSheet(); setTimeout(openWallet, 260); };
   $('#qrCopy').onclick = () => copyText(baseDir() + cardURL(state.token).replace(/^\.\//, ''));
 }
 
@@ -481,8 +491,11 @@ function openWallet() {
           </div>
         </div>
       </div>
-      <button class="gwallet" id="gwalletBtn" type="button" style="margin-block-start:16px">${I.gpay} ${tr('أضف لمحفظة جوجل', 'Add to Google Wallet')}</button>
-      <p class="hint" style="text-align:center">${tr('بيفتح على جوجل ويلت — على أندرويد أو آيفون.', 'Opens in Google Wallet — Android or iPhone.')}</p>`;
+      ${IS_IOS
+        ? `<p class="keep-note">${tr('الكارت ده محفوظ في الصفحة، وبالكود اللي عليه الكاشير بيحسبلك الختم.', 'This card lives on this page; the code on it is what the counter scans.')}</p>
+           <p class="keep-note tiny">${tr('محفظة آبل قريبًا.', 'Apple Wallet is coming.')}</p>`
+        : `<button class="gwallet" id="gwalletBtn" type="button" style="margin-block-start:16px">${I.gpay} ${tr('أضف لمحفظة جوجل', 'Add to Google Wallet')}</button>
+           <p class="hint" style="text-align:center">${tr('بيفتح على محفظة جوجل.', 'Opens in Google Wallet.')}</p>`}`;
 
     const q = $('#pQr');
     if (window.QRCode && q) new window.QRCode(q, { text: state.token || '', width: 120, height: 120, correctLevel: window.QRCode.CorrectLevel.M, colorDark: '#1c1c1e', colorLight: '#ffffff' });
@@ -514,7 +527,8 @@ function openWallet() {
       kick();
     }, { passive: true });
 
-    $('#gwalletBtn').onclick = async () => {
+    const gw = $('#gwalletBtn');
+    if (gw) gw.onclick = async () => {
       const btn = $('#gwalletBtn');
       if (!state.token) return toast(tr('اعمل كارت المطعم الأول', 'Get your loyalty card first'));
       btn.disabled = true;

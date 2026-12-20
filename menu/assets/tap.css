@@ -266,8 +266,11 @@ body.locked{overflow:hidden}
 /* =========================================================================
    Desktop: the page fills the screen. Phone and tablet keep the stacked
    layout above, unchanged.
+   The page carries no inline padding at this width; every section carries it,
+   so the cover can reach both edges without fighting a base width.
    ========================================================================= */
 @media (min-width:900px){
+  :root{--dpad:clamp(28px,4.4vw,84px)}
   body{background:#f7f7f8}
   .page{
     max-width:none;width:100%;margin:0;box-shadow:none;
@@ -275,28 +278,28 @@ body.locked{overflow:hidden}
     grid-template-columns:minmax(320px,.92fr) minmax(430px,1.08fr);
     column-gap:clamp(36px,4.6vw,84px);
     align-content:start;
-    padding:0 clamp(28px,4.4vw,84px) clamp(34px,4vh,58px);
+    padding:0 0 clamp(34px,4vh,58px);
   }
   .hero{
     grid-column:1/-1;grid-row:1;
     height:clamp(320px,46vh,540px);max-height:none;
-    /* true full bleed: escape the page padding on both sides */
-    margin-inline:calc(-1 * clamp(28px,4.4vw,84px));
+    width:auto;margin:0;
     border-end-start-radius:34px;border-end-end-radius:34px;
   }
   .hero-img img{transform:scale(1.02)}
   .logo{
-    inset-inline-start:clamp(28px,4.4vw,84px);inset-block-end:-58px;
+    inset-inline-start:var(--dpad);inset-block-end:-58px;
     width:118px;height:118px;font-size:40px;
     box-shadow:0 0 0 5px rgba(255,255,255,.95),0 14px 30px -12px rgba(0,0,0,.5);
   }
   .head{
-    grid-column:1;grid-row:2;margin-block-start:56px;padding:0;min-height:0;
+    grid-column:1;grid-row:2;margin-block-start:56px;
+    padding:0 var(--dpad);min-height:0;
   }
   .head h1{font-size:clamp(30px,3vw,44px);letter-spacing:-.02em}
   .head p{font-size:16px;margin-block-start:8px;max-width:46ch}
 
-  .stamps{grid-column:1;grid-row:3;padding:24px 0 0}
+  .stamps{grid-column:1;grid-row:3;padding:24px var(--dpad) 0}
   .sline .heart{width:52px;height:52px}
   .sline .heart svg{width:22px;height:22px}
   .sline .txt{font-size:16.5px}
@@ -305,21 +308,21 @@ body.locked{overflow:hidden}
 
   .cta{
     grid-column:1;grid-row:4;
-    margin:26px 0 0;width:100%;max-width:440px;height:58px;
+    margin:26px var(--dpad) 0;width:auto;max-width:440px;height:58px;
     font-size:16.5px;border-radius:14px;
   }
 
   .list{
     grid-column:2;grid-row:2 / span 4;
-    padding:0;margin-block-start:56px;
+    padding:0 var(--dpad);margin-block-start:56px;
     display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;
   }
   .row{min-height:80px}
   .row .lab{font-size:16px}
 
-  .socials{grid-column:1;grid-row:5;padding:30px 0 0;justify-content:flex-start}
-  .wordmark{grid-column:1;grid-row:6;padding:22px 0 0;justify-content:flex-start}
-  .langline{grid-column:2;grid-row:6;padding:22px 0 0;justify-content:flex-end}
+  .socials{grid-column:1;grid-row:5;padding:30px var(--dpad) 0;justify-content:flex-start}
+  .wordmark{grid-column:1;grid-row:6;padding:22px var(--dpad) 0;justify-content:flex-start}
+  .langline{grid-column:2;grid-row:6;padding:22px var(--dpad) 0;justify-content:flex-end}
 
   /* the sheets become a centred card on a wide screen */
   .sheet{
@@ -334,9 +337,7 @@ body.locked{overflow:hidden}
   .row{min-height:88px}
 }
 
-/* ---------------------------------------------------- wallet hand-off */
-.btn.block{width:100%}
-.err-box{border:1px solid #f1d5d5;background:#fdf3f3;border-radius:14px;padding:14px 15px;font-size:13.5px;line-height:1.75;color:#8c2f2f}
-.err-box b{display:block;margin-block-end:6px;font-weight:800}
-.err-box p{margin:0;color:#7a4a4a}
-.qr-wrap .qr-box canvas,.qr-wrap .qr-box img{width:176px;height:176px}
+/* the iOS card note: quiet, no button */
+.keep-note{margin:14px 0 0;font-size:13px;line-height:1.7;color:var(--ink-2);text-align:center;font-weight:600}
+.keep-note.small{font-size:11.5px;color:var(--muted);font-weight:500;margin-block-start:8px}
+.keep-note.tiny{font-size:11px;color:var(--muted);font-weight:500;margin-block-start:6px;opacity:.8}
