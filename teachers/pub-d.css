@@ -216,10 +216,14 @@ html.pvd .sz-powered{background:#05070f;color:#8fa0c4}
 /* ---------- register overlay: kept identical to the platform's ---------- */
 html.pvd .reg-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
   padding:18px;background:rgba(3,5,12,.72);backdrop-filter:blur(10px)}
+/* the sign-up form keeps the platform's own light styling: on a dark page it
+   reads as a sheet of paper over the blurred page, and every control stays legible */
 html.pvd .reg-card{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:24px;padding:clamp(20px,3vw,30px);
-  background:#0b1120;border:1px solid rgba(120,160,255,.22);color:#e9eefc;box-shadow:0 40px 90px -40px #000}
-html.pvd .reg-card h2{color:#fff}
-html.pvd .reg-x{position:absolute;inset-inline-end:16px;top:14px}
+  background:#fff!important;border:1px solid rgba(255,255,255,.6);color:#0f172a!important;box-shadow:0 40px 90px -40px #000}
+html.pvd .reg-card h2{color:#0f172a!important}
+html.pvd .reg-card label,html.pvd .reg-card .fhint,html.pvd .reg-card p{color:#475569!important}
+html.pvd .reg-card input,html.pvd .reg-card select,html.pvd .reg-card textarea{color:#0f172a!important;background:#fff!important}
+html.pvd .reg-x{position:absolute;inset-inline-end:16px;top:14px;color:#0f172a!important;background:rgba(15,23,42,.06)!important}
 /* ---------- reveal ---------- */
 .pvd [data-rv]{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.22,.7,.2,1),transform .7s cubic-bezier(.22,.7,.2,1);transition-delay:calc(var(--i,0)*70ms)}
 .pvd [data-rv].in{opacity:1;transform:none}
