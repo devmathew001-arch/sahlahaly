@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahlahaly Menu — لوحة المطعم</title>
+<meta name="theme-color" content="#f5f3fa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://jnyyjbezwmmliosktxsa.supabase.co" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="./assets/menu.css?v=54">
+<link rel="stylesheet" href="./assets/app-light.css?v=1">
+<link rel="icon" href="https://sahlahaly.com/assets/logo.png">
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="side-brand">
+      <img id="brandLogo" src="https://sahlahaly.com/assets/logo.png" alt="">
+      <div><b id="brandName">سهلهالي</b><span id="brandSub">منيو المطاعم</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <button class="btn ghost sm" id="viewSite"></button>
+      <div class="row" style="gap:6px">
+        <button class="btn ghost icon" id="btnTheme" title="theme"></button>
+        <button class="btn ghost icon" id="btnLang" title="language"><span class="tiny" style="font-weight:800">EN</span></button>
+        <button class="btn ghost icon" id="btnLogout" title="logout"></button>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button class="btn ghost icon menu-btn" id="menuBtn"></button>
+      <div class="grow">
+        <h1 id="pageTitle">—</h1>
+        <div class="crumb" id="pageCrumb"></div>
+      </div>
+      <div class="top-actions">
+        <span class="badge accent hide" id="demoBadge"></span>
+        <button class="btn icon" id="btnScan" title="scan"></button>
+        <button class="btn primary sm" id="btnNewOrder"></button>
+      </div>
+    </header>
+    <section class="view" id="view"><div class="grid g4"><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div></div></section>
+  </main>
+</div>
+<script src="./assets/vendor/qrcode.min.js"></script>
+<script>try{var B='33',k='shm:build';if(localStorage.getItem(k)!==B){localStorage.setItem(k,B);if(!location.search.includes('b='+B))location.replace(location.pathname+'?b='+B+location.hash);}}catch(e){}</script>
+<script src="../assets/pay.js?v=3"></script>
+<script type="module" src="./assets/app.js?v=10"></script>
+<script src="../assets/bot-link.js?v=4" defer></script>
+</body>
+</html>
