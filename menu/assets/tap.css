@@ -333,7 +333,8 @@ body.locked{overflow:hidden}
 }
 
 @media (min-width:1400px){
-  .list{grid-template-columns:1fr 1fr 1fr}
+  /* two across, never three-plus-a-lonely-fourth: an even grid at every width */
+  .list{grid-template-columns:1fr 1fr}
   .row{min-height:88px}
 }
 
@@ -356,6 +357,8 @@ body.locked{overflow:hidden}
   .page{min-height:100dvh;align-content:stretch;grid-template-rows:auto auto auto auto minmax(140px,1fr) auto}
   .list{grid-auto-rows:minmax(84px,1fr);align-content:stretch}
   .row{height:100%}
+  /* an odd number of tiles ends on one full-width tile instead of a hole */
+  .list .row:last-child:nth-child(odd){grid-column:1/-1}
   .socials{align-self:end}
   .wordmark{align-self:end}
 }
