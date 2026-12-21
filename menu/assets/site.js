@@ -198,7 +198,7 @@ function render() {
   </div>
 
   <button class="btn order-talk" id="talkBtn" title="${tr('اطلب بالكلام أو بالشات', 'Order by voice or chat')}">${ic('sparkle')}<span>${tr('اطلب بالكلام', 'Order by voice')}</span></button>
-  ${st.cart.length ? `<button class="btn primary cart-fab" id="cartBtn">${ic('bag')} ${tr('طلبك', 'Your order')} · ${st.cart.reduce((a, b) => a + b.qty, 0)} · ${money(cartTotal(), st.cur)}</button>` : ''}`;
+  ${st.cart.length ? `<button class="btn primary cart-fab" id="cartBtn">${ic('bag')} ${tr('طلبك', 'Your order')} · ${itemsLabel(st.cart.reduce((a, b) => a + b.qty, 0))} · ${money(cartTotal(), st.cur)}</button>` : ''}`;
 
   // wiring
   document.getElementById('langBtn').onclick = () => {
@@ -253,6 +253,15 @@ function dishCard(p, groups, items, index = 99) {
 }
 
 function cartTotal() { return st.cart.reduce((a, i) => a + i.price * i.qty, 0); }
+
+/* Arabic plural for the cart: 1 صنف واحد, 2 صنفين, 3-10 أصناف, 11+ صنف */
+function itemsLabel(n) {
+  if (st.lang === 'en') return n + (n === 1 ? ' item' : ' items');
+  if (n === 1) return 'صنف واحد';
+  if (n === 2) return 'صنفين';
+  if (n >= 3 && n <= 10) return n + ' أصناف';
+  return n + ' صنف';
+}
 
 function openDish(id, groups, items) {
   const p = st.data.products.find(x => x.id === id);
@@ -335,7 +344,7 @@ function openCart() {
       <div class="spread"><span>${tr('الإجمالي النهائي', 'Total')}</span><b class="num" style="font-size:18px">${money(total * (1 + taxRate / 100), st.cur)}</b></div>
     </div></div>`;
   const m = L.modal({
-    title: tr('طلبك', 'Your order'), body,
+    title: tr('طلبك', 'Your order') + ' · ' + itemsLabel(st.cart.reduce((a, b) => a + b.qty, 0)), body,
     footer: `<button class="btn" data-x2>${tr('رجوع', 'Back')}</button>
       <button class="btn primary" data-send>${ic('check')} ${tr('تأكيد الطلب', 'Place order')}</button>`
   });
