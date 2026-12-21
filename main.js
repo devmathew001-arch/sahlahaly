@@ -56,10 +56,11 @@ function renderModules() {
                data-demo-label-ar="${(m.demoLabel || {}).ar || ''}" data-demo-label-en="${(m.demoLabel || {}).en || ''}"
                data-state-ar="${(m.state || {}).ar || ''}" data-state-en="${(m.state || {}).en || ''}"
                data-note-ar="${(m.note || {}).ar || ''}" data-note-en="${(m.note || {}).en || ''}"
+               data-shot="${m.shot || ''}" data-shot-pos="${m.shotPos || ''}" data-login="${m.login || ''}" data-live="${m.status === 'live' ? '1' : ''}"
                aria-label="${m.en.title}" style="--d:${i}; --a:${accents[i % accents.length]}">
         <div class="card-tile">
           <span class="card-tile-sheen"></span>
-          ${VISUALS[m.visual] || ''}
+          ${m.shot ? `<img class="card-shot" src="${m.shot}" alt="" loading="lazy" decoding="async"${m.shotPos ? ` style="object-position:${m.shotPos}"` : ''}>` : (VISUALS[m.visual] || '')}
           <span class="card-tile-num">${num}</span>
         </div>
         <div class="card-body">
@@ -247,6 +248,7 @@ function initSystems() {
     const d = card.dataset;
     const visual = d.visual || 'book';
     const demo = d.demo || '';
+    const live = !!demo || d.live === '1';
     const demoLabel = { ar: d.demoLabelAr || 'شوف دعوة حقيقية', en: d.demoLabelEn || 'See a real invitation' };
     const stateLabel = {
       ar: d.stateAr || (demo ? 'نموذج شغال' : 'نسخة تجريبية قيد التجهيز'),
@@ -260,13 +262,15 @@ function initSystems() {
         ? 'A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.'
         : 'This is a preview of how the system looks. Press Start, fill in your details, and you see the plans and prices; the request reaches the owner straight away.')
     };
-    const heroHtml = d.system === 'invites' ? INVITE_CARD : (VISUALS[visual] || '');
+    const heroHtml = d.shot
+      ? `<img class="system-shot" src="${d.shot}" alt="" decoding="async"${d.shotPos ? ` style="object-position:${d.shotPos}"` : ''}>`
+      : (d.system === 'invites' ? INVITE_CARD : (VISUALS[visual] || ''));
     title.innerHTML = `<span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span>`;
     mount.dataset.system = d.system || '';
     mount.innerHTML = `
       <div class="system-hero">${heroHtml}</div>
       <div class="system-info">
-        <span class="system-state ${demo ? 'is-live' : ''}"><span class="i18n-ar">${stateLabel.ar}</span><span class="i18n-en">${stateLabel.en}</span></span>
+        <span class="system-state ${live ? 'is-live' : ''}"><span class="i18n-ar">${stateLabel.ar}</span><span class="i18n-en">${stateLabel.en}</span></span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
         <p class="system-note"><span class="i18n-ar">${noteText.ar}</span><span class="i18n-en">${noteText.en}</span></p>
@@ -274,7 +278,7 @@ function initSystems() {
           <a class="btn btn-solid" href="${d.system === 'bookings' ? '/setup' : (d.system === 'invites' ? '/invite-setup' : (d.system === 'teachers' ? '/teacher-join' : '/start?system=' + encodeURIComponent(d.system || '')))}">
             <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
           </a>
-          ${d.system === 'teachers' ? `<a class="btn btn-glass" href="/teachers/app"><span class="i18n-ar">ادخل نظامي</span><span class="i18n-en">Open my system</span></a>` : ''}
+          ${d.login ? `<a class="btn btn-glass" href="${d.login}"><span class="i18n-ar">ادخل نظامي</span><span class="i18n-en">Open my system</span></a>` : ''}
           ${demo ? `<a class="btn btn-glass" href="${demo}" target="_blank" rel="noopener"><span class="i18n-ar">${demoLabel.ar}</span><span class="i18n-en">${demoLabel.en}</span></a>` : ''}
           <button class="btn btn-glass" type="button" id="system-back">
             <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>
