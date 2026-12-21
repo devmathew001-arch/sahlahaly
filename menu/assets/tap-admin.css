@@ -75,9 +75,11 @@
 .icon-btn:hover{background:var(--panel-2);color:var(--text)}
 .icon-btn svg{width:15px;height:15px}
 @media(max-width:560px){
-  .stick{grid-template-columns:auto 1fr;grid-template-areas:"qr info" "acts acts";row-gap:8px}
+  /* on a phone the tap count keeps its own line under the link instead of
+     disappearing: how many taps a sticker got is the whole point of the row */
+  .stick{grid-template-columns:auto 1fr;grid-template-areas:"qr info" "cnt cnt" "acts acts";row-gap:8px}
   .stick .qr{grid-area:qr}.stick .info{grid-area:info}.stick .acts{grid-area:acts;justify-content:flex-end}
-  .stick .cnt{display:none}
+  .stick .cnt{grid-area:cnt;text-align:start;padding-inline-start:4px}
 }
 
 /* ------------------------------------------------------------- tap table */
