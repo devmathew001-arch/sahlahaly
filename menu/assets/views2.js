@@ -7,6 +7,15 @@ export function moreViews(ctx) {
   const rid = () => state.rid;
   const cur = () => state.cur;
 
+  /* plain words for when something happened, instead of the 8d shorthand */
+  const whenText = (v) => {
+    if (!v) return '—';
+    const s = (Date.now() - new Date(v).getTime()) / 1000;
+    if (s < 3600) return tr('قبل ' + Math.max(1, Math.floor(s / 60)) + ' دقيقة', Math.max(1, Math.floor(s / 60)) + ' min ago');
+    if (s < 86400) return tr('قبل ' + Math.floor(s / 3600) + ' ساعة', Math.floor(s / 3600) + ' h ago');
+    return tr('قبل ' + Math.floor(s / 86400) + ' يوم', Math.floor(s / 86400) + ' d ago');
+  };
+
   /* ------------------------------------------------------------- loyalty */
   async function loyalty(host) {
     const pl = await L.api.rpc('plan_of', { p_restaurant: rid() });
@@ -55,10 +64,16 @@ export function moreViews(ctx) {
         </div>
         <div class="card-pad">
           ${(autoStamps || []).length
-            ? `<div class="t-wrap"><table><tbody>${autoStamps.map(a => `<tr>
-                <td class="cell-sub">${ago(a.created_at)}</td>
-                <td class="num">+${num(a.delta)}</td>
-                <td class="mono small">${esc((a.order_id || '').slice(0, 8))}</td>
+            ? `<div class="t-wrap"><table>
+                <thead><tr>
+                  <th>${tr('الأختام', 'Stamps')}</th>
+                  <th>${tr('المصدر', 'Source')}</th>
+                  <th>${tr('الوقت', 'When')}</th>
+                </tr></thead>
+                <tbody>${autoStamps.map(a => `<tr>
+                <td class="cell-main">+${num(a.delta)} ${tr('ختم', 'stamp')}</td>
+                <td class="cell-sub">${a.order_id ? tr('طلب', 'Order') + ' #' + esc(String(a.order_id).slice(0, 8)) : tr('ختم يدوي', 'Added by hand')}</td>
+                <td class="cell-sub">${whenText(a.created_at)}</td>
               </tr>`).join('')}</tbody></table></div>`
             : `<p class="small muted" style="margin:0">${tr('لسه مفيش أختام أوتوماتيك. أول طلب مدفوع هيظهر هنا.', 'No automatic stamps yet. The first paid order shows up here.')}</p>`}
         </div>
