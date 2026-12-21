@@ -687,8 +687,13 @@ export function donutChart(items, { size = 190 } = {}) {
     off += frac;
     return seg;
   }).join('');
+  /* when one slice holds everything the ring reads as broken, so name it */
+  const top = items.slice().sort((a, b) => (+b.value || 0) - (+a.value || 0))[0];
+  const single = total > 0 && top && (+top.value || 0) / total >= 0.95;
+  const center = single ? `<text x="80" y="78" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">${nf.format(top.value)}</text>
+      <text x="80" y="98" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${esc(top.label)}</text>` : '';
   return `<div class="row" style="gap:18px;align-items:center">
-    <svg viewBox="0 0 160 160" style="width:${size}px;height:${size}px;flex:none">${segs}</svg>
+    <svg viewBox="0 0 160 160" style="width:${size}px;height:${size}px;flex:none">${segs}${center}</svg>
     <div class="stack" style="gap:8px;flex:1">
       ${items.map((it, i) => `<div class="row" style="gap:8px;font-size:13px">
         <i style="width:9px;height:9px;border-radius:3px;background:${colors[i % colors.length]};display:inline-block"></i>
