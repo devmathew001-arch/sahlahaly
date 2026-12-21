@@ -85,7 +85,16 @@ async function boot() {
   state.cur = rest.currency || 'EGP';
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
-  if (rest.logo_url) $('#brandLogo').src = rest.logo_url;
+  if (rest.logo_url) { $('#brandLogo').src = rest.logo_url; }
+  else {
+    const lg = $('#brandLogo');
+    if (lg) {
+      const sp = document.createElement('span');
+      sp.textContent = String(rest.name_ar || 'س').trim().slice(0, 1);
+      sp.style.cssText = 'width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft,#f4eefc);color:var(--accent,#7c3aed);font-weight:700;font-size:17px;flex:none';
+      lg.replaceWith(sp);
+    }
+  }
   $('#brandName').textContent = rest.name_ar || 'Sahlahaly';
   $('#brandSub').textContent = L.t('menu_saas');
   $('#viewSite').innerHTML = L.ic('globe') + `<span>${L.t('view_site')}</span>`;
