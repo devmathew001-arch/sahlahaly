@@ -120,9 +120,13 @@ async function call(path, { method = 'GET', body, prefer, retry = true, auth = t
   let res = await fetch(CFG.url + path, {
     method, headers, body: body !== undefined ? JSON.stringify(body) : undefined
   });
-  if (res.status === 401 && retry && session?.refresh_token) {
-    const s = await refresh();
+  if (res.status === 401 && retry && auth && session?.access_token) {
+    /* A stale token must never break a page a customer opens. Refresh once, and
+       if that fails drop the dead session and ask again without a token. */
+    const s = session?.refresh_token ? await refresh() : null;
     if (s) return call(path, { method, body, prefer, retry: false, auth });
+    persist(null);
+    return call(path, { method, body, prefer, retry: false, auth: false });
   }
   const text = await res.text();
   let data = null;
