@@ -350,3 +350,12 @@ body.locked{overflow:hidden}
 .socials a:active{transform:scale(.95)}
 .socials svg{width:24px;height:24px;display:block}
 @media (min-width:900px){.socials{padding-block-start:26px}}
+
+/* desktop: the page fills the screen instead of stopping half way down */
+@media (min-width:900px){
+  .page{min-height:100dvh;align-content:stretch;grid-template-rows:auto auto auto auto minmax(140px,1fr) auto}
+  .list{grid-auto-rows:minmax(84px,1fr);align-content:stretch}
+  .row{height:100%}
+  .socials{align-self:end}
+  .wordmark{align-self:end}
+}
