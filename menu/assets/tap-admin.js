@@ -28,10 +28,23 @@ const state = {
   cfg: {},
   plan: null,
   counts: {},
+  last: {},
   hw: 'stickers'
 };
 
 const total = () => BUNDLE.price + BUNDLE.hardware + BUNDLE.shipping;
+
+/* a sticker's last tap, in the owner's words: today, yesterday, or the date */
+function when(iso) {
+  if (!iso) return 'لسه ما اتلمستش';
+  const d = new Date(iso), now = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  const t = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  if (diff <= 0) return 'آخرها النهارده ' + t;
+  if (diff === 1) return 'آخرها امبارح ' + t;
+  return 'آخرها ' + d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+}
 
 /* --------------------------------------------------------------- bootstrap */
 async function boot() {
@@ -67,20 +80,24 @@ async function boot() {
   state.rest = await L.api.one('restaurants', { id: 'eq.' + pick.restaurant_id, select: 'id,slug,name_ar,logo_url,plan,settings' });
   state.cfg = (state.rest.settings || {}).tap || {};
 
-  /* the plan's own price wins when the plan is in the plans table */
+  /* the tap bundle is the Premium plan and nothing else: its price comes from
+     the premium row, never from the plan the restaurant happens to be on now */
   try {
     const plans = await L.api.sel('plans', { select: 'code,name_ar,price_monthly' });
-    const row = (plans || []).find((p) => p.code === String(state.rest.plan || '') || p.code === BUNDLE.code);
-    state.plan = row || null;
-    if (row && row.code === String(state.rest.plan || '') && Number(row.price_monthly) > 0) {
-      BUNDLE.price = Number(row.price_monthly);
-      BUNDLE.name = row.name_ar || BUNDLE.name;
+    const prem = (plans || []).find((p) => p.code === BUNDLE.code);
+    if (prem && Number(prem.price_monthly) > 0) {
+      BUNDLE.price = Number(prem.price_monthly);
+      BUNDLE.name = prem.name_ar || BUNDLE.name;
     }
+    state.plan = (plans || []).find((p) => p.code === String(state.rest.plan || '')) || null;
   } catch (e) { /* keep the shipped price */ }
 
   try {
-    const ev = await L.api.sel('events', { restaurant_id: 'eq.' + state.rest.id, kind: 'eq.qr_scan', select: 'entity_id', limit: 500 });
-    (ev || []).forEach((e) => { state.counts[e.entity_id] = (state.counts[e.entity_id] || 0) + 1; });
+    const ev = await L.api.sel('events', { restaurant_id: 'eq.' + state.rest.id, kind: 'eq.qr_scan', select: 'entity_id,created_at', order: 'created_at.desc', limit: 500 });
+    (ev || []).forEach((e) => {
+      state.counts[e.entity_id] = (state.counts[e.entity_id] || 0) + 1;
+      if (!state.last[e.entity_id]) state.last[e.entity_id] = e.created_at;
+    });
   } catch (e) {}
 
   draw();
@@ -135,7 +152,7 @@ function draw() {
 
   $('#brandName').textContent = r.name_ar || 'المطعم';
   $('#pageCrumb').textContent = 'المنيو · ' + (r.name_ar || '');
-  $('#planBadge').textContent = BUNDLE.name;
+  $('#planBadge').textContent = (state.plan && state.plan.name_ar) || BUNDLE.name;
   $('#fReview').value = c.google_review || '';
   $('#fSsid').value = (c.wifi && c.wifi.ssid) || '';
   $('#fPass').value = (c.wifi && c.wifi.pass) || '';
@@ -201,9 +218,10 @@ function drawStickers() {
       <div class="qr" data-qr="${L.esc(s.code)}"></div>
       <div class="info">
         <input value="${L.esc(s.label || '')}" data-lab="${i}" aria-label="اسم الاستيكر">
-        <div class="link">${L.esc(stickerLink(s.code))}</div>
+        <div class="link" style="white-space:normal;word-break:break-all;line-height:1.5">${L.esc(stickerLink(s.code))}</div>
       </div>
-      <div class="cnt">${L.num(state.counts[s.code] || 0)} لمسة</div>
+      <div class="cnt"><b>${L.num(state.counts[s.code] || 0)}</b> لمسة
+        <div class="tiny muted" style="font-weight:600;margin-block-start:2px">${when(state.last[s.code])}</div></div>
       <div class="acts">
         <button class="icon-btn" data-copy="${L.esc(s.code)}" title="انسخ اللينك" type="button">${L.ic('copy')}</button>
         <button class="icon-btn" data-del="${i}" title="امسح" type="button">${L.ic('trash')}</button>
