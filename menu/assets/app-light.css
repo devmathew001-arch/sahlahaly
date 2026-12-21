@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Sahlahaly Menu — dashboard, light glass
+   The restaurant dashboard, rebuilt on the same light-and-airy family as the
+   teachers platform: a light canvas, white glass cards, warm accents used as
+   accents only, full width on desktop, generous room, big numbers.
+   Loaded only by app.html, so the customer-facing menu keeps its own look.
+   ========================================================================== */
+
+/* ---------- one light system, whatever the toggle says ---------- */
+:root,[data-theme="dark"],[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f3fa;
+  --bg-2:#ffffff;
+  --panel:rgba(255,255,255,.86);
+  --panel-2:#ffffff;
+  --panel-solid:#ffffff;
+  --line:rgba(20,16,40,.075);
+  --line-2:rgba(20,16,40,.14);
+  --text:#171426;
+  --text-2:#3d3852;
+  --muted:#7d7893;
+  --shadow:0 26px 60px -40px rgba(40,24,90,.45);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.78));
+  --glow:radial-gradient(70% 60% at 80% -10%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%);
+  --field:rgba(20,16,40,.045);
+  --field-focus:rgba(20,16,40,.075);
+  --r-md:18px; --r-lg:24px; --r-xl:30px;
+}
+
+body{
+  background:
+    radial-gradient(120% 60% at 100% -10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%),
+    radial-gradient(90% 50% at 0% 0%,rgba(124,92,255,.10),transparent 50%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--text);
+}
+
+/* ---------- shell: sidebar as a soft white rail, content full width ---------- */
+.shell{grid-template-columns:250px minmax(0,1fr);gap:0}
+.side{
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(18px) saturate(1.1);
+  border-inline-end:1px solid var(--line);
+  box-shadow:24px 0 60px -50px rgba(40,24,90,.5);
+  padding:22px 16px;
+}
+.side a,.side button{font-weight:700}
+.side a[aria-current="page"],.side .nav-item.on{
+  background:color-mix(in srgb,var(--accent) 12%,#fff);
+  color:var(--text);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent);
+  border-radius:14px;
+}
+.main{background:transparent}
+.top{
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+
+/* the standing rule: fill the screen, never a narrow centred column */
+.wrap{width:100%;max-width:none;padding-inline:clamp(18px,2.4vw,48px);padding-block:clamp(18px,1.6vw,30px)}
+
+/* ---------- cards: white glass, roomy ---------- */
+.card{
+  background:var(--glass);
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:var(--r-lg);
+  box-shadow:0 30px 60px -46px rgba(40,24,90,.55);
+  backdrop-filter:blur(14px);
+}
+.card-pad{padding:clamp(20px,1.8vw,30px)}
+.card-head{padding:22px clamp(20px,1.8vw,30px)}
+.card-head h3{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+
+/* ---------- numbers big and clear ---------- */
+.kpi,.stat,.metric{padding:clamp(18px,1.6vw,26px)}
+.kpi b,.kpi .v,.stat b,.stat .v{font-size:clamp(26px,2.4vw,34px);font-weight:800;letter-spacing:-.02em}
+.kpi span,.stat span{font-size:12.5px;font-weight:700;color:var(--muted)}
+
+/* grids breathe and use the width */
+.grid{gap:clamp(14px,1.4vw,22px)}
+.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1180px){.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.grid.g3,.grid.g2{grid-template-columns:1fr}}
+@media(max-width:720px){.grid.g4{grid-template-columns:1fr}.wrap{padding-inline:16px}}
+
+/* tables: light, roomy, no heavy rules */
+.t-wrap{border-radius:var(--r-md);overflow:hidden;border:1px solid var(--line);background:#fff}
+.t-wrap table{width:100%}
+.t-wrap th{
+  text-align:start;font-size:12px;font-weight:800;color:var(--muted);
+  padding:14px 16px;background:color-mix(in srgb,var(--accent) 5%,#fff);
+  border-bottom:1px solid var(--line);
+}
+.t-wrap td{padding:15px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.t-wrap tr:last-child td{border-bottom:0}
+
+/* buttons and chips: soft, rounded, accent on the primary only */
+.btn{border-radius:14px;font-weight:800}
+.btn.primary{box-shadow:0 18px 34px -22px color-mix(in srgb,var(--accent) 80%,transparent)}
+.btn.sm{height:36px;font-size:13px}
+.chip{border-radius:12px;font-weight:700}
+.badge{border-radius:99px;font-weight:800}
+
+/* empty states and section titles */
+h1,h2,h3{letter-spacing:-.01em}
+.muted,.small{color:var(--muted)}
