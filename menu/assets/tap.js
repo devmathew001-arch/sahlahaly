@@ -233,12 +233,12 @@ function row(k, icon, label, sub) {
 
 function rows() {
   const t = state.tap, rest = state.rest, out = [];
-  out.push(row('menu', I.menu, tr('المنيو', 'View Menu')));
-  if (t.google_review) out.push(row('google', I.google, tr('قيّمنا على جوجل', 'Leave a Google Review')));
-  if (t.feedback !== false) out.push(row('feedback', I.chat, tr('صندوق الاقتراحات', 'Suggestion Box')));
-  if (t.wifi && t.wifi.ssid && t.wifi_on !== false) out.push(row('wifi', I.wifi, tr('اتصل بالواي فاي', 'Connect to Wi-Fi')));
-  if (rest.phone) out.push(row('call', I.phone, tr('كلّم المطعم', 'Call the restaurant')));
-  if (rest.maps_url) out.push(row('map', I.pin, tr('مكان المطعم', 'Find us')));
+  out.push(row('menu', I.menu, tr('المنيو', 'View Menu'), tr('كل الأطباق والعروض', 'Every dish and offer')));
+  if (t.google_review) out.push(row('google', I.google, tr('قيّمنا على جوجل', 'Leave a Google Review'), tr('دقيقة من وقتك تفرق', 'A minute of yours goes far')));
+  if (t.feedback !== false) out.push(row('feedback', I.chat, tr('صندوق الاقتراحات', 'Suggestion Box'), tr('قولنا رأيك بصراحة', 'Tell us straight')));
+  if (t.wifi && t.wifi.ssid && t.wifi_on !== false) out.push(row('wifi', I.wifi, tr('اتصل بالواي فاي', 'Connect to Wi-Fi'), tr('الشبكة والباسورد', 'Network and password')));
+  if (rest.phone) out.push(row('call', I.phone, tr('كلّم المطعم', 'Call the restaurant'), tr('للحجز والاستفسار', 'Booking and questions')));
+  if (rest.maps_url) out.push(row('map', I.pin, tr('مكان المطعم', 'Find us'), tr('افتح الخريطة', 'Open the map')));
   return out.join('');
 }
 
