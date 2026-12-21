@@ -13,3 +13,11 @@ input,textarea,select{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans
   .system-points{max-width:none;margin-bottom:1rem}
   .system-points li{font-size:.95rem}
 }
+
+/* one row of three equal actions in the system panel */
+.system-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.system-actions .btn{flex:1 1 0;min-width:120px;justify-content:center;text-align:center;white-space:nowrap}
+@media (max-width:560px){
+  .system-actions{flex-direction:column}
+  .system-actions .btn{flex:1 1 auto;width:100%}
+}
