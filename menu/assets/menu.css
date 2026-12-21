@@ -791,3 +791,63 @@ details.more>.f2{padding:4px 0 14px}
 .gw-go{font-size:.76rem;font-weight:700;opacity:.8;white-space:nowrap}
 .gw-form{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(127,127,127,.25)}
 @media(max-width:520px){.gw-logo{width:50px;height:30px}.gw-go{display:none}}
+
+/* ==========================================================================
+   Restaurant dashboard — light glass
+   Scoped to pages that carry the dashboard shell, so the customer menu keeps
+   its own look. Light canvas, white glass cards, accents as accents, full
+   width on desktop, room to breathe.
+   ========================================================================== */
+body:has(.shell){
+  --bg:#f5f3fa; --bg-2:#ffffff;
+  --panel:rgba(255,255,255,.86); --panel-2:#ffffff; --panel-solid:#ffffff;
+  --line:rgba(20,16,40,.075); --line-2:rgba(20,16,40,.14);
+  --text:#171426; --text-2:#3d3852; --muted:#7d7893;
+  --shadow:0 26px 60px -40px rgba(40,24,90,.45);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.78));
+  --field:rgba(20,16,40,.045); --field-focus:rgba(20,16,40,.075);
+  color-scheme:light;
+  color:var(--text);
+  background:
+    radial-gradient(120% 60% at 100% -10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%),
+    radial-gradient(90% 50% at 0% 0%,rgba(124,92,255,.10),transparent 50%),
+    var(--bg);
+  background-attachment:fixed;
+}
+body:has(.shell) .side{
+  background:rgba(255,255,255,.74);
+  backdrop-filter:blur(18px) saturate(1.1);
+  border-inline-end:1px solid var(--line);
+  box-shadow:24px 0 60px -52px rgba(40,24,90,.5);
+}
+body:has(.shell) .top{
+  background:rgba(255,255,255,.74);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+body:has(.shell) .wrap{width:100%;max-width:none;padding-inline:clamp(18px,2.4vw,48px);padding-block:clamp(18px,1.6vw,30px)}
+body:has(.shell) .card{
+  background:var(--glass);
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:24px;
+  box-shadow:0 30px 60px -48px rgba(40,24,90,.5);
+  backdrop-filter:blur(14px);
+}
+body:has(.shell) .card-pad{padding:clamp(20px,1.8vw,30px)}
+body:has(.shell) .card-head{padding:22px clamp(20px,1.8vw,30px)}
+body:has(.shell) .card-head h3{font-size:15.5px;font-weight:800}
+body:has(.shell) .grid{gap:clamp(14px,1.4vw,22px)}
+body:has(.shell) .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+body:has(.shell) .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+body:has(.shell) .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1180px){body:has(.shell) .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){body:has(.shell) .grid.g3,body:has(.shell) .grid.g2{grid-template-columns:1fr}}
+@media(max-width:720px){body:has(.shell) .grid.g4{grid-template-columns:1fr}body:has(.shell) .wrap{padding-inline:16px}}
+body:has(.shell) .t-wrap{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+body:has(.shell) .t-wrap th{background:color-mix(in srgb,var(--accent) 5%,#fff);color:var(--muted);font-size:12px;font-weight:800;padding:14px 16px;border-bottom:1px solid var(--line);text-align:start}
+body:has(.shell) .t-wrap td{padding:15px 16px;border-bottom:1px solid var(--line);font-size:14px}
+body:has(.shell) .t-wrap tr:last-child td{border-bottom:0}
+body:has(.shell) .kpi,body:has(.shell) .stat{padding:clamp(18px,1.6vw,26px)}
+body:has(.shell) .kpi b,body:has(.shell) .kpi .v,body:has(.shell) .stat b{font-size:clamp(26px,2.2vw,32px);font-weight:800;letter-spacing:-.02em}
+body:has(.shell) .btn{border-radius:14px}
+body:has(.shell) .badge{border-radius:99px}
