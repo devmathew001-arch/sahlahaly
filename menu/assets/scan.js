@@ -75,10 +75,20 @@ async function boot() {
           <div><b id="todayPeople">…</b><span>عميل</span></div>
           <div><b id="todayLast">…</b><span>آخر ختم</span></div>
         </div>
-        <div class="sc-list-h">آخر الأختام</div>
-        <div id="todayList" class="sc-list"><div class="sc-empty">بيتحمّل…</div></div>
       </aside>
-    </div>`;
+    </div>
+    <section class="sc-card sc-table-card">
+      <div class="sc-card-h">
+        <h2>آخر الأختام</h2>
+        <span class="sc-sub">آخر ٢٠ ختم على مستوى المطعم</span>
+      </div>
+      <div class="sc-tb-wrap">
+        <table class="sc-tb">
+          <thead><tr><th>العميل</th><th>المصدر</th><th>الوقت</th></tr></thead>
+          <tbody id="todayList"><tr><td colspan="3" class="sc-empty">بيتحمّل…</td></tr></tbody>
+        </table>
+      </div>
+    </section>`;
   const q = document.getElementById('q');
   const doFind = () => find(q.value.trim());
   document.getElementById('find').onclick = doFind;
@@ -99,7 +109,7 @@ async function loadToday() {
     todayRows = await L.api.sel('stamp_transactions', {
       restaurant_id: `eq.${rid}`, kind: 'eq.earn',
       created_at: `gte.${start.toISOString()}`,
-      select: 'created_at,delta,customer_id', order: 'created_at.desc', limit: 200
+      select: 'created_at,delta,customer_id,order_id', order: 'created_at.desc', limit: 200
     }) || [];
   } catch (e) { todayRows = []; }
   try {
@@ -122,14 +132,17 @@ async function loadToday() {
     } catch (e) {}
   }
   if (!listEl) return;
-  if (!lastRows.length) { listEl.innerHTML = `<div class="sc-empty">لسه مفيش أختام مسجلة</div>`; return; }
+  if (!lastRows.length) { listEl.innerHTML = `<tr><td colspan="3"><div class="sc-empty">لسه مفيش أختام مسجلة</div></td></tr>`; return; }
   listEl.innerHTML = lastRows.map(x => {
     const nm = names[x.customer_id] || {};
     const who = nm.name || nm.phone || 'عميل';
-    return `<div class="sc-line"><span class="sc-av">${esc(String(who).trim().slice(0, 1))}</span>
-      <span class="sc-nm">${esc(who)}</span>
-      <span class="sc-plus">+${num(x.delta || 1)}</span>
-      <span class="sc-when">${whenText(x.created_at)}</span></div>`;
+    const src = x.order_id ? 'طلب #' + esc(String(x.order_id).slice(0, 8)) : 'ختم يدوي';
+    return `<tr>
+      <td><div class="c-who"><span class="sc-av">${esc(String(who).trim().slice(0, 1))}</span>
+        <span>${esc(who)}</span><span class="sc-plus">+${num(x.delta || 1)}</span></div></td>
+      <td class="c-src">${src}</td>
+      <td class="c-when">${whenText(x.created_at)}</td>
+    </tr>`;
   }).join('');
 }
 
