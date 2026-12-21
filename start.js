@@ -154,6 +154,7 @@ const EN = {
   "مفيش صورة مختارة": "No image chosen",
   "مش عارف أبعت الكود دلوقتي. جرّب تاني.": "I could not send the code right now. Try again.",
   "اكتب إيميل صح.": "Write a valid email.",
+  "اكتب إيميلك الأول، وبعدها ابعت الكود.": "Type your email first, then send the code.",
   "بعتنالك كود على الإيميل. اكتبه في خانة الكود.": "We sent a code to your email. Type it in the code box.",
   "مش عارف أدخّلك دلوقتي. جرّب تاني.": "I could not sign you in right now. Try again.",
   "الكود ٦ أرقام على الأقل.": "The code is at least 6 digits.",
@@ -802,8 +803,11 @@ function passPaint() {
 
 async function accSubmit() {
   if (!sb) { accSay('مش عارف أفتح الحساب دلوقتي. جرّب تاني.'); return; }
-  const phone = ($('acc-phone').value || '').replace(/\D/g, '');
-  const pass = $('acc-pass').value || '';
+  const phoneEl = $('acc-phone');
+  const passEl = $('acc-pass');
+  if (!phoneEl || !passEl) return;
+  const phone = (phoneEl.value || '').replace(/\D/g, '');
+  const pass = passEl.value || '';
   if (phone.length < 8) { accSay('اكتب رقم موبايل صح.'); return; }
   if (state.accMode !== 'signin' && !passPaint()) {
     accSay('كمّل شروط كلمة السر اللي تحت الخانة.');
@@ -922,7 +926,7 @@ async function accVerifyCode() {
 }
 
 function accWire() {
-  if (!$('acc-go')) return;
+  if (!$('acc-google') && !$('acc-email')) return;
   accPaint();
   passPaint();
   const passInput = $('acc-pass');
@@ -947,14 +951,20 @@ function accWire() {
   if (verifyBtn) verifyBtn.addEventListener('click', accVerifyCode);
   const emailInput = $('acc-email');
   if (emailInput) emailInput.addEventListener('input', () => emailSay(''));
-  $('acc-go').addEventListener('click', accSubmit);
-  $('acc-switch').addEventListener('click', () => {
-    state.accMode = state.accMode === 'signin' ? 'signup' : 'signin';
-    accSay('');
-    accPaint();
+  const goBtn = $('acc-go');
+  if (goBtn) goBtn.addEventListener('click', accSubmit);
+  const swBtn = $('acc-switch');
+  if (swBtn) swBtn.addEventListener('click', () => {
+    const email = accEmailValid();
+    if (!email) { const el = $('acc-email'); if (el) el.focus(); emailSay('اكتب إيميلك الأول، وبعدها ابعت الكود.'); return; }
+    accSendCode();
   });
-  $('acc-skip').addEventListener('click', () => { state.account = null; setStep(1); });
-  $('acc-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') accSubmit(); });
+  const skipBtn = $('acc-skip');
+  if (skipBtn) skipBtn.addEventListener('click', () => { state.account = null; setStep(1); });
+  const passInput2 = $('acc-pass');
+  if (passInput2) passInput2.addEventListener('keydown', (e) => { if (e.key === 'Enter') accSubmit(); });
+  const codeInput = $('acc-code');
+  if (codeInput) codeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); accVerifyCode(); } });
 }
 
 async function accBoot() {
