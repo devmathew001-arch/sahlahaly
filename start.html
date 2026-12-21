@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="styles.css?v=27" />
 <link rel="stylesheet" href="assets/start-merge.css?v=3" />
 <style>
+  /* the page is dark at every width: pin the root and the footer band so no
+     light surface (canvas, overscroll, browser chrome) can show through */
+  html{background:#04050a}
+  .start-page .sz-powered{background:#04050a;color:#8f99ad;opacity:1}
   .acc-google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;
     background:#fff;color:#111;border:1px solid rgba(255,255,255,.9);font-weight:700}
   .acc-google:hover{background:#f3f4f6}
