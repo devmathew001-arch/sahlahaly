@@ -120,10 +120,10 @@ function paintUpgrade() {
   const wa = 'https://wa.me/201289301046?text=' + encodeURIComponent('عايز أرقّي باقة ' + (r.name_ar || '') + ' لبريميوم عشان صفحة التاتش والاستيكرات');
   $('#brandName').textContent = r.name_ar || 'المطعم';
   $('#pageCrumb').textContent = 'المنيو · ' + (r.name_ar || '');
-  $('#saveBtn').hidden = true;
+  $('#saveBtn').style.display = 'none';
   document.querySelector('.view').innerHTML = `
     <section class="card card-pad stack" style="max-width:760px;margin:6px auto 0">
-      <span class="badge accent">Premium</span>
+      <span class="badge accent" style="align-self:flex-start">Premium</span>
       <h2 style="margin:0;font-size:24px">صفحة التاتش ضمن باقة بريميوم</h2>
       <p class="hint" style="font-size:13.5px;line-height:1.9;margin:0">
         الاستيكرات وصفحة التاتش اللي الزائر بيفتحها لما يلمس الاستيكر — المنيو، التقييم، الاقتراحات، الواي فاي — بتتباع مع باقة بريميوم بس.
