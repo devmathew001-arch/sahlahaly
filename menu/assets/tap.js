@@ -140,8 +140,11 @@ async function boot() {
   }
   state.site = r.body;
   state.rest = r.body.restaurant;
-  if (!tapEntitled(state.rest)) return dead(tr('الصفحة مش متاحة', 'This page is not available'),
-    tr('الصفحة دي مش مفعّلة عند المطعم ده دلوقتي.', 'This page is not active for this restaurant right now.'));
+  if (!tapEntitled(state.rest)) {
+    const nm = state.lang === 'ar' ? (state.rest.name_ar || state.rest.name_en || '') : (state.rest.name_en || state.rest.name_ar || '');
+    return dead(tr('الصفحة مش متاحة', 'This page is not available'),
+      tr(`صفحة التاتش بتاعة ${nm} مش مفعّلة دلوقتي.`, `The tap page for ${nm} is not active right now.`));
+  }
   state.tap = state.demo ? demoConfig(state.site) : ((state.rest.settings || {}).tap || {});
   if (state.table) state.tap.table = state.table;
 
@@ -593,7 +596,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet()
 })();
 
 function dead(title, text) {
-  $('#page').innerHTML = `<div class="dead"><h1>${esc(title)}</h1><p>${esc(text)}</p></div>`;
+  /* a dead end is a plain centred card, never a grid cell: the page grid is
+     built for the live layout and would push this into one column */
+  const p = $('#page');
+  p.style.display = 'block';
+  p.innerHTML = `<div class="dead"><h1>${esc(title)}</h1><p>${esc(text)}</p></div>`;
 }
 
 addEventListener('scroll', () => {
