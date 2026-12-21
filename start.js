@@ -700,12 +700,36 @@ function accPaint() {
     : '<span class="i18n-ar">معنديش حساب</span><span class="i18n-en">I do not have an account</span>';
 }
 
+function passRules(pass) {
+  return {
+    len: pass.length >= 8,
+    upper: /[A-Z]/.test(pass),
+    num: /[0-9]/.test(pass),
+    sym: /[^A-Za-z0-9]/.test(pass)
+  };
+}
+
+function passPaint() {
+  const list = $('acc-rules');
+  const input = $('acc-pass');
+  if (!list || !input) return true;
+  const r = passRules(input.value || '');
+  list.querySelectorAll('li').forEach((li) => {
+    li.classList.toggle('ok', !!r[li.dataset.rule]);
+  });
+  return r.len && r.upper && r.num && r.sym;
+}
+
 async function accSubmit() {
   if (!sb) { accSay('مش عارف أفتح الحساب دلوقتي. جرّب تاني.'); return; }
   const phone = ($('acc-phone').value || '').replace(/\D/g, '');
   const pass = $('acc-pass').value || '';
   if (phone.length < 8) { accSay('اكتب رقم موبايل صح.'); return; }
-  if (pass.length < 6) { accSay('كلمة السر ٦ حروف على الأقل.'); return; }
+  if (state.accMode !== 'signin' && !passPaint()) {
+    accSay('كمّل شروط كلمة السر اللي تحت الخانة.');
+    return;
+  }
+  if (state.accMode === 'signin' && pass.length < 1) { accSay('اكتب كلمة السر.'); return; }
   const btn = $('acc-go');
   btn.disabled = true;
   accSay('');
@@ -748,6 +772,23 @@ async function accSubmit() {
 function accWire() {
   if (!$('acc-go')) return;
   accPaint();
+  passPaint();
+  const passInput = $('acc-pass');
+  if (passInput) passInput.addEventListener('input', passPaint);
+  const gbtn = $('acc-google');
+  if (gbtn) gbtn.addEventListener('click', async () => {
+    if (!sb) { accSay('مش عارف أفتح جوجل دلوقتي. جرّب تاني.'); return; }
+    try {
+      const back = location.origin + location.pathname;
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: back, queryParams: { prompt: 'select_account' } }
+      });
+      if (error) accSay('جوجل مردش. جرّب تاني أو كمّل بالموبايل.');
+    } catch (e) {
+      accSay('جوجل مردش. جرّب تاني أو كمّل بالموبايل.');
+    }
+  });
   $('acc-go').addEventListener('click', accSubmit);
   $('acc-switch').addEventListener('click', () => {
     state.accMode = state.accMode === 'signin' ? 'signup' : 'signin';

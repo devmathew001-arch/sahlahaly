@@ -268,17 +268,11 @@ function initSystems() {
       <div class="system-info">
         <span class="system-state ${demo ? 'is-live' : ''}"><span class="i18n-ar">${stateLabel.ar}</span><span class="i18n-en">${stateLabel.en}</span></span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
-        <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
         ${(() => { let pts = []; try { pts = JSON.parse(d.points || '[]'); } catch (e) { pts = []; } return pts.length ? `<ul class="system-points">${pts.map((p) => `<li><span class="tick" aria-hidden="true">&#10003;</span><span><span class="i18n-ar">${p.ar}</span><span class="i18n-en">${p.en}</span></span></li>`).join('')}</ul>` : ''; })()}
         <div class="system-actions">
           <a class="btn btn-solid" href="${d.system === 'bookings' ? '/setup' : (d.system === 'invites' ? '/invite-setup' : (d.system === 'teachers' ? '/teacher-join' : '/start?system=' + encodeURIComponent(d.system || '')))}">
             <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
           </a>
-          ${d.login ? `<a class="btn btn-glass" href="${d.login}"><span class="i18n-ar">ادخل نظامي</span><span class="i18n-en">Open my system</span></a>` : ''}
-          ${demo ? `<a class="btn btn-glass" href="${demo}" target="_blank" rel="noopener"><span class="i18n-ar">${demoLabel.ar}</span><span class="i18n-en">${demoLabel.en}</span></a>` : ''}
-          <button class="btn btn-glass" type="button" id="system-back">
-            <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>
-          </button>
         </div>
       </div>`;
   }
