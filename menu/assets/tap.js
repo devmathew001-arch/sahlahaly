@@ -13,6 +13,14 @@ const CFG = {
   schema: 'menu'
 };
 
+/* ---------------------------------------------------------- entitlement */
+/* The tap page and its stickers are part of Premium and nothing else.
+   Staged on purpose: a slug in this list keeps its page while the rule rolls
+   out, so the one live example (elnakhla, still on Pro) does not go blank.
+   Removing a slug here closes its page; its stickers and recorded taps stay. */
+const TAP_EXEMPT = ['elnakhla'];
+const tapEntitled = (rest) => String((rest && rest.plan) || '') === 'premium' || TAP_EXEMPT.indexOf(String((rest && rest.slug) || '')) !== -1;
+
 /* --------------------------------------------------------------- helpers */
 const qp = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
@@ -132,6 +140,8 @@ async function boot() {
   }
   state.site = r.body;
   state.rest = r.body.restaurant;
+  if (!tapEntitled(state.rest)) return dead(tr('الصفحة مش متاحة', 'This page is not available'),
+    tr('الصفحة دي مش مفعّلة عند المطعم ده دلوقتي.', 'This page is not active for this restaurant right now.'));
   state.tap = state.demo ? demoConfig(state.site) : ((state.rest.settings || {}).tap || {});
   if (state.table) state.tap.table = state.table;
 
