@@ -40,7 +40,7 @@ async function boot() {
   app.innerHTML = `
     <header class="sc-top">
       <div class="sc-brand">
-        ${rest.logo_url ? `<img src="${esc(rest.logo_url)}" alt="">` : `<span class="sc-logo">${ic('scan')}</span>`}
+        ${rest.logo_url ? `<img src="${esc(rest.logo_url)}" alt="" onerror="this.style.display='none'">` : `<span class="sc-logo">${esc(String(rest.name_ar || 'س').trim().slice(0, 1))}</span>`}
         <div><b>${esc(rest.name_ar)}</b><span class="sc-sub">سكانر الولاء · تسجيل الأختام والنقاط</span></div>
       </div>
       <a class="sc-link" href="./app.html">${ic('grid')} ${t('overview')}</a>
@@ -65,12 +65,17 @@ async function boot() {
         </div>
         <div id="result" class="sc-result"></div>
       </section>
-      <aside class="sc-card">
+      <aside class="sc-card sc-side">
         <div class="sc-card-h">
           <h2>أختام النهارده</h2>
           <span class="sc-sub">${today}</span>
         </div>
-        <div class="sc-big"><b id="todayCount">…</b><span>ختم</span></div>
+        <div class="sc-big"><b id="todayCount">…</b><span>ختم النهارده</span></div>
+        <div class="sc-totals">
+          <div><b id="todayPeople">…</b><span>عميل</span></div>
+          <div><b id="todayLast">…</b><span>آخر ختم</span></div>
+        </div>
+        <div class="sc-list-h">آخر الأختام</div>
         <div id="todayList" class="sc-list"><div class="sc-empty">بيتحمّل…</div></div>
       </aside>
     </div>`;
@@ -82,23 +87,33 @@ async function boot() {
   loadToday();
 }
 
-/* what staff want after a scan: today's stamps and the last few customers */
+/* what staff want over a shift: today's totals and the last stamps with names */
 async function loadToday() {
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const countEl = document.getElementById('todayCount');
+  const peopleEl = document.getElementById('todayPeople');
+  const lastEl = document.getElementById('todayLast');
   const listEl = document.getElementById('todayList');
-  let rows = [];
+  let todayRows = [], lastRows = [];
   try {
-    rows = await L.api.sel('stamp_transactions', {
+    todayRows = await L.api.sel('stamp_transactions', {
       restaurant_id: `eq.${rid}`, kind: 'eq.earn',
       created_at: `gte.${start.toISOString()}`,
-      select: 'created_at,delta,customer_id', order: 'created_at.desc', limit: 40
+      select: 'created_at,delta,customer_id', order: 'created_at.desc', limit: 200
     }) || [];
-  } catch (e) { rows = []; }
-  const total = rows.reduce((a, b) => a + Number(b.delta || 1), 0);
+  } catch (e) { todayRows = []; }
+  try {
+    lastRows = await L.api.sel('stamp_transactions', {
+      restaurant_id: `eq.${rid}`, kind: 'eq.earn',
+      select: 'created_at,delta,customer_id', order: 'created_at.desc', limit: 20
+    }) || [];
+  } catch (e) { lastRows = []; }
+  const total = todayRows.reduce((a, b) => a + Number(b.delta || 1), 0);
+  const people = new Set(todayRows.map(x => x.customer_id).filter(Boolean)).size;
   if (countEl) countEl.textContent = num(total);
-  if (!rows.length) { if (listEl) listEl.innerHTML = `<div class="sc-empty">لسه مفيش أختام النهارده</div>`; return; }
-  const ids = [...new Set(rows.map(x => x.customer_id).filter(Boolean))].slice(0, 6);
+  if (peopleEl) peopleEl.textContent = num(people);
+  if (lastEl) lastEl.textContent = lastRows.length ? whenText(lastRows[0].created_at) : '—';
+  const ids = [...new Set(lastRows.map(x => x.customer_id).filter(Boolean))].slice(0, 20);
   const names = {};
   if (ids.length) {
     try {
@@ -107,9 +122,12 @@ async function loadToday() {
     } catch (e) {}
   }
   if (!listEl) return;
-  listEl.innerHTML = rows.slice(0, 6).map(x => {
+  if (!lastRows.length) { listEl.innerHTML = `<div class="sc-empty">لسه مفيش أختام مسجلة</div>`; return; }
+  listEl.innerHTML = lastRows.map(x => {
     const nm = names[x.customer_id] || {};
-    return `<div class="sc-line"><span class="sc-nm">${esc(nm.name || nm.phone || 'عميل')}</span>
+    const who = nm.name || nm.phone || 'عميل';
+    return `<div class="sc-line"><span class="sc-av">${esc(String(who).trim().slice(0, 1))}</span>
+      <span class="sc-nm">${esc(who)}</span>
       <span class="sc-plus">+${num(x.delta || 1)}</span>
       <span class="sc-when">${whenText(x.created_at)}</span></div>`;
   }).join('');
