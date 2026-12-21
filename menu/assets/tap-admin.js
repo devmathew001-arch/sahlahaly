@@ -34,6 +34,13 @@ const state = {
 
 const total = () => BUNDLE.price + BUNDLE.hardware + BUNDLE.shipping;
 
+/* The tap page and the stickers are Premium-only. Staged: a slug in this list
+   keeps the whole screen while the rule rolls out, so the one live example
+   (elnakhla, still on Pro) keeps working. Removing a slug closes it here. */
+const TAP_EXEMPT = ['elnakhla'];
+const entitled = () => String((state.rest && state.rest.plan) || '') === 'premium'
+  || TAP_EXEMPT.indexOf(String((state.rest && state.rest.slug) || '')) !== -1;
+
 /* a sticker's last tap, in the owner's words: today, yesterday, or the date */
 function when(iso) {
   if (!iso) return 'لسه ما اتلمستش';
@@ -80,6 +87,8 @@ async function boot() {
   state.rest = await L.api.one('restaurants', { id: 'eq.' + pick.restaurant_id, select: 'id,slug,name_ar,logo_url,plan,settings' });
   state.cfg = (state.rest.settings || {}).tap || {};
 
+  if (!entitled()) { paintUpgrade(); return; }
+
   /* the tap bundle is the Premium plan and nothing else: its price comes from
      the premium row, never from the plan the restaurant happens to be on now */
   try {
@@ -101,6 +110,37 @@ async function boot() {
   } catch (e) {}
 
   draw();
+}
+
+/* --------------------------------------------------------------- upgrade */
+/* A restaurant that is not on Premium sees what the page is and how to get it
+   instead of settings it cannot save or hardware it cannot order. */
+function paintUpgrade() {
+  const r = state.rest;
+  const wa = 'https://wa.me/201289301046?text=' + encodeURIComponent('عايز أرقّي باقة ' + (r.name_ar || '') + ' لبريميوم عشان صفحة التاتش والاستيكرات');
+  $('#brandName').textContent = r.name_ar || 'المطعم';
+  $('#pageCrumb').textContent = 'المنيو · ' + (r.name_ar || '');
+  $('#saveBtn').hidden = true;
+  document.querySelector('.view').innerHTML = `
+    <section class="card card-pad stack" style="max-width:760px;margin:6px auto 0">
+      <span class="badge accent">Premium</span>
+      <h2 style="margin:0;font-size:24px">صفحة التاتش ضمن باقة بريميوم</h2>
+      <p class="hint" style="font-size:13.5px;line-height:1.9;margin:0">
+        الاستيكرات وصفحة التاتش اللي الزائر بيفتحها لما يلمس الاستيكر — المنيو، التقييم، الاقتراحات، الواي فاي — بتتباع مع باقة بريميوم بس.
+        باقتك الحالية مش شاملة الصفحة دي، فمفيش استيكرات ولا صفحة بتشتغل عليها.
+      </p>
+      <div class="sum" style="margin-block:4px">
+        <div class="sum-row"><span>باقة بريميوم · الصفحة والتات والولاء</span><b>${L.num(BUNDLE.price)} ج.م</b></div>
+        <div class="sum-row"><span>الهاردوير · ٥ استيكرات أو كارت</span><b>+${L.num(BUNDLE.hardware)} ج.م</b></div>
+        <div class="sum-row"><span>الشحن</span><b>+${L.num(BUNDLE.shipping)} ج.م</b></div>
+        <div class="sum-total"><span>الإجمالي</span><b>${L.num(total())} ج.م</b></div>
+      </div>
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <a class="btn primary" href="${wa}" target="_blank" rel="noopener">اطلب الترقية على واتساب</a>
+        <a class="btn ghost" href="./index.html#pricing">شوف الباقات</a>
+      </div>
+      <p class="hint" style="margin:0">لو الاستيكرات وصلتلك بالفعل، كلّمنا وهنفعّلها مع الترقية.</p>
+    </section>`;
 }
 
 /* ------------------------------------------------------------------ chrome */
@@ -265,6 +305,7 @@ function drawStats() {
 
 /* ------------------------------------------------------------------ saving */
 async function save() {
+  if (!entitled()) { L.toast('صفحة التاتش ضمن باقة بريميوم', 'bad'); return; }
   const cfg = {
     ...state.cfg,
     google_review: $('#fReview').value.trim(),
@@ -292,6 +333,7 @@ async function save() {
 }
 
 async function orderHardware() {
+  if (!entitled()) { L.toast('الاستيكرات بتتباع مع باقة بريميوم', 'bad'); return; }
   const address = $('#hAddr').value.trim(), phone = $('#hPhone').value.trim(),
     phone2 = $('#hPhone2').value.trim(), email = $('#hEmail').value.trim();
   if (address.length < 8) { L.toast('اكتب العنوان بالتفصيل', 'bad'); return; }
