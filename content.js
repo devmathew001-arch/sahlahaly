@@ -11,6 +11,11 @@
 export const modules = [
   {
     id: 'bookings',
+    points: [
+      { ar: 'العميل يختار الخدمة والوقت', en: 'Customers pick the service and time' },
+      { ar: 'تأكيد الحجز على طول', en: 'The booking is confirmed instantly' },
+      { ar: 'المواعيد على تقويم واحد', en: 'Every appointment on one calendar' },
+    ],
     login: 'https://sahlahaly-booking.vercel.app/login',
     status: 'live',
     demo: 'https://sahlahaly-booking.vercel.app',
@@ -34,6 +39,11 @@ export const modules = [
   },
   {
     id: 'menu',
+    points: [
+      { ar: 'صور وأسعار لكل طبق', en: 'Photos and prices for every dish' },
+      { ar: 'العميل يطلب من نفس الصفحة', en: 'Customers order from the same page' },
+      { ar: 'الطلب يوصلك على طول', en: 'The order reaches you right away' },
+    ],
     login: '/menu/app.html',
     status: 'soon',
     visual: 'menu',
@@ -50,6 +60,11 @@ export const modules = [
   },
   {
     id: 'teachers',
+    points: [
+      { ar: 'اسمه ومادته وجدوله', en: 'Name, subject and timetable' },
+      { ar: 'أسعار بالحصة وبالشهر', en: 'Prices per lesson and per month' },
+      { ar: 'الطلب يوصلك على واتساب', en: 'The request reaches you on WhatsApp' },
+    ],
     login: '/teachers/app#/teacher/login',
     status: 'soon',
     visual: 'site',
@@ -58,7 +73,7 @@ export const modules = [
       title: 'مواقع المدرسين',
       desc: 'موقع باسم المدرس: اسمه ومادته والصفوف اللي بيدرّسها، جدول وأسعار بالحصة وبالشهر، آراء طلابه، وزر واتساب. الحصة التجريبية بلينك على يوتيوب أو درايف، والطلب بيوصلك على واتساب. النظام نفسه اشتراك شهري بعدد الطلاب، وأسعار الحصص دي بتاعت المدرس لطلبته.'
     },
-    tagline: { ar: 'اسمه ومادته وجدوله وأسعاره وآراء طلابه، وزر واتساب. والطلب بيوصلك على واتساب.', en: 'Their name, subject, timetable, prices and reviews with a WhatsApp button, and the booking request reaches you on WhatsApp.' },
+    tagline: { ar: 'موقع باسم المدرس، والطالب يبعت طلبه على طول.', en: 'A site in the teacher name, and the student sends their request right away.' },
     en: {
       title: 'Teacher sites',
       desc: 'A site in the teacher name: their name, subject and grades, a timetable, prices per lesson and per month, student reviews and a WhatsApp button. The trial lesson links out to YouTube or Drive, and the booking request reaches you on WhatsApp. The system itself is a monthly subscription by number of students, and the lesson prices are the teacher own, for their students.'
@@ -66,6 +81,11 @@ export const modules = [
   },
   {
     id: 'invites',
+    points: [
+      { ar: 'تأكيد الحضور من الموبايل', en: 'Guests confirm from their phone' },
+      { ar: 'عدّاد للفرح', en: 'A countdown to the day' },
+      { ar: 'تتبع ردود المدعوين', en: 'Every reply tracked for you' },
+    ],
     status: 'soon',
     visual: 'invite',
     icon: 'mail',

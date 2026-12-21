@@ -7,7 +7,7 @@
    - boots the WebGL background; the page works fine without it
    ========================================================================== */
 
-import { modules, icons, packages, launchOffer } from './content.js?v=5';
+import { modules, icons, packages, launchOffer } from './content.js?v=6';
 import { initLiquid } from './liquid.js';
 
 const root = document.documentElement;
@@ -52,7 +52,7 @@ function renderModules() {
     return `
       <article class="card reveal" data-tilt data-system="${m.id}" role="button" tabindex="0"
                data-visual="${m.visual}" data-title-ar="${m.ar.title}" data-title-en="${m.en.title}"
-               data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}" data-demo="${m.demo || ''}" data-login="${m.login || ''}"
+               data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}" data-demo="${m.demo || ''}" data-points='${JSON.stringify(m.points || [])}' data-login="${m.login || ''}"
                data-demo-label-ar="${(m.demoLabel || {}).ar || ''}" data-demo-label-en="${(m.demoLabel || {}).en || ''}"
                data-state-ar="${(m.state || {}).ar || ''}" data-state-en="${(m.state || {}).en || ''}"
                data-note-ar="${(m.note || {}).ar || ''}" data-note-en="${(m.note || {}).en || ''}"
@@ -269,7 +269,7 @@ function initSystems() {
         <span class="system-state ${demo ? 'is-live' : ''}"><span class="i18n-ar">${stateLabel.ar}</span><span class="i18n-en">${stateLabel.en}</span></span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
-        <p class="system-note"><span class="i18n-ar">${noteText.ar}</span><span class="i18n-en">${noteText.en}</span></p>
+        ${(() => { let pts = []; try { pts = JSON.parse(d.points || '[]'); } catch (e) { pts = []; } return pts.length ? `<ul class="system-points">${pts.map((p) => `<li><span class="tick" aria-hidden="true">&#10003;</span><span><span class="i18n-ar">${p.ar}</span><span class="i18n-en">${p.en}</span></span></li>`).join('')}</ul>` : ''; })()}
         <div class="system-actions">
           <a class="btn btn-solid" href="${d.system === 'bookings' ? '/setup' : (d.system === 'invites' ? '/invite-setup' : (d.system === 'teachers' ? '/teacher-join' : '/start?system=' + encodeURIComponent(d.system || '')))}">
             <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
