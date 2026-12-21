@@ -62,7 +62,7 @@ export function moreViews(ctx) {
               </tr>`).join('')}</tbody></table></div>`
             : `<p class="small muted" style="margin:0">${tr('لسه مفيش أختام أوتوماتيك. أول طلب مدفوع هيظهر هنا.', 'No automatic stamps yet. The first paid order shows up here.')}</p>`}
         </div>
-      </div>`
+      </div>
       ${needStarter ? `<div class="card card-pad" style="border-color:var(--accent-line);background:linear-gradient(120deg,var(--accent-soft),transparent)">
         <div class="spread wrap" style="gap:14px">
           <div class="grow">
