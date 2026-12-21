@@ -11,9 +11,8 @@
 export const modules = [
   {
     id: 'bookings',
-    status: 'live',
-    shot: 'assets/systems/bookings.webp',
     login: 'https://sahlahaly-booking.vercel.app/login',
+    status: 'live',
     demo: 'https://sahlahaly-booking.vercel.app',
     demoLabel: { ar: 'افتح النظام', en: 'Open the system' },
     state: { ar: 'شغال', en: 'Live' },
@@ -35,10 +34,8 @@ export const modules = [
   },
   {
     id: 'menu',
-    status: 'live',
-    shot: 'assets/systems/menu.webp',
     login: '/menu/app.html',
-    state: { ar: 'شغال', en: 'Live' },
+    status: 'soon',
     visual: 'menu',
     icon: 'menu',
     ar: {
@@ -53,10 +50,8 @@ export const modules = [
   },
   {
     id: 'teachers',
-    status: 'live',
-    shot: 'assets/systems/teachers.webp',
     login: '/teachers/app#/teacher/login',
-    state: { ar: 'شغال', en: 'Live' },
+    status: 'soon',
     visual: 'site',
     icon: 'user',
     ar: {
@@ -71,9 +66,7 @@ export const modules = [
   },
   {
     id: 'invites',
-    status: 'live',
-    shot: 'assets/systems/invites.webp',
-    shotPos: 'center',
+    status: 'soon',
     visual: 'invite',
     icon: 'mail',
     demo: 'demo/silk-seal.html',
