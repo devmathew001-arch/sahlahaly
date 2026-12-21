@@ -1,0 +1,110 @@
+/* /start — merged setup page: brand band above the rail, one wide card, new field skin.
+   Keeps every id start.js drives (.start-step, #start-dots span, #fields, #plans ...). */
+
+.start-page .buy-main{padding-top:96px}
+.start-page .buy-main .wrap{max-width:1180px}
+.start-page .buy-grid{grid-template-columns:1fr;gap:0}
+.start-page .start-panel{width:100%;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none}
+.start-page .start-head{display:none}
+
+/* ---- brand band ---- */
+.sm-band{position:relative;display:grid;gap:clamp(12px,1.4vw,18px);
+  padding:clamp(20px,2.4vw,30px) clamp(18px,2.6vw,34px);
+  border-radius:26px;border:1px solid var(--glass-border);background:var(--glass);
+  box-shadow:var(--glass-shadow);backdrop-filter:var(--blur);margin-bottom:clamp(12px,1.4vw,18px)}
+.sm-band-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.sm-logo{display:flex;align-items:center;gap:10px;font-weight:700}
+.sm-logo img{width:32px;height:32px;border-radius:9px}
+.sm-lead{display:grid;gap:6px}
+.sm-kicker{margin:0;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sm-h1{margin:0;font-size:clamp(1.7rem,3.1vw,2.6rem);line-height:1.15;letter-spacing:-.02em}
+.sm-sub{margin:0;color:var(--muted);font-size:clamp(.95rem,1.1vw,1.05rem);max-width:56ch}
+.sm-ticks{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;margin:2px 0 0;padding:0;color:#cfd6e6;font-size:.9rem}
+.sm-ticks li{display:flex;align-items:center;gap:7px}
+.sm-ticks svg{flex:none}
+
+/* ---- rail ---- */
+.sm-rail{margin-bottom:clamp(12px,1.4vw,18px);padding:12px clamp(14px,2vw,22px);
+  border-radius:20px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.035)}
+.sm-rail .start-dots{display:flex;justify-content:space-between;gap:10px;flex-wrap:nowrap;overflow:auto}
+.sm-rail .start-dots span{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.10);color:var(--muted);font-size:.82rem;white-space:nowrap}
+.sm-rail .start-dots span i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.08);font-size:.72rem}
+.sm-rail .start-dots span.on{color:#fff;border-color:rgba(150,190,255,.6);background:rgba(110,168,255,.16)}
+.sm-rail .start-dots span.done i{background:rgba(110,240,208,.28);color:#04120f}
+
+/* ---- the card ---- */
+.sm-card{padding:clamp(20px,2.6vw,34px);border-radius:26px;border:1px solid var(--glass-border);
+  background:var(--glass);box-shadow:var(--glass-shadow);backdrop-filter:var(--blur)}
+.sm-card .start-step > h2{margin:0 0 6px;font-size:clamp(1.15rem,1.6vw,1.4rem)}
+.sm-card .start-hint{margin:0 0 16px;color:var(--muted);font-size:.92rem;line-height:1.7}
+
+/* ---- field skin ---- */
+.start-page .field-block{display:grid;gap:7px;margin:0}
+.start-page .field-block > label{font-size:.82rem;color:#c7cede;font-weight:600}
+.start-page .field-block input[type="text"],
+.start-page .field-block input[type="tel"],
+.start-page .field-block input[type="email"],
+.start-page .field-block input[type="password"],
+.start-page .field-block input[type="url"],
+.start-page .field-block input[type="date"],
+.start-page .field-block input[type="number"],
+.start-page .field-block select,
+.start-page .field-block textarea{
+  width:100%;min-height:56px;padding:0 16px;border-radius:16px;font-size:16px;color:#fff;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);outline:none;
+  transition:border-color .16s,box-shadow .16s,background .16s}
+.start-page .field-block select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9aa4b9 50%),linear-gradient(135deg,#9aa4b9 50%,transparent 50%);
+  background-position:calc(100% - 22px) 24px,calc(100% - 16px) 24px;background-size:6px 6px;background-repeat:no-repeat}
+html[dir="rtl"] .start-page .field-block select{background-position:22px 24px,28px 24px}
+.start-page .field-block input:focus,
+.start-page .field-block select:focus,
+.start-page .field-block textarea:focus{border-color:rgba(139,92,246,.75);box-shadow:0 0 0 4px rgba(139,92,246,.18);background:rgba(255,255,255,.07)}
+.start-page .field-block input::placeholder,
+.start-page .field-block textarea::placeholder{color:#7d879c}
+.start-page .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+@media(max-width:700px){.start-page .form-grid{grid-template-columns:1fr}}
+
+/* ---- actions ---- */
+.start-page .start-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:clamp(16px,2vw,22px)}
+.start-page .start-actions .btn{flex:1 1 0;min-width:150px;justify-content:center;min-height:52px}
+@media(max-width:560px){.start-page .start-actions{flex-direction:column}.start-page .start-actions .btn{width:100%}}
+
+/* ---- phones ---- */
+@media(max-width:700px){
+  .sm-band{padding:16px 16px 14px;border-radius:20px}
+  .sm-rail{padding:10px 12px;border-radius:16px}
+  .sm-card{padding:16px;border-radius:20px}
+}
+
+/* phones: the rail wraps instead of pushing the page wide */
+@media(max-width:760px){
+  .sm-rail{overflow:hidden}
+  .sm-rail .start-dots{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+  .sm-rail .start-dots span{padding:7px 11px;font-size:.78rem}
+  .sm-band,.sm-card{max-width:100%}
+  .start-page .buy-main .wrap{padding-inline:12px}
+}
+
+/* email stays LTR but sits on the page's own side */
+.start-page input[type="email"]{direction:ltr}
+html[dir="rtl"] .start-page input[type="email"]{text-align:right}
+html[dir="ltr"] .start-page input[type="email"]{text-align:left}
+
+/* keep the way back on the phone header */
+@media(max-width:760px){
+  .start-page .nav-links{display:flex!important;align-items:center;gap:10px}
+  .start-page .nav-links a{font-size:.82rem}
+  .start-page .nav{gap:8px}
+}
+
+/* plan cards in the merged card */
+.start-page .pick{display:grid;gap:12px}
+.start-page .pick-card{display:grid;gap:4px;padding:16px 18px;border-radius:18px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;
+  transition:border-color .16s,background .16s}
+.start-page .pick-card:hover{background:rgba(255,255,255,.06)}
+.start-page .pick-card.on{border-color:rgba(139,92,246,.65);background:rgba(139,92,246,.14)}
+.start-page .pick-card .pick-name{font-weight:700}
+.start-page .pick-feats{margin-top:6px}

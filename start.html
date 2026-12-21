@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#04050a" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="stylesheet" href="assets/fonts.css" />
-<link rel="stylesheet" href="styles.css?v=24" />
+<link rel="stylesheet" href="styles.css?v=27" />
+<link rel="stylesheet" href="assets/start-merge.css?v=3" />
 <style>
   .acc-google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;
     background:#fff;color:#111;border:1px solid rgba(255,255,255,.9);font-weight:700}
@@ -17,6 +18,12 @@
   .acc-or{margin:0 0 14px;font-size:12.5px;color:#9a9aa8;text-align:center}
   .start-acc-actions{display:flex;gap:10px;flex-wrap:wrap}
   .start-acc-actions .btn{flex:1 1 0;min-width:150px;justify-content:center}
+  .acc-email{display:grid;gap:10px;margin:0 0 16px}
+  .acc-email-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+  @media(max-width:560px){.acc-email-row{grid-template-columns:1fr}}
+  .acc-email-row .btn{justify-content:center}
+  .acc-code{margin:0}
+  #acc-verify{justify-content:center}
   .form-grid .field-block{flex:1 1 0;min-width:0}
   .pass-rules{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:12.5px;color:#9a9aa8}
   .pass-rules li{display:flex;align-items:center;gap:6px;line-height:1.4}
@@ -70,13 +77,18 @@
   <div class="wrap buy-grid">
     <div class="panel start-panel">
 
-      <div class="start-head">
-        <p class="kicker"><span class="i18n-ar">سهلها لي · ابدأ</span><span class="i18n-en">sahlahaly · start</span></p>
-        <h1 class="start-title" id="start-title">
-          <span class="i18n-ar">ابدأ نظامك</span>
-          <span class="i18n-en">Start your system</span>
-        </h1>
-        <p class="start-sub" id="start-sub"></p>
+      <header class="sm-band">
+        <div class="sm-lead">
+          <p class="sm-kicker"><span class="i18n-ar">سهلها لي · ابدأ</span><span class="i18n-en">sahlahaly · start</span></p>
+          <h1 class="sm-h1" id="start-title">
+            <span class="i18n-ar">ابدأ نظامك</span>
+            <span class="i18n-en">Start your system</span>
+          </h1>
+          <p class="sm-sub" id="start-sub"></p>
+        </div>
+      </header>
+
+      <div class="sm-rail">
         <div class="start-dots" id="start-dots" aria-hidden="true">
           <span data-step="1"><i>1</i><b><span class="i18n-ar">بياناتك</span><span class="i18n-en">Your details</span></b></span>
           <span data-step="2"><i>2</i><b><span class="i18n-ar">الباقة</span><span class="i18n-en">Plan</span></b></span>
@@ -84,6 +96,8 @@
           <span data-step="4"><i>4</i><b><span class="i18n-ar">الدفع</span><span class="i18n-en">Payment</span></b></span>
         </div>
       </div>
+
+      <div class="sm-card">
 
       <p class="start-warn" id="start-warn" hidden></p>
 
@@ -95,6 +109,22 @@
             <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.5 17.6 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.2Z"/><path fill="#FBBC05" d="M10.3 28.7a14.6 14.6 0 0 1 0-9.4l-7.8-6.1a24 24 0 0 0 0 21.6l7.8-6.1Z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.6-5.8l-7.6-5.9c-2 1.4-4.8 2.4-8 2.4-6.4 0-11.8-4-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48Z"/></svg>
             <span class="i18n-ar">كمّل بحساب جوجل</span><span class="i18n-en">Continue with Google</span>
           </button>
+          <p class="acc-or"><span class="i18n-ar">أو بالبريد الإلكتروني</span><span class="i18n-en">or with your email</span></p>
+          <div class="acc-email" id="acc-email-wrap">
+            <div class="field-block">
+              <label for="acc-email"><span class="i18n-ar">البريد الإلكتروني</span><span class="i18n-en">Email address</span></label>
+              <input id="acc-email" name="acc-email" type="email" inputmode="email" dir="ltr" placeholder="name@example.com" autocomplete="email" />
+            </div>
+            <div class="acc-email-row">
+              <button type="button" class="btn btn-solid" id="acc-send"><span class="i18n-ar">ابعت الكود</span><span class="i18n-en">Send the code</span></button>
+              <div class="field-block acc-code">
+                <label for="acc-code"><span class="i18n-ar">الكود</span><span class="i18n-en">Code</span></label>
+                <input id="acc-code" name="acc-code" type="text" inputmode="numeric" dir="ltr" maxlength="8" autocomplete="one-time-code" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-solid" id="acc-verify"><span class="i18n-ar">دخول بالكود</span><span class="i18n-en">Sign in with the code</span></button>
+            <p class="start-warn" id="acc-email-warn" hidden></p>
+          </div>
           <p class="acc-or"><span class="i18n-ar">أو بالموبايل</span><span class="i18n-en">or with your phone</span></p>
           <div class="form-grid">
             <div class="field-block">
@@ -183,12 +213,13 @@
         </div>
       </div>
 
+      </div>
     </div>
   </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="start.js?v=17"></script>
+<script src="start.js?v=18"></script>
 <script src="footer.js?v=5" defer></script>
 <script src="assets/lang.js?v=1" defer></script>
 </body>

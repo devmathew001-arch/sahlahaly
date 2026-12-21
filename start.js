@@ -103,25 +103,100 @@ function setStep(n) {
   if (top) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
+
+/* field labels and option text in English; the Arabic string stays the stored value */
+const EN = {
+  "نوع المناسبة": "Event type",
+  "اسم صاحب المناسبة أو العروسين": "Whose occasion, or the couple",
+  "تاريخ المناسبة": "Event date",
+  "المدينة أو القاعة": "City or venue",
+  "عدد الضيوف المتوقع (اختياري)": "Expected guests (optional)",
+  "اسم المطعم أو الكافيه": "Restaurant or cafe name",
+  "النشاط": "Business type",
+  "المنطقة": "Area",
+  "لينك إنستجرام": "Instagram link",
+  "لينك فيسبوك": "Facebook link",
+  "لينك تيك توك": "TikTok link",
+  "عدد فريق العمل": "Team size",
+  "عدد الطلبات المتوقع في اليوم": "Expected orders per day",
+  "إزاي بتوصّل الطلبات": "How do you fulfil orders",
+  "توصيل": "Delivery",
+  "تيك أواي": "Takeaway",
+  "استلام في المكان": "Pick up in place",
+  "اللوجو": "Logo",
+  "صورة الغلاف": "Cover image",
+  "اسم النشاط": "Business name",
+  "نوع النشاط": "Business type",
+  "زفاف": "Wedding",
+  "خطوبة": "Engagement",
+  "عيد ميلاد": "Birthday",
+  "كريسماس": "Christmas",
+  "مناسبة تانية": "Other occasion",
+  "مطعم": "Restaurant",
+  "كافيه": "Cafe",
+  "حلويات": "Sweets",
+  "مخبوزات": "Bakery",
+  "تاني": "Other",
+  "من ١ لـ ٥": "1 to 5",
+  "من ٥ لـ ١٠": "5 to 10",
+  "أكتر من ١٠": "More than 10",
+  "أقل من ٥٠": "Under 50",
+  "من ٥٠ لـ ٢٠٠": "50 to 200",
+  "من ٢٠٠ لـ ٥٠٠": "200 to 500",
+  "أكتر من ٥٠٠": "More than 500",
+  "عيادة": "Clinic",
+  "صالون": "Salon",
+  "مركز تعليمي": "Learning centre",
+  "دعوة مناسبة بلينك، ضيوفك يفتحوها من أي موبايل من غير تحميل.": "An invitation as a link; your guests open it from any phone, with no download.",
+  "منيو بالصور والأسعار بلينك واحد، وطلباتك توصل في مكان واحد.": "A menu with photos and prices in one link, and your orders arrive in one place.",
+  "صفحة حجز بلينك، المواعيد بتتظبط لوحدها وكل حجز يوصلك.": "A booking page as a link; the times sort themselves out and every booking reaches you.",
+  "اختر صورة": "Choose an image",
+  "مفيش صورة مختارة": "No image chosen",
+  "مش عارف أبعت الكود دلوقتي. جرّب تاني.": "I could not send the code right now. Try again.",
+  "اكتب إيميل صح.": "Write a valid email.",
+  "بعتنالك كود على الإيميل. اكتبه في خانة الكود.": "We sent a code to your email. Type it in the code box.",
+  "مش عارف أدخّلك دلوقتي. جرّب تاني.": "I could not sign you in right now. Try again.",
+  "الكود ٦ أرقام على الأقل.": "The code is at least 6 digits.",
+  "الكود مش مظبوط أو انتهت صلاحيته. اطلب كود جديد.": "That code is wrong or expired. Ask for a new one.",
+  "كمّل شروط كلمة السر اللي تحت الخانة.": "Finish the password rules under the field.",
+  "اكتب كلمة السر.": "Write your password.",
+  "اكتب رقم موبايل صح.": "Write a valid phone number.",
+  "الرقم ده عليه حساب بالفعل. اكتب كلمة السر واضغط دخول.": "This number already has an account. Type the password and press sign in.",
+  "الرقم أو كلمة السر مش مظبوطين.": "The number or the password is not right.",
+  "النت قطع. جرّب تاني.": "The connection dropped. Try again.",
+  "استنى ١٠ ثواني وجرّب تاني.": "Wait 10 seconds and try again."
+};
+
+function en(ar) { return EN[ar] || ar; }
+
+function bi(ar) { return '<span class="i18n-ar">' + esc(ar) + '</span><span class="i18n-en">' + esc(en(ar)) + '</span>'; }
+
+function paintSelectOptions() {
+  const isEn = document.documentElement.lang === 'en';
+  document.querySelectorAll('select option[data-ar]').forEach((o) => {
+    o.textContent = isEn ? o.getAttribute('data-en') : o.getAttribute('data-ar');
+  });
+}
+
 function fieldHtml(f) {
   const id = 'f-' + f.name;
-  const label = '<label for="' + id + '">' + esc(f.ar) + '</label>';
+  const label = '<label for="' + id + '">' + bi(f.ar) + '</label>';
   let input;
   if (f.type === 'select') {
     input = '<select id="' + id + '" name="' + f.name + '"' + (f.required ? ' required' : '') + '>' +
-      '<option value="">اختار</option>' +
-      f.options.map((o) => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('') +
+      '<option value="" data-ar="اختار" data-en="Choose">اختار</option>' +
+      f.options.map((o) => '<option value="' + esc(o) + '" data-ar="' + esc(o) + '" data-en="' + esc(en(o)) + '">' + esc(o) + '</option>').join('') +
       '</select>';
   } else if (f.type === 'checkboxes') {
     input = '<div class="check-row" id="' + id + '">' + f.options.map((o) =>
       '<label class="check-pill"><input type="checkbox" name="' + id + '" value="' + esc(o.v) + '" />' +
-      '<span>' + esc(o.ar) + '</span></label>').join('') + '</div>' +
+      '<span>' + bi(o.ar) + '</span></label>').join('') + '</div>' +
       '<div class="pay-rule" id="' + id + '-rule" hidden></div>';
   } else if (f.type === 'file') {
     input = '<div class="file-pick">' +
       '<input class="file-input" id="' + id + '" name="' + f.name + '" type="file" accept="image/png,image/jpeg,image/webp" />' +
-      '<label class="file-btn" for="' + id + '">اختر صورة</label>' +
-      '<span class="file-name" id="' + id + '-name">مفيش صورة مختارة</span>' +
+      '<label class="file-btn" for="' + id + '">' + bi('اختر صورة') + '</label>' +
+      '<span class="file-name" id="' + id + '-name">' + bi('مفيش صورة مختارة') + '</span>' +
       '</div><small class="field-note">PNG أو JPG أو WEBP، أقل من ٤ ميجا.</small>';
   } else {
     input = '<input id="' + id + '" name="' + f.name + '" type="' + (f.type === 'url' ? 'url' : f.type) + '"' +
@@ -164,6 +239,11 @@ function renderFields() {
     { name: 'email', ar: 'الإيميل (اختياري)', type: 'email', required: false }
   ];
   $('fields').innerHTML = (cfg.fields || []).concat(common).map(fieldHtml).join('');
+  paintSelectOptions();
+  if (!window.__optWatch) {
+    window.__optWatch = new MutationObserver(paintSelectOptions);
+    window.__optWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  }
   document.querySelectorAll('input[name="f-fulfilment"]').forEach((c) => c.addEventListener('change', paintPayRule));
   document.querySelectorAll('#fields input[type="file"]').forEach((inp) => {
     inp.addEventListener('change', () => {
@@ -769,6 +849,78 @@ async function accSubmit() {
   btn.disabled = false;
 }
 
+let resendTimer = null;
+let resendUntil = 0;
+
+function emailSay(msg) {
+  const el = $('acc-email-warn');
+  if (!el) return;
+  if (!msg) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  el.innerHTML = bi(msg);
+}
+
+function resendPaint() {
+  const btn = $('acc-send');
+  if (!btn) return;
+  const left = Math.ceil((resendUntil - Date.now()) / 1000);
+  if (left > 0) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="i18n-ar">إعادة إرسال الكود بعد ' + left + '</span><span class="i18n-en">Resend the code in ' + left + '</span>';
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = '<span class="i18n-ar">إعادة إرسال الكود</span><span class="i18n-en">Resend the code</span>';
+  }
+}
+
+function startResend(seconds) {
+  resendUntil = Date.now() + seconds * 1000;
+  clearInterval(resendTimer);
+  resendPaint();
+  resendTimer = setInterval(function () {
+    resendPaint();
+    if (Date.now() >= resendUntil) clearInterval(resendTimer);
+  }, 250);
+}
+
+function accEmailValid() {
+  const v = ($('acc-email').value || '').trim();
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : '';
+}
+
+async function accSendCode() {
+  if (!sb) { emailSay('مش عارف أبعت الكود دلوقتي. جرّب تاني.'); return; }
+  const email = accEmailValid();
+  if (!email) { emailSay('اكتب إيميل صح.'); return; }
+  emailSay('');
+  const btn = $('acc-send');
+  btn.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true } });
+  if (error) {
+    const m = String(error.message || '');
+    emailSay(/after \d+ seconds|rate limit/i.test(m)
+      ? 'استنى ١٠ ثواني وجرّب تاني.'
+      : 'مش عارف أبعت الكود دلوقتي. جرّب تاني.');
+    btn.disabled = false;
+    return;
+  }
+  emailSay('بعتنالك كود على الإيميل. اكتبه في خانة الكود.');
+  startResend(60);
+}
+
+async function accVerifyCode() {
+  if (!sb) { emailSay('مش عارف أدخّلك دلوقتي. جرّب تاني.'); return; }
+  const email = accEmailValid();
+  if (!email) { emailSay('اكتب إيميل صح.'); return; }
+  const token = ($('acc-code').value || '').replace(/\D/g, '');
+  if (token.length < 6) { emailSay('الكود ٦ أرقام على الأقل.'); return; }
+  const { error } = await sb.auth.verifyOtp({ email: email, token: token, type: 'email' });
+  if (error) { emailSay('الكود مش مظبوط أو انتهت صلاحيته. اطلب كود جديد.'); return; }
+  emailSay('');
+  state.account = { email: email };
+  setStep(1);
+}
+
 function accWire() {
   if (!$('acc-go')) return;
   accPaint();
@@ -789,6 +941,12 @@ function accWire() {
       accSay('جوجل مردش. جرّب تاني أو كمّل بالموبايل.');
     }
   });
+  const sendBtn = $('acc-send');
+  if (sendBtn) sendBtn.addEventListener('click', accSendCode);
+  const verifyBtn = $('acc-verify');
+  if (verifyBtn) verifyBtn.addEventListener('click', accVerifyCode);
+  const emailInput = $('acc-email');
+  if (emailInput) emailInput.addEventListener('input', () => emailSay(''));
   $('acc-go').addEventListener('click', accSubmit);
   $('acc-switch').addEventListener('click', () => {
     state.accMode = state.accMode === 'signin' ? 'signup' : 'signin';
@@ -835,7 +993,7 @@ function boot() {
 
   state.system = system;
   document.title = 'ابدأ ' + SYS[system].ar + ' — سهلها لي';
-  $('start-sub').textContent = SYS[system].subAr;
+  $('start-sub').innerHTML = bi(SYS[system].subAr);
   renderFields();
   accWire();
   accBoot();
