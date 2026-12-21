@@ -6,6 +6,7 @@ const app = document.getElementById('app');
 let rid = null, cur = 'EGP';
 
 async function boot() {
+  L.setLang("ar");
   L.initChrome();
   if (!L.getSession()) {
     app.innerHTML = `<div class="card card-pad" style="text-align:center">
