@@ -16,9 +16,9 @@
      light surface (canvas, overscroll, browser chrome) can show through */
   html{background:#04050a}
   .start-page .sz-powered{background:#04050a;color:#8f99ad;opacity:1}
-  .acc-google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;
-    background:#fff;color:#111;border:1px solid rgba(255,255,255,.9);font-weight:700}
-  .acc-google:hover{background:#f3f4f6}
+  .acc-gsi{display:flex;justify-content:center;align-items:center;min-height:44px;margin:0 0 4px}
+  .acc-gsi>div{max-width:100%}
+  .acc-gsi iframe{max-width:100%;border-radius:999px}
   .acc-or{margin:0 0 14px;font-size:12.5px;color:#9a9aa8;text-align:center}
   .start-acc-actions{display:flex;gap:10px;flex-wrap:wrap}
   .start-acc-actions .btn{flex:1 1 0;min-width:150px;justify-content:center}
@@ -110,10 +110,7 @@
         <div class="start-step" data-step="0">
           <h2><span class="i18n-ar">الحساب</span><span class="i18n-en">Your account</span></h2>
           <p class="start-hint" id="acc-hint"><span class="i18n-ar">ادخل بحساب جوجل أو بإيميلك، وهيوصلك كود على الإيميل تدخل بيه. كده نظامك يفضل بتاعك وتقدر ترجع له في أي وقت.</span><span class="i18n-en">Sign in with Google or your email, and a code lands in your inbox. That way the system stays yours and you can come back to it any time.</span></p>
-          <button type="button" class="btn acc-google" id="acc-google">
-            <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.5 17.6 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.2Z"/><path fill="#FBBC05" d="M10.3 28.7a14.6 14.6 0 0 1 0-9.4l-7.8-6.1a24 24 0 0 0 0 21.6l7.8-6.1Z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.6-5.8l-7.6-5.9c-2 1.4-4.8 2.4-8 2.4-6.4 0-11.8-4-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48Z"/></svg>
-            <span class="i18n-ar">كمّل بحساب جوجل</span><span class="i18n-en">Continue with Google</span>
-          </button>
+          <div class="acc-gsi" id="acc-google"></div>
           <p class="acc-or"><span class="i18n-ar">أو بالبريد الإلكتروني</span><span class="i18n-en">or with your email</span></p>
           <div class="acc-email" id="acc-email-wrap">
             <div class="acc-grid">
@@ -205,8 +202,9 @@
   </div>
 </main>
 
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="start.js?v=19"></script>
+<script src="start.js?v=20"></script>
 <script src="footer.js?v=5" defer></script>
 <script src="assets/lang.js?v=1" defer></script>
 </body>

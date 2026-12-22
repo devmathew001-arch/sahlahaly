@@ -8,6 +8,9 @@ const SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 
 /* the same client the systems use, so the session a customer opens here is the
    one his own dashboard finds when it loads */
+/* our own Google OAuth client: the consent popup names sahlahaly.com,
+   not the database host, because the origin is our domain */
+const GOOGLE_CLIENT_ID = '721404423192-2jle5n9277didqb5soofp6u7ahm2hart.apps.googleusercontent.com';
 const sb = (window.supabase && window.supabase.createClient)
   ? window.supabase.createClient(SB_URL, SB_KEY)
   : null;
@@ -760,6 +763,16 @@ async function send() {
 
 /* ------------------------------------------------------------- account -- */
 
+// Nothing customer-facing may print a backend host, a project ref or a URL.
+function safe(msg) {
+  return String(msg == null ? '' : msg)
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/[a-z0-9-]*supabase[a-z0-9.-]*/gi, '')
+    .replace(/\b[a-z]{20}\b/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function accSay(msg) {
   const el = $('acc-warn');
   if (!el) return;
@@ -834,7 +847,7 @@ async function accSubmit() {
       } else if (/Password should/i.test(m)) {
         accSay('كلمة السر ٦ حروف على الأقل.');
       } else {
-        accSay('مش عارف أكمّل بالحساب دلوقتي: ' + m);
+        accSay('مش عارف أكمّل بالحساب دلوقتي. جرّب تاني.');
       }
       btn.disabled = false;
       return;
@@ -925,26 +938,57 @@ async function accVerifyCode() {
   setStep(1);
 }
 
+/* Google sign-in without leaving our domain: Google Identity Services opens a
+   popup that names sahlahaly.com, hands back an ID token, and Supabase accepts
+   that token directly. No Supabase callback URL ever appears to the customer. */
+function googleButton(box) {
+  let tries = 0;
+  const paint = () => {
+    const g = window.google && window.google.accounts && window.google.accounts.id;
+    if (!g) {
+      if (++tries < 25) { setTimeout(paint, 400); return; }
+      box.hidden = true;
+      return;
+    }
+    const ar = document.documentElement.lang !== 'en';
+    g.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      ux_mode: 'popup',
+      auto_select: false,
+      cancel_on_tap_outside: true,
+      locale: ar ? 'ar' : 'en',
+      callback: async (resp) => {
+        if (!resp || !resp.credential) return;
+        if (!sb) { accSay('مش عارف أفتح الحساب دلوقتي. جرّب تاني.'); return; }
+        const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: resp.credential });
+        if (error) { accSay('جوجل مردش. جرّب تاني أو كمّل بالإيميل.'); return; }
+        accSay('');
+        state.account = state.account || {};
+        setStep(1);
+      }
+    });
+    g.renderButton(box, {
+      type: 'standard',
+      theme: 'filled_white',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'pill',
+      logo_alignment: 'center',
+      locale: ar ? 'ar' : 'en',
+      width: Math.min(400, Math.max(240, Math.floor(box.clientWidth || 320)))
+    });
+  };
+  paint();
+}
+
 function accWire() {
-  if (!$('acc-google') && !$('acc-email')) return;
+  if (!$('acc-email')) return;
   accPaint();
   passPaint();
   const passInput = $('acc-pass');
   if (passInput) passInput.addEventListener('input', passPaint);
-  const gbtn = $('acc-google');
-  if (gbtn) gbtn.addEventListener('click', async () => {
-    if (!sb) { accSay('مش عارف أفتح جوجل دلوقتي. جرّب تاني.'); return; }
-    try {
-      const back = location.origin + location.pathname;
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: back, queryParams: { prompt: 'select_account' } }
-      });
-      if (error) accSay('جوجل مردش. جرّب تاني أو كمّل بالموبايل.');
-    } catch (e) {
-      accSay('جوجل مردش. جرّب تاني أو كمّل بالموبايل.');
-    }
-  });
+  const gbox = $('acc-google');
+  if (gbox) googleButton(gbox);
   const sendBtn = $('acc-send');
   if (sendBtn) sendBtn.addEventListener('click', accSendCode);
   const verifyBtn = $('acc-verify');

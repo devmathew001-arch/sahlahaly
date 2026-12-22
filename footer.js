@@ -88,6 +88,7 @@
     mail.className = 'sz-mail';
     var prices = link('/prices', 'الأسعار');
     var terms = link('/terms', 'الشروط');
+    var privacy = link('/privacy', 'الخصوصية');
     var contact = link('/contact', 'تواصل');
     var refund = link('/refund', 'الاسترجاع');
     var support = link(CONTACT.support, 'الدعم الفني');
@@ -101,6 +102,7 @@
     bar.appendChild(prices);
     bar.appendChild(sep());
     bar.appendChild(terms);
+    bar.appendChild(privacy);
     bar.appendChild(sep());
     bar.appendChild(contact);
     bar.appendChild(sep());
