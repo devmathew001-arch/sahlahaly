@@ -2117,15 +2117,17 @@ function viewTeacherSignup() {
   if (step === 6) {
     var chosen = PLANS.filter(function (x) { return x.key === (d.planKey || 'p30'); })[0] || PLANS[0];
     var tr6 = (window.SAH && window.SAH.settings && window.SAH.settings.transfer) || {};
-    body += '<div data-step="6">' +
-      '<p class="muted-line" style="margin:0 0 12px">حوّل ' + chosen.monthly + ' ج.م لباقة ' + chosen.cap + ' طالب، وارفع صورة التحويل. أول ما نتأكد منه نظامك بيفتح.</p>' +
-      transferBox(tr6) +
-      '<div class="field-block" style="margin-top:12px"><label for="wiz-receipt">صورة التحويل</label>' +
-        '<input type="file" id="wiz-receipt" accept="image/*,application/pdf" data-receipt="1" />' +
-        '<p class="muted-line" id="wiz-receipt-name" style="margin:6px 0 0">' +
-          (ui.receiptFile ? 'الملف جاهز: ' + esc(ui.receiptFile.name) : 'صورة من التحويل أو إشعار إنستاباي.') + '</p>' +
-      '</div>' +
-    '</div>';
+    body += hasTransfer(tr6)
+      ? '<div data-step="6">' +
+          '<p class="muted-line" style="margin:0 0 12px">حوّل ' + chosen.monthly + ' ج.م لباقة ' + chosen.cap + ' طالب، وارفع صورة التحويل. أول ما نتأكد منه نظامك بيفتح.</p>' +
+          transferBox(tr6) +
+          '<div class="field-block" style="margin-top:12px"><label for="wiz-receipt">صورة التحويل</label>' +
+            '<input type="file" id="wiz-receipt" accept="image/*,application/pdf" data-receipt="1" />' +
+            '<p class="muted-line" id="wiz-receipt-name" style="margin:6px 0 0">' +
+              (ui.receiptFile ? 'الملف جاهز: ' + esc(ui.receiptFile.name) : 'صورة من التحويل أو إشعار إنستاباي.') + '</p>' +
+          '</div>' +
+        '</div>'
+      : '<div data-step="6">' + arrangeCard() + '</div>';
   }
   if (step === 1) {
     body += '<div data-step="1">' +
@@ -3942,11 +3944,36 @@ function applyDbPlans() {
    plan, transfer, upload the receipt, and the owner approves it in the
    console. Until that approval the account exists and the plan is visible, but
    the system itself stays closed. */
+function supportBits() {
+  var l = (window.SAH && window.SAH.settings && window.SAH.settings.links) || {};
+  var wa = String(l.whatsapp || '201289301046').replace(/\D/g, '') || '201289301046';
+  return { wa: wa, email: l.email || 'support@sahlahaly.com', local: wa.indexOf('20') === 0 ? '0' + wa.slice(2) : wa };
+}
+
+/* the owner has not published transfer details yet: that is a normal state,
+   not a wall. Nothing here is blank and nobody is asked for a receipt they
+   cannot produce; the payment is arranged with the team on the contacts below */
+function hasTransfer(tr) {
+  tr = tr || {};
+  return !!(tr.bank_name || tr.account_number || tr.instapay);
+}
+
+function arrangeCard() {
+  var s = supportBits();
+  return '<div class="t-card" style="padding:16px 18px;border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.1)">' +
+    '<b style="display:block;margin-bottom:8px">الدفع بيترتب مع فريق سهلهالي</b>' +
+    '<p class="muted-line" style="margin:0 0 12px">مفيش دفع أونلاين متوصل لسه، ومش هنطلب منك تحوّل دلوقتي. كمّل التسجيل عادي: طلبك بيتسجل باسمك وبالباقة اللي اخترتها، وفريق سهلهالي بيكلمك على الرقم اللي كتبته ويظبط معاك الدفع. مفيش فلوس بتتخصم دلوقتي.</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<a class="btn btn-glass btn-sm" href="tel:+' + s.wa + '">اتصل بينا · <b dir="ltr">' + s.local + '</b></a>' +
+      '<a class="btn btn-glass btn-sm" href="mailto:' + s.email + '">إيميل · <b dir="ltr">' + s.email + '</b></a>' +
+      '<a class="btn btn-glass btn-sm" href="https://wa.me/' + s.wa + '" target="_blank" rel="noopener noreferrer">واتساب</a>' +
+    '</div>' +
+  '</div>';
+}
+
 function transferBox(tr) {
   tr = tr || {};
-  if (!tr.bank_name && !tr.account_number && !tr.instapay) {
-    return '<div class="t-card" style="padding:14px"><p class="muted-line" style="margin:0">بيانات التحويل هتظهر هنا. لو مش ظاهرة كلّمنا على واتساب.</p></div>';
-  }
+  if (!hasTransfer(tr)) return arrangeCard();
   function row(label, value, ltr) {
     return value ? '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.08)"><span style="color:var(--muted);font-size:.78rem">' + label + '</span><b style="font-size:.88rem;font-weight:500"' + (ltr ? ' dir="ltr"' : '') + '>' + esc(value) + '</b></div>' : '';
   }
@@ -4009,11 +4036,13 @@ function viewTeacherPending(t) {
   var plan = PLANS.filter(function (x) { return x.key === p.key; })[0] || PLANS[0];
   var pay = t.pay && t.pay.sub ? t.pay.sub : null;
   var tr = (window.SAH && window.SAH.settings && window.SAH.settings.transfer) || {};
-  var state = !pay
-    ? 'مفيش طلب دفع متسجل على الحساب ده لسه.'
-    : (pay.status === 'paid'
-      ? 'وصلنا إثبات التحويل ومستنيين مراجعته. أول ما يتأكد نظامك بيفتح على طول.'
-      : 'الطلب متسجل ومستني إثبات التحويل.');
+  var state = !hasTransfer(tr)
+    ? 'الدفع بيترتب مع فريق سهلهالي، وفريقنا هيكلمك على رقمك يظبط معاك الدفع.'
+    : (!pay
+      ? 'مفيش طلب دفع متسجل على الحساب ده لسه.'
+      : (pay.status === 'paid'
+        ? 'وصلنا إثبات التحويل ومستنيين مراجعته. أول ما يتأكد نظامك بيفتح على طول.'
+        : 'الطلب متسجل ومستني إثبات التحويل.'));
   function row(label, value) {
     return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.08)"><span style="color:var(--muted);font-size:.78rem">' + label + '</span><b style="font-size:.88rem;font-weight:500;text-align:end">' + value + '</b></div>';
   }
@@ -4033,12 +4062,14 @@ function viewTeacherPending(t) {
       row('حالة الدفع', pay && pay.status === 'paid' ? 'التحويل وصل' : 'مستني التحويل') +
     '</div>' +
     transferBox(tr) +
-    '<div class="field-block" style="margin-top:14px"><label for="pending-receipt">صورة التحويل</label>' +
-      '<input type="file" id="pending-receipt" accept="image/*,application/pdf" data-receipt="1" />' +
-      '<p class="muted-line" id="wiz-receipt-name" style="margin:6px 0 0">ارفع صورة التحويل، وأول ما نتأكد منه نظامك بيفتح.</p>' +
-    '</div>' +
+    (hasTransfer(tr)
+      ? '<div class="field-block" style="margin-top:14px"><label for="pending-receipt">صورة التحويل</label>' +
+          '<input type="file" id="pending-receipt" accept="image/*,application/pdf" data-receipt="1" />' +
+          '<p class="muted-line" id="wiz-receipt-name" style="margin:6px 0 0">ارفع صورة التحويل، وأول ما نتأكد منه نظامك بيفتح.</p>' +
+        '</div>'
+      : '') +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
-      '<button type="button" class="btn btn-solid" data-act="pending-proof">ارفع الإثبات وابعته</button>' +
+      (hasTransfer(tr) ? '<button type="button" class="btn btn-solid" data-act="pending-proof">ارفع الإثبات وابعته</button>' : '') +
       (t.slug ? '<a class="btn btn-glass" href="#/t/' + esc(t.slug) + '">شوف صفحتك</a>' : '') +
     '</div>' +
   '</section>' + noteBox('نظامك مش مفتوح لحد ما التحويل يتأكد. بياناتك محفوظة ومش هتضيع.');
@@ -8760,7 +8791,7 @@ function newActs(el, act, id) {
     }
     if (cur === 2 && !(ui.wizStages || []).length) { ui.err.stages = 'اكتب مرحلة واحدة على الأقل، واضغط +.'; ok = false; }
     if (cur === 3 && !snap['t-photo']) { ui.err['t-photo'] = 'ارفع صورتك.'; ok = false; }
-    if (cur === 6 && !ui.receiptFile) { ui.err.receipt = 'ارفع صورة التحويل.'; ok = false; }
+    if (cur === 6 && hasTransfer((window.SAH && window.SAH.settings && window.SAH.settings.transfer) || {}) && !ui.receiptFile) { ui.err.receipt = 'ارفع صورة التحويل.'; ok = false; }
     ui.draft = Object.assign({}, ui.draft || {}, snap);
     if (!ok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
     ui.wizStep = dcur + 1; render(); return true;

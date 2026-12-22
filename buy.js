@@ -444,6 +444,8 @@ function wirePayMethod() {
     }
     const on = chosen && transferOk;
     box.hidden = !on;
+    const fb = document.getElementById('pay-fallback');
+    if (fb) fb.hidden = transferOk;
     const subAr = document.getElementById('submit-ar');
     const subEn = document.getElementById('submit-en');
     if (subAr) subAr.textContent = on ? 'ابعت الطلب مع إثبات التحويل' : 'ابعت الطلب على واتساب';
