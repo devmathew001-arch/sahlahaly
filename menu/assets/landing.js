@@ -129,11 +129,17 @@ function openAuth(mode) {
 }
 
 document.getElementById('langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; L.store.set('lang', lang); paint(); };
-document.getElementById('loginBtn').onclick = () => openAuth('signin');
+window.szOpenPassword = () => openAuth('signin');
+document.getElementById('loginBtn').onclick = () => {
+  if (L.getSession() && window.szGoSystem) { window.szGoSystem(); return; }
+  if (window.szEnterSystem) { window.szEnterSystem(); return; }
+  openAuth('signin');
+};
 document.getElementById('ctaSignup').onclick = () => openAuth('signup');
 document.getElementById('authClose').onclick = () => document.getElementById('authScrim').classList.add('hide');
 document.getElementById('authScrim').onclick = e => { if (e.target.id === 'authScrim') e.currentTarget.classList.add('hide'); };
 
 L.initChrome();
 paint();
-if (L.getSession()) { document.getElementById('loginBtn').textContent = tr('لوحة المطعم', 'Dashboard'); document.getElementById('loginBtn').onclick = () => location.href = './app.html'; }
+if (L.getSession()) { document.getElementById('loginBtn').textContent = tr('لوحة المطعم', 'Dashboard'); }
+if (new URLSearchParams(location.search).get('pw') === '1') { openAuth('signin'); }

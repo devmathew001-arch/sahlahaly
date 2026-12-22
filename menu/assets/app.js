@@ -58,7 +58,19 @@ async function route() {
 
 async function boot() {
   L.initChrome();
-  if (!L.getSession()) { location.href = './index.html'; return; }
+  if (!L.getSession()) {
+    $('#pageTitle').textContent = (document.documentElement.lang === 'en' ? 'Enter your system' : 'ادخل نظامك');
+    $('#view').innerHTML = '<div class="card card-pad"><div class="empty"><b>' + (document.documentElement.lang === 'en' ? 'Enter your system' : 'ادخل نظامك') + '</b>'
+      + '<p>' + (document.documentElement.lang === 'en' ? 'Sign in to open your restaurant.' : 'سجّل دخولك وافتح مطعمك.') + '</p>'
+      + '<button class="btn primary" id="szGate">' + (document.documentElement.lang === 'en' ? 'Sign in' : 'ادخل نظامك') + '</button></div></div>';
+    var gate = function () {
+      if (window.szEnterSystem) { window.szEnterSystem({ onDone: function () { location.reload(); } }); return; }
+      location.href = './index.html?pw=1';
+    };
+    $('#szGate').onclick = gate;
+    setTimeout(gate, 60);
+    return;
+  }
   renderNav();
   $('#btnTheme').innerHTML = L.getTheme() === 'dark' ? L.ic('sun') : L.ic('moon');
   $('#btnLang').innerHTML = `<span class="tiny" style="font-weight:800">${L.getLang() === 'ar' ? 'EN' : 'ع'}</span>`;
