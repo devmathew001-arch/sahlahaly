@@ -46,10 +46,10 @@
   </main>
 </div>
 <script src="./assets/vendor/qrcode.min.js"></script>
-<script>try{var B='33',k='shm:build';if(localStorage.getItem(k)!==B){localStorage.setItem(k,B);if(!location.search.includes('b='+B))location.replace(location.pathname+'?b='+B+location.hash);}}catch(e){}</script>
+<script>try{var B='33',k='shm:build';var u=new URLSearchParams(location.search);if(u.get('b')!==B){localStorage.setItem(k,B);u.set('b',B);location.replace(location.pathname+'?'+u.toString()+location.hash);}}catch(e){}</script>
 <script src="../assets/pay.js?v=3"></script>
 <script src="/assets/entry.js?v=3" data-system="menu"></script>
-<script type="module" src="./assets/app.js?v=13"></script>
+<script type="module" src="./assets/app.js?v=14"></script>
 <script src="../assets/bot-link.js?v=4" defer></script>
 </body>
 </html>
