@@ -221,7 +221,7 @@ function sbHdr(extra) {
 }
 /* ---------- sign in: Google only, with an email code behind a flag ---------- */
 
-var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+var GOOGLE_CLIENT_ID = '721404423192-2jle5n9277didqb5soofp6u7ahm2hart.apps.googleusercontent.com';
 var EMAIL_CODE_READY = true;   /* any normal email works: Google, or a link/code to that inbox */
 var gisLoading = false;
 var PENDKEY = 'sahlahaly.pending.v1';

@@ -8,7 +8,7 @@
 
 const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const K = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
-const GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = '721404423192-2jle5n9277didqb5soofp6u7ahm2hart.apps.googleusercontent.com';
 const SKEY = 'sah.admin.session';
 const TZ = 'Africa/Cairo';
 

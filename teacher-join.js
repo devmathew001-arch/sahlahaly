@@ -1492,8 +1492,8 @@
       var uid = authUid;
       return sbMine('/rest/v1/teachers?select=id,slug&user_id=eq.' + uid, 'GET', null).then(function (mine) {
         if (mine.ok && Array.isArray(mine.body) && mine.body.length) {
-          showWarn(t('الإيميل ده عليه حساب بالفعل، والحساب الواحد بيبقى لنظام واحد. فتحنالك نظامك الموجود بدل ما نعمل واحد تاني.',
-            'That email already has an account, and one account is one system. We opened your existing system instead of making a second one.'));
+          showWarn(t('الإيميل ده عليه حساب بالفعل، فمفيش حساب جديد اتعمل ومفيش تجربة جديدة اتفتحت. فتحنالك نظامك الموجود دلوقتي.',
+            'That email already has an account, so no new account and no new trial were made. We are opening your existing system now.'));
           try {
             localStorage.setItem(SESS_KEY, JSON.stringify({ role: 'teacher', id: mine.body[0].id, tok: tok, uid: uid, ref: authRef || null }));
             setTimeout(function () { location.href = APP + '#/teacher/overview'; }, 1200);
@@ -1529,6 +1529,18 @@
         return sbMine('/rest/v1/teachers', 'POST', [row], { Prefer: 'return=representation' }).then(function (ins) {
           if (!ins.ok) {
             try { console.warn('teacher insert failed', ins.status, ins.body); } catch (e) {}
+            var dupCode = String((ins.body && ins.body.code) || '');
+            if (ins.status === 409 || dupCode === '23505') {
+              showWarn(t('الإيميل ده عليه حساب بالفعل، فمفيش حساب جديد اتعمل. فتحنالك نظامك الموجود دلوقتي.',
+                'That email already has an account, so no new account was made. We are opening your existing system now.'));
+              return sbMine('/rest/v1/teachers?select=id&user_id=eq.' + uid, 'GET', null).then(function (again) {
+                var row = (again.ok && again.body && again.body[0]) || null;
+                if (!row) { resetSend(); return null; }
+                try { localStorage.setItem(SESS_KEY, JSON.stringify({ role: 'teacher', id: row.id, tok: authTok, uid: uid, ref: authRef || null })); } catch (e) {}
+                setTimeout(function () { location.href = APP + '#/teacher/overview'; }, 1200);
+                return null;
+              });
+            }
             showWarn(authProblem(ins)
               ? t('جلستك انتهت، وبنجددها ونحاول تاني. لو الرسالة دي فضلت ظاهرة، اضغط تسجيل الدخول بجوجل من الأول وبعدها «فعّل وافتح نظامي».',
                   'Your session ended and we are renewing it and trying again. If this stays on screen, sign in with Google again, then press activate.')
