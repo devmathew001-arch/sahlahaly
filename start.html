@@ -59,6 +59,18 @@
   .hw-fine{font-size:12px;color:#9a9aa8;padding-bottom:12px;line-height:1.6}
   .pay-off{border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.1);color:#fde68a;
     border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.7;margin-bottom:14px}
+  .start-dots[hidden]{display:none}
+  .pay-arrange{border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.1);border-radius:16px;
+    padding:16px 18px;margin-bottom:16px}
+  .pay-arrange>b{display:block;font-size:15px;color:#fff;margin-bottom:8px}
+  .pay-arrange p{margin:0 0 12px;font-size:13.5px;line-height:1.85;color:#d8d8e4}
+  .pay-contact{display:flex;flex-wrap:wrap;gap:8px}
+  .pay-contact a{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e9e9f2;
+    font-size:13px;text-decoration:none;transition:background .16s,border-color .16s}
+  .pay-contact a:hover{background:rgba(255,255,255,.09);border-color:rgba(139,92,246,.5)}
+  .pay-contact a span{color:#9a9aa8}
+  .pay-contact a b{color:#fff;font-variant-numeric:tabular-nums}
 </style>
 
 <script src="site.js?v=4"></script>
@@ -164,10 +176,10 @@
 
         <div class="start-step" data-step="4" hidden>
           <h2><span class="i18n-ar">٤ · الدفع</span><span class="i18n-en">4 · Payment</span></h2>
-          <p class="start-hint"><span class="i18n-ar">قبل ما تحوّل، اقرا <a href="/refund" style="color:#9dc0ff;text-decoration:underline">سياسة الاسترجاع</a>.</span><span class="i18n-en">Before you transfer, read the <a href="/refund" style="color:#9dc0ff;text-decoration:underline">refund policy</a>.</span></p>
+          <p class="start-hint" id="refund-hint"><span class="i18n-ar">قبل ما تحوّل، اقرا <a href="/refund" style="color:#9dc0ff;text-decoration:underline">سياسة الاسترجاع</a>.</span><span class="i18n-en">Before you transfer, read the <a href="/refund" style="color:#9dc0ff;text-decoration:underline">refund policy</a>.</span></p>
           <div id="transfer-box"></div>
           <div class="form-grid">
-            <div class="field-block">
+            <div class="field-block" id="ref-block">
               <label for="ref"><span class="i18n-ar">رقم التحويل أو ملاحظة (اختياري)</span><span class="i18n-en">Transfer reference or note (optional)</span></label>
               <input id="ref" name="ref" type="text" />
             </div>
@@ -204,7 +216,7 @@
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="start.js?v=20"></script>
+<script src="start.js?v=21"></script>
 <script src="footer.js?v=5" defer></script>
 <script src="assets/lang.js?v=1" defer></script>
 </body>

@@ -446,18 +446,72 @@ async function payCreate() {
   }
 }
 
+/* where to send a customer who has to arrange payment with the team */
+function support() {
+  const l = (window.SAH && window.SAH.settings && window.SAH.settings.links) || {};
+  const wa = String(l.whatsapp || '201289301046').replace(/\D/g, '') || '201289301046';
+  const email = l.email || 'support@sahlahaly.com';
+  const local = wa.indexOf('20') === 0 ? '0' + wa.slice(2) : wa;
+  return { wa: wa, email: email, local: local };
+}
+
+/* No transfer details on file is a normal state, not an error: the pay step
+   must never sit blank or dead-end. The order is still filed, the system still
+   opens, and the money is arranged with the team on the number and address
+   below. Nothing here shows a backend error or an empty field. */
+function arrangeBlock() {
+  const s = support();
+  return '<div class="pay-arrange">' +
+    '<b>الدفع بيترتب مع فريق سهلهالي</b>' +
+    '<p>مفيش دفع أونلاين متوصل لسه، ومش هنطلب منك تحوّل دلوقتي. اضغط «افتح نظامي»: طلبك بيتسجل باسمك وبالباقة اللي اخترتها، ونظامك بيفتح على طول، وفريق سهلهالي بيكلمك على الرقم اللي كتبته ويظبط معاك الدفع. مفيش فلوس بتتخصم في الخطوة دي.</p>' +
+    '<div class="pay-contact">' +
+      '<a href="tel:+' + s.wa + '"><span>اتصل بينا</span><b dir="ltr">' + s.local + '</b></a>' +
+      '<a href="mailto:' + s.email + '"><span>إيميل</span><b dir="ltr">' + s.email + '</b></a>' +
+      '<a href="https://wa.me/' + s.wa + '" target="_blank" rel="noopener"><span>واتساب</span><b>كلّمنا دلوقتي</b></a>' +
+    '</div>' +
+  '</div>';
+}
+
+/* the note field and the refund line only make sense when there is something
+   to transfer; with no transfer details the step shows neither */
+function payChrome(show) {
+  const rh = document.getElementById('refund-hint');
+  const rb = document.getElementById('ref-block');
+  if (rh) rh.hidden = !show;
+  if (rb) rb.hidden = !show;
+}
+
 function renderTransfer() {
   const box = $('transfer-box');
   const t = bankDetails();
   const p = chosenPlan();
   const price = previewTotal();
 
-  /* the endpoint prices the purchase; the browser only sends ids */
+  /* the endpoint prices the purchase; the browser only sends ids. A slow or
+     silent endpoint still has to leave a usable step behind it. */
   box.innerHTML = '<p class="start-hint">بنجهز الدفع…</p>';
+  let settled = false;
+  const slow = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    state.session = null;
+    state.gatewayOff = true;
+    paintPay({ ok: false, error: 'slow' });
+  }, 12000);
   payCreate().then((res) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(slow);
     state.session = res.ok ? res : null;
     state.gatewayOff = !res.ok && res.error === 'gateway_off';
     paintPay(res);
+  }).catch(() => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(slow);
+    state.session = null;
+    state.gatewayOff = true;
+    paintPay({ ok: false, error: 'network' });
   });
 }
 
@@ -466,9 +520,7 @@ function paintPay(res) {
   const t = bankDetails();
   const p = chosenPlan();
   const price = previewTotal();
-  const offBanner = state.gatewayOff
-    ? '<div class="pay-off"><b>الدفع الأونلاين مش متوصل لسه.</b><br>بوابة الدفع على حساب سهلهالي نفسه محتاجة تتوصل مرة واحدة. لحد ما تتوصل، الطلب بيتسجل ومفيش أي فلوس بتتخصم، وهنكلمك نرتب الدفع.</div>'
-    : '';
+  const offBanner = '';
 
   if (state.session) {
     box.innerHTML = offBanner +
@@ -480,12 +532,14 @@ function paintPay(res) {
     $('send').innerHTML = '<span class="i18n-ar">ادفع وافتح نظامي</span><span class="i18n-en">Pay and open my system</span>';
     $('proof-block').hidden = true;
     $('proof').required = false;
+    payChrome(true);
     return;
   }
+  /* an endpoint that is off or slow falls through to the transfer path below,
+     and from there to the arrange block: the customer is never shown a
+     backend error code */
   if (state.gatewayOff) {
-    /* fall through to the transfer path below, with the reason on screen */
-  } else if (res && res.error && res.error !== 'no_plan') {
-    box.innerHTML = '<div class="pay-off"><b>الدفع مش راضي يفتح دلوقتي.</b><br>الرد: <span dir="ltr">' + esc(res.error) + '</span></div>';
+    /* the transfer path or the arrange block below owns the copy */
   }
   if (state.payLink) {
     box.innerHTML = '<p class="start-hint">الدفع على لينك آمن. اضغط «ادفع وافتح نظامي»: بيتفتح لينك الدفع في تاب جديد، وطلبك بيتسجل عندنا مستني تأكيد الدفع، ونظامك بيفتح على طول في نفس الوقت.</p>' +
@@ -494,20 +548,23 @@ function paintPay(res) {
     $('send').innerHTML = '<span class="i18n-ar">ادفع وافتح نظامي</span><span class="i18n-en">Pay and open my system</span>';
     $('proof-block').hidden = true;
     $('proof').required = false;
+    payChrome(true);
     return;
   }
   if (!t) {
-    box.innerHTML = offBanner + '<p class="start-hint">مفيش دفع أونلاين متوصل عندنا لسه، ومش هنطلب منك تحوّل دلوقتي. اضغط «افتح نظامي»: طلبك بيتسجل باسمك وبالباقة اللي اخترتها مستني الدفع، ونظامك بيفتح على طول، وبنكلمك على الرقم اللي كتبته نرتب الدفع. مفيش فلوس بتتخصم في الخطوة دي.</p>';
+    box.innerHTML = offBanner + arrangeBlock();
     $('send').disabled = false;
     $('send').innerHTML = '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span>';
     $('proof-block').hidden = true;
     $('proof').required = false;
+    payChrome(false);
     return;
   }
   $('send').disabled = false;
   $('send').innerHTML = '<span class="i18n-ar">ابعت الطلب مع إثبات التحويل</span><span class="i18n-en">Send the request with the transfer proof</span>';
   $('proof-block').hidden = false;
   $('proof').required = true;
+  payChrome(true);
   const rows = [
     t.bank_name ? ['البنك', t.bank_name] : null,
     t.account_name ? ['اسم الحساب', t.account_name] : null,
@@ -722,7 +779,7 @@ async function send() {
       esc(out.plan_label || plan.name_ar || '') + ' بمبلغ <b>' + money(out.amount) + ' ج.م</b>. ' +
       (file
         ? 'الطلب مستني موافقة صاحب النظام على التحويل، وأول ما يتقبل هيوصلك تأكيد على ' + esc(d.phone || d.email || '') + '.'
-        : 'الدفع بالتحويل مش متظبط عندنا لسه، فمفيش فلوس اتخصمت. الطلب محفوظ ومستني، وهنكلمك على ' + esc(d.phone || d.email || '') + ' نرتب معاك التحويل.');
+        : 'الدفع بيترتب مع فريق سهلهالي، فمفيش فلوس اتخصمت. طلبك محفوظ، وفريق سهلهالي هيكلمك على ' + esc(d.phone || d.email || '') + ' يظبط معاك الدفع. لو مستعجل: ' + esc(support().local) + ' أو ' + esc(support().email) + '.');
     if (SYS[state.system].provision === 'bookings') {
       /* the booking system is its own app with its own database and login:
          a buyer who just paid creates it in the wizard, which ends by signing
@@ -740,7 +797,7 @@ async function send() {
       $('done-head').textContent = 'نظامك فتح';
       $('done-body').innerHTML =
         'المنيو بتاع <b>' + biz + '</b> جاهز على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
-        'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
+        'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، والدفع بيترتب مع فريق سهلهالي على الرقم اللي كتبته. لو مستعجل: ' + esc(support().local) + ' أو ' + esc(support().email) + '.') +
         ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
       $('done-actions').innerHTML =
         '<a class="btn btn-solid" href="/demo/dashboard">' +
