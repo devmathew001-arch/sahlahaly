@@ -3,6 +3,10 @@
    Auth + PostgREST client (schema: menu), i18n, UI kit, charts, QR
    ========================================================================= */
 
+import { isDemo, handle as demoHandle, DEMO_SESSION } from './demo.js?v=1';
+
+export { isDemo };
+
 export const CFG = {
   url: 'https://jnyyjbezwmmliosktxsa.supabase.co',
   key: 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J',
@@ -20,6 +24,8 @@ export const store = LS;
 
 /* ------------------------------------------------------------------- auth */
 let session = LS.get('session', null);
+/* demo mode never reads, writes or upgrades a real session */
+if (isDemo()) session = DEMO_SESSION;
 let refreshTimer = null;
 
 export function getSession() { return session; }
@@ -93,6 +99,7 @@ function authError(r) {
 export function signOut() {
   const t = session?.access_token;
   if (t) raw('/auth/v1/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(() => {});
+  if (isDemo()) { location.href = '/menu/index.html'; return; }
   persist(null);
   location.href = './index.html';
 }
@@ -109,6 +116,10 @@ function qs(params) {
 }
 
 async function call(path, { method = 'GET', body, prefer, retry = true, auth = true } = {}) {
+  if (isDemo()) {
+    if (method !== 'GET') toast('ده عرض تجريبي — التعديلات مش بتتحفظ.', 'info');
+    return demoHandle(path, method, body);
+  }
   const headers = {
     apikey: CFG.key,
     'Accept-Profile': CFG.schema,

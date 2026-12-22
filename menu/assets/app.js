@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=55';
-import { state, VIEWS } from './views.js?v=11';
+import * as L from './lib.js?v=56';
+import { state, VIEWS } from './views.js?v=12';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -72,6 +72,23 @@ async function boot() {
     return;
   }
   renderNav();
+  if (L.isDemo()) {
+    const st = document.createElement('style');
+    st.textContent = '.demo-ribbon{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:14px;' +
+      'background:linear-gradient(90deg,rgba(193,97,58,.12),rgba(138,59,34,.06));border:1px solid rgba(193,97,58,.28);font-size:13px;color:var(--ink)}' +
+      '.demo-ribbon b{background:#C1613A;color:#fff;padding:3px 9px;border-radius:99px;font-size:11.5px;letter-spacing:.2px}' +
+      '.demo-ribbon span{color:var(--muted)}.demo-ribbon a{margin-inline-start:auto;font-weight:800;color:#C1613A;text-decoration:none;white-space:nowrap}';
+    document.head.appendChild(st);
+    const bar = document.createElement('div');
+    bar.className = 'demo-ribbon';
+    bar.innerHTML = '<b>' + (document.documentElement.lang === 'en' ? 'Demo' : 'عرض تجريبي') + '</b>' +
+      '<span>' + (document.documentElement.lang === 'en'
+        ? 'Sample data for a made-up restaurant. Nothing is saved.'
+        : 'بيانات نموذجية لمطعم افتراضي — مفيش حساب حقيقي ومفيش حفظ.') + '</span>' +
+      '<a href="/menu/index.html">' + (document.documentElement.lang === 'en' ? 'Back to the site' : 'ارجع للموقع') + '</a>';
+    const host = document.querySelector('.main');
+    if (host) host.prepend(bar);
+  }
   $('#btnTheme').innerHTML = L.getTheme() === 'dark' ? L.ic('sun') : L.ic('moon');
   $('#btnLang').innerHTML = `<span class="tiny" style="font-weight:800">${L.getLang() === 'ar' ? 'EN' : 'ع'}</span>`;
   $('#btnLogout').innerHTML = L.ic('logout');
