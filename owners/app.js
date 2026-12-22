@@ -104,27 +104,37 @@ function loginView(message) {
       '<div class="gate-card">' +
         '<div class="gate-mark">سهلها لي</div>' +
         '<h1>لوحة المالك</h1>' +
-        '<p class="muted">دخول المالك بس. لينك على الإيميل. مفيش كلمة سر بتتكتب هنا.</p>' +
+        '<p class="muted">دخول المالك بس. بنبعت كود ٦ أرقام ولينك على إيميل المالك، وتدخل بأي واحد فيهم. مفيش كلمة سر بتتكتب هنا.</p>' +
         '<label for="em">إيميل المالك</label>' +
         '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" />' +
-        '<button id="go" class="btn wide">ابعتلي لينك الدخول</button>' +
+        '<button id="go" class="btn wide">ابعتلي الكود ولينك الدخول</button>' +
+        '<label for="code" style="margin-top:14px">الكود اللي في الإيميل (٦ أرقام)</label>' +
+        '<input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456" style="letter-spacing:.28em;text-align:center;font-size:1.15rem" />' +
+        '<button id="use" class="btn wide">دخول بالكود</button>' +
         '<p class="hint" id="note" ' + (message ? '' : 'hidden') + '>' + esc(message || '') + '</p>' +
       '</div>' +
       '<p class="gate-foot">لوحة المالك · سهلها لي</p>' +
     '</div>';
 
   const input = document.getElementById('em');
-  document.getElementById('go').addEventListener('click', sendLink);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') sendLink(); });
+  const codeEl = document.getElementById('code');
+  const note = document.getElementById('note');
+  const say = (text, ok) => { note.hidden = false; note.textContent = text; note.className = ok ? 'hint ok' : 'hint'; };
 
-  async function sendLink() {
+  document.getElementById('go').addEventListener('click', sendCode);
+  document.getElementById('use').addEventListener('click', useCode);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
+  codeEl.addEventListener('keydown', e => { if (e.key === 'Enter') useCode(); });
+
+  function readEmail() {
     const email = (input.value || '').trim();
-    const note = document.getElementById('note');
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      note.hidden = false;
-      note.textContent = 'اكتب إيميل صح.';
-      return;
-    }
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('اكتب إيميل صح.'); return ''; }
+    return email;
+  }
+
+  async function sendCode() {
+    const email = readEmail();
+    if (!email) return;
     const btn = document.getElementById('go');
     btn.disabled = true;
     btn.textContent = 'بيبعت…';
@@ -134,23 +144,42 @@ function loginView(message) {
         headers: { apikey: K, 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, create_user: false })
       });
-      note.hidden = false;
       if (r.ok) {
-        note.textContent = 'بعتنا لينك على ' + email + '. افتحه من نفس المتصفح وهتدخل على طول.';
-        note.className = 'hint ok';
+        say('بعتنا كود ٦ أرقام ولينك على ' + email + '. اكتب الكود في الخانة اللي تحت، أو افتح اللينك من نفس المتصفح.', true);
+        codeEl.focus();
       } else {
-        note.textContent = 'مقدرناش نبعت اللينك للإيميل ده. اتأكد إنه إيميل المالك، وجرّب تاني بعد شوية.';
-        note.className = 'hint';
+        say('مقدرناش نبعت الكود للإيميل ده. اتأكد إنه إيميل المالك، وجرّب تاني بعد شوية.');
       }
     } catch (e) {
-      note.hidden = false;
-      note.textContent = 'النت قطع. جرّب تاني.';
+      say('النت قطع. جرّب تاني.');
     }
     btn.disabled = false;
-    btn.textContent = 'ابعتلي لينك الدخول';
+    btn.textContent = 'ابعتلي الكود ولينك الدخول';
   }
 
-
+  async function useCode() {
+    const email = readEmail();
+    if (!email) return;
+    const code = (codeEl.value || '').replace(/\D/g, '');
+    if (code.length !== 6) { say('الكود ٦ أرقام. اكتبه زي ما هو في الإيميل.'); codeEl.focus(); return; }
+    const btn = document.getElementById('use');
+    btn.disabled = true;
+    btn.textContent = 'بيدخل…';
+    try {
+      const r = await fetch(U + '/auth/v1/verify', {
+        method: 'POST',
+        headers: { apikey: K, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, token: code, type: 'email' })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j && j.access_token) { saveSession(j); return enter(); }
+      say('الكود غلط أو خلص وقته. ابعت كود جديد وجرّب تاني.');
+    } catch (e) {
+      say('النت قطع. جرّب تاني.');
+    }
+    btn.disabled = false;
+    btn.textContent = 'دخول بالكود';
+  }
 }
 
 function denyView(why) {
