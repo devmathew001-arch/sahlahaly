@@ -23,7 +23,7 @@
   html,body{margin:0;padding:0}
   body{
     min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--font-ui);
-    -webkit-font-smoothing:antialiased;padding-bottom:130px;
+    -webkit-font-smoothing:antialiased;padding-bottom:34px;
     transition:background .5s ease,color .5s ease;
   }
   body[data-theme="modern"]{
@@ -211,6 +211,8 @@
   /* ---------------- floating cart ---------------- */
   .cartbar{position:fixed;inset-inline:0;bottom:0;z-index:50;display:flex;justify-content:center;
     padding:0 14px calc(14px + env(safe-area-inset-bottom));pointer-events:none}
+  body.has-cart{padding-bottom:150px}
+  @media (max-width:560px){body.has-cart{padding-bottom:140px}}
   .cart-pill{pointer-events:auto;display:flex;align-items:center;gap:14px;width:min(720px,100%);
     padding:12px 14px 12px 20px;border-radius:22px;background:color-mix(in srgb,var(--sheet) 88%,transparent);
     border:1px solid var(--line);box-shadow:0 26px 60px -26px rgba(0,0,0,.55);
@@ -730,11 +732,10 @@ function cartCount() { return cart.reduce((s, l) => s + l.qty, 0); }
 
 function renderBar() {
   const bar = $('cartbar');
-  if (!items.length) { bar.innerHTML = ''; return; }
-  if (!cartCount()) {
-    bar.innerHTML = `<div class="cart-pill empty">${t('السلة فاضية — اختار أي طبق من المنيو', 'Cart is empty — pick a dish')}</div>`;
-    return;
-  }
+  const n = cartCount();
+  /* nothing in the cart means nothing on the screen: no floating bar at all */
+  document.body.classList.toggle('has-cart', n > 0);
+  if (!items.length || !n) { bar.innerHTML = ''; return; }
   bar.innerHTML = `<div class="cart-pill">
       <span class="cnum">${fmt(cartCount())}</span>
       <span class="ctext"><small>${t('في السلة', 'In cart')}</small><b>${money(cartTotal())} ${esc(sym())}</b></span>
