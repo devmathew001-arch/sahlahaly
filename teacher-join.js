@@ -1570,14 +1570,19 @@
   function arrangeCardHTML() {
     var c = payContacts();
     return '<div style="border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.1);border-radius:16px;padding:16px 18px;margin-top:18px">' +
-      '<b style="display:block;font-size:15px;margin-bottom:8px">' + t('الدفع بيترتب مع فريق سهلهالي', 'Payment is arranged with the Sahlahaly team') + '</b>' +
-      '<p class="tj-note-line" style="margin:0 0 12px">' + t(
-        'الاشتراك بيبدأ بأول أسبوع مجاني، ومفيش أي مبلغ بيتخصم دلوقتي. بعد الأسبوع ده الدفع بيترتب مع فريق سهلهالي على الأرقام دي، وهنظبط معاك التجديد.',
-        'The subscription starts with the first week free and nothing is charged now. After that week the payment is arranged with the Sahlahaly team on these contacts, and we set the renewal up with you.') + '</p>' +
+      '<b style="display:block;font-size:15px;margin-bottom:8px">' +
+        '<span class="i18n-ar">الدفع بيترتب مع فريق سهلهالي</span>' +
+        '<span class="i18n-en">Payment is arranged with the Sahlahaly team</span></b>' +
+      '<p class="tj-note-line" style="margin:0 0 12px">' +
+        '<span class="i18n-ar">الاشتراك بيبدأ بأول أسبوع مجاني، ومفيش أي مبلغ بيتخصم دلوقتي. بعد الأسبوع ده الدفع بيترتب مع فريق سهلهالي على الأرقام دي، وهنظبط معاك التجديد.</span>' +
+        '<span class="i18n-en">The subscription starts with the first week free and nothing is charged now. After that week the payment is arranged with the Sahlahaly team on these contacts, and we set the renewal up with you.</span></p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
-        '<a class="btn btn-glass btn-sm" href="tel:+' + c.wa + '">' + t('اتصل بينا', 'Call us') + ' · <b dir="ltr">' + c.local + '</b></a>' +
-        '<a class="btn btn-glass btn-sm" href="mailto:' + c.email + '">' + t('إيميل', 'Email') + ' · <b dir="ltr">' + c.email + '</b></a>' +
-        '<a class="btn btn-glass btn-sm" href="https://wa.me/' + c.wa + '" target="_blank" rel="noopener noreferrer">' + t('واتساب', 'WhatsApp') + '</a>' +
+        '<a class="btn btn-glass btn-sm" href="tel:+' + c.wa + '">' +
+          '<span class="i18n-ar">اتصل بينا</span><span class="i18n-en">Call us</span> · <b dir="ltr">' + c.local + '</b></a>' +
+        '<a class="btn btn-glass btn-sm" href="mailto:' + c.email + '">' +
+          '<span class="i18n-ar">إيميل</span><span class="i18n-en">Email</span> · <b dir="ltr">' + c.email + '</b></a>' +
+        '<a class="btn btn-glass btn-sm" href="https://wa.me/' + c.wa + '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="i18n-ar">واتساب</span><span class="i18n-en">WhatsApp</span></a>' +
       '</div>' +
     '</div>';
   }
@@ -1619,9 +1624,15 @@
     );
     if (!payHasTransfer()) {
       var c = payContacts();
-      $('tj-done-body').textContent += ' ' + t(
-        'ولو عايز تظبط الدفع بعد الأسبوع المجاني: ' + c.local + ' أو ' + c.email + '.',
-        'To arrange the payment after the free week: ' + c.local + ' or ' + c.email + '.');
+      var box = $('tj-done-body').parentNode;
+      var old = document.getElementById('tj-done-pay');
+      if (old) old.remove();
+      var p = document.createElement('p');
+      p.id = 'tj-done-pay';
+      p.style.margin = '10px 0 0';
+      p.innerHTML = '<span class="i18n-ar">ولو عايز تظبط الدفع بعد الأسبوع المجاني: <b dir="ltr">' + c.local + '</b> أو <b dir="ltr">' + c.email + '</b>.</span>' +
+        '<span class="i18n-en">To arrange the payment after the free week: <b dir="ltr">' + c.local + '</b> or <b dir="ltr">' + c.email + '</b>.</span>';
+      box.insertBefore(p, $('tj-done-body').nextSibling);
     }
     $('tj-done-open').href = target;
     $('tj-done-page').href = APP + '#/t/' + slug;
