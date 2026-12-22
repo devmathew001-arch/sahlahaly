@@ -340,10 +340,10 @@
 <link rel="canonical" href="https://sahlahaly.com/demo/menu.html" />
 <meta name="robots" content="noindex,follow" />
 </head>
-<body>
+<body data-theme="modern">
 <header class="hero" id="hero">
   <div class="ghost" aria-hidden="true">منيو</div>
-  <div class="plate" id="plate" hidden><img alt="" /></div>
+  <div class="plate" id="plate"><img alt="" src="https://dgtqkiqvhqjxdbqrgjvp.supabase.co/storage/v1/object/public/menu-photos/elnakhla/a523e9d1-c016-4e95-ab69-b110c345ca94-1796822783425.webp"></div>
   <div class="hero-top">
     <div class="brandline">
       <div class="mark" id="mark">ن</div>
@@ -363,18 +363,170 @@
   <div class="hero-main">
     <p class="eyebrow" id="vtag">منيو أونلاين · طلبات من الموبايل</p>
     <h1 id="vname">مطعم النخلة</h1>
-    <div class="meta" id="vmeta"></div>
+    <div class="meta" id="vmeta"><span>مفتوح طول اليوم</span><span>توصيل ٤٥ دقيقة</span><span>المعادي</span></div>
   </div>
 </header>
 
-<nav class="catbar" id="tabs"></nav>
-<main id="menu"><div class="cat-head"><h2>بيحمّل المنيو…</h2><i class="rule"></i></div></main>
+<nav class="catbar" id="tabs"><button type="button" class="cat on" data-cat="all">الكل<b>١٠</b></button><button type="button" class="cat " data-cat="grill">مشويات<b>٤</b></button><button type="button" class="cat " data-cat="main">أطباق<b>٤</b></button><button type="button" class="cat " data-cat="drink">مشروبات<b>١</b></button><button type="button" class="cat " data-cat="sweet">حلويات<b>١</b></button></nav>
+<main id="menu"><section class="sec" id="sec-grill">
+      <div class="cat-head"><h2>مشويات</h2><span class="cnt">٤ أصناف</span><i class="rule"></i></div>
+      <div class="grid"><article class="card" data-item="kfta" style="--d:0ms;--tile:linear-gradient(150deg,#D0764A,#8E3F24)">
+    <div class="media">
+      <img src="https://dgtqkiqvhqjxdbqrgjvp.supabase.co/storage/v1/object/public/menu-photos/elnakhla/a523e9d1-c016-4e95-ab69-b110c345ca94-1796822783425.webp" alt="كفتة مشوية" loading="lazy">
+      <span class="tag-opts">فيه اختيارات وإضافات</span>
+      
+    </div>
+    <div class="body">
+      <h3>كفتة مشوية</h3>
+      <p class="desc">كفتة لحمة بلدي مفرومة ومشوية على الفحم، بتتقدم مع طحينة وعيش بلدي</p>
+      <div class="foot">
+        <div class="price">١٩٠–٢٤٥ <i>ج.م</i></div>
+        <button class="add" data-add="kfta" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article><article class="card" data-item="shish" style="--d:60ms;--tile:linear-gradient(150deg,#A8452F,#5F2418)">
+    <div class="media">
+      <img src="https://dgtqkiqvhqjxdbqrgjvp.supabase.co/storage/v1/object/public/menu-photos/elnakhla/97751313-56d8-49d4-abfb-59c9437a2c27-1796822789138.webp" alt="شيش طاووق" loading="lazy">
+      <span class="tag-opts">فيه اختيارات وإضافات</span>
+      
+    </div>
+    <div class="body">
+      <h3>شيش طاووق</h3>
+      <p class="desc">صدور فراخ متبلة في الزبادي ومشوية على الفحم، مع تومية</p>
+      <div class="foot">
+        <div class="price">١٧٠–٢٢٥ <i>ج.م</i></div>
+        <button class="add" data-add="shish" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article><article class="card" data-item="farakh" style="--d:120ms;--tile:linear-gradient(150deg,#A8452F,#5F2418)">
+    <div class="media">
+      <div class="tile"><span class="tname">نص فرخة مشوية</span></div>
+      <span class="tag-opts">فيه اختيارات وإضافات</span>
+      
+    </div>
+    <div class="body">
+      <h3>نص فرخة مشوية</h3>
+      <p class="desc">نص فرخة بلدي مشوية على الفحم، مع عيش وسلطة</p>
+      <div class="foot">
+        <div class="price">١٦٥–١٨٠ <i>ج.م</i></div>
+        <button class="add" data-add="farakh" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article><article class="card" data-item="ree" style="--d:180ms;--tile:linear-gradient(150deg,#C99B5E,#8A6535)">
+    <div class="media">
+      <div class="tile"><span class="tname">ريش ضاني</span></div>
+      <span class="tag-opts">فيه اختيارات وإضافات</span>
+      
+    </div>
+    <div class="body">
+      <h3>ريش ضاني</h3>
+      <p class="desc">ريش ضاني مشوية على الفحم، مع رز وخضار سوتيه</p>
+      <div class="foot">
+        <div class="price">٣٢٠–٣٣٥ <i>ج.م</i></div>
+        <button class="add" data-add="ree" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article></div>
+    </section><section class="sec" id="sec-main">
+      <div class="cat-head"><h2>أطباق</h2><span class="cnt">٤ أصناف</span><i class="rule"></i></div>
+      <div class="grid"><article class="card" data-item="roz" style="--d:0ms;--tile:linear-gradient(150deg,#C1613A,#8A3B22)">
+    <div class="media">
+      <div class="tile"><span class="tname">رز بالخلطة</span></div>
+      
+      
+    </div>
+    <div class="body">
+      <h3>رز بالخلطة</h3>
+      <p class="desc">رز بالخلطة بالمكسرات والبهارات</p>
+      <div class="foot">
+        <div class="price">٥٥ <i>ج.م</i></div>
+        <button class="add" data-add="roz" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article><article class="card" data-item="mac" style="--d:60ms;--tile:linear-gradient(150deg,#A8452F,#5F2418)">
+    <div class="media">
+      <div class="tile"><span class="tname">مكرونة بشاميل</span></div>
+      
+      
+    </div>
+    <div class="body">
+      <h3>مكرونة بشاميل</h3>
+      <p class="desc">مكرونة بشاميل باللحمة المفرومة والجبنة</p>
+      <div class="foot">
+        <div class="price">٩٥ <i>ج.م</i></div>
+        <button class="add" data-add="mac" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article><article class="card" data-item="salad" style="--d:120ms;--tile:linear-gradient(150deg,#C99B5E,#8A6535)">
+    <div class="media">
+      <div class="tile"><span class="tname">سلطة بلدي</span></div>
+      
+      
+    </div>
+    <div class="body">
+      <h3>سلطة بلدي</h3>
+      <p class="desc">سلطة بلدي طازة: طماطم وخيار وبصل وفلفل وبقدونس</p>
+      <div class="foot">
+        <div class="price">٤٥ <i>ج.م</i></div>
+        <button class="add" data-add="salad" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article><article class="card" data-item="tagen" style="--d:180ms;--tile:linear-gradient(150deg,#D0764A,#8E3F24)">
+    <div class="media">
+      <div class="tile"><span class="tname">طاجن بطاطس</span></div>
+      
+      
+    </div>
+    <div class="body">
+      <h3>طاجن بطاطس</h3>
+      <p class="desc">طاجن بطاطس باللحمة في الفرن</p>
+      <div class="foot">
+        <div class="price">٧٠ <i>ج.م</i></div>
+        <button class="add" data-add="tagen" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article></div>
+    </section><section class="sec" id="sec-drink">
+      <div class="cat-head"><h2>مشروبات</h2><span class="cnt">١ أصناف</span><i class="rule"></i></div>
+      <div class="grid"><article class="card" data-item="mango" style="--d:0ms;--tile:linear-gradient(150deg,#B08A52,#6E5330)">
+    <div class="media">
+      <div class="tile"><span class="tname">عصير مانجو</span></div>
+      <span class="tag-opts">فيه اختيارات وإضافات</span>
+      
+    </div>
+    <div class="body">
+      <h3>عصير مانجو</h3>
+      <p class="desc">عصير مانجو طبيعي، كوباية كبيرة</p>
+      <div class="foot">
+        <div class="price">٤٥–٥٥ <i>ج.م</i></div>
+        <button class="add" data-add="mango" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article></div>
+    </section><section class="sec" id="sec-sweet">
+      <div class="cat-head"><h2>حلويات</h2><span class="cnt">١ أصناف</span><i class="rule"></i></div>
+      <div class="grid"><article class="card" data-item="omali" style="--d:0ms;--tile:linear-gradient(150deg,#C99B5E,#8A6535)">
+    <div class="media">
+      <div class="tile"><span class="tname">أم علي</span></div>
+      
+      
+    </div>
+    <div class="body">
+      <h3>أم علي</h3>
+      <p class="desc">أم علي بالمكسرات والقشطة</p>
+      <div class="foot">
+        <div class="price">٧٥ <i>ج.م</i></div>
+        <button class="add" data-add="omali" aria-label="ضيف">+</button>
+      </div>
+    </div>
+  </article></div>
+    </section></main>
 
 <p id="credit">منيو نموذج لمطعم افتراضي — الأسعار تقديرية على السوق المصري، ومش تابعة لأي مطعم حقيقي. صور الأطباق من Wikimedia Commons (CC BY-SA).</p>
 <div id="cartbar"></div>
 <div id="sheet"></div>
 
-<script src="../share.js"></script>
+<script src="../share.js?v=20261222b"></script>
 <script>
 (function(){
   var slot=document.getElementById('wabtn-slot');
@@ -472,7 +624,9 @@ async function boot() {
       .forEach(g => (g.menu_option_choices || []).sort((a, b) => a.sort_order - b.sort_order)));
     render();
   } catch (e) {
-    $('menu').innerHTML = `<div class="sec-title">مش قادر أحمّل المنيو: ${esc(e.message)}<i></i></div>`;
+    // the page ships a complete static menu; a failed refresh must never blank it
+    const hasStatic = $('menu') && $('menu').querySelector('.sec, .card');
+    if (!hasStatic) $('menu').innerHTML = `<div class="cat-head"><h2>مش قادر أحمّل المنيو دلوقتي</h2><i class="rule"></i></div>`;
   }
 }
 
@@ -864,6 +1018,6 @@ applyTheme();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();
 </script>
-<script src="../footer.js?v=5" defer></script>
+<script src="../footer.js?v=20261222b" defer></script>
 </body>
 </html>
