@@ -121,6 +121,7 @@ function paintUpgrade() {
   $('#brandName').textContent = r.name_ar || 'المطعم';
   $('#pageCrumb').textContent = 'المنيو · ' + (r.name_ar || '');
   $('#saveBtn').style.display = 'none';
+  $('#planBadge').style.display = 'none';
   document.querySelector('.view').innerHTML = `
     <section class="card card-pad stack" style="max-width:760px;margin:6px auto 0">
       <span class="badge accent" style="align-self:flex-start">Premium</span>
