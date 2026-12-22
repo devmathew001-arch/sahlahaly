@@ -259,6 +259,7 @@ function drawStickers() {
       <div class="qr" data-qr="${L.esc(s.code)}"></div>
       <div class="info">
         <input value="${L.esc(s.label || '')}" data-lab="${i}" aria-label="اسم الاستيكر">
+        <input value="${L.esc(s.table || '')}" data-tbl="${i}" aria-label="رقم الترابيزة" placeholder="رقم الترابيزة" inputmode="numeric" style="max-width:130px">
         <div class="link" style="white-space:normal;word-break:break-all;line-height:1.5">${L.esc(stickerLink(s.code))}</div>
       </div>
       <div class="cnt"><b>${L.num(state.counts[s.code] || 0)}</b> لمسة
@@ -276,6 +277,9 @@ function drawStickers() {
   });
   host.querySelectorAll('[data-lab]').forEach((inp) => {
     inp.oninput = () => { state.cfg.stickers[Number(inp.dataset.lab)].label = inp.value; };
+  });
+  host.querySelectorAll('[data-tbl]').forEach((inp) => {
+    inp.oninput = () => { state.cfg.stickers[Number(inp.dataset.tbl)].table = inp.value.trim(); };
   });
   host.querySelectorAll('[data-copy]').forEach((b) => {
     b.onclick = async () => {
@@ -320,6 +324,25 @@ async function save() {
   };
   state.cfg = cfg;
   if (state.preview) { L.toast('معاينة — مفيش حفظ', 'info'); return; }
+  /* a sticker with a table number gets a token the order path already understands: the
+     dining table's qr_token. Reuse the table this sticker already owns, else a table with
+     that number, else create one whose token is unique to this venue. */
+  for (const s of cfg.stickers) {
+    const num = String(s.table || '').trim();
+    if (!num) { delete s.table_token; continue; }
+    const tok = `${state.rest.slug}__${s.code}`, rid = 'eq.' + state.rest.id;
+    try {
+      const mine = await L.api.one('dining_tables', { select: 'qr_token,label', restaurant_id: rid, qr_token: 'eq.' + tok });
+      if (mine) {
+        if (mine.label !== num) await L.api.upd('dining_tables', { restaurant_id: rid, qr_token: 'eq.' + tok }, { label: num });
+        s.table_token = tok; continue;
+      }
+      const same = await L.api.one('dining_tables', { select: 'qr_token', restaurant_id: rid, label: 'eq.' + num });
+      if (same) { s.table_token = same.qr_token; continue; }
+      await L.api.ins('dining_tables', { restaurant_id: state.rest.id, label: num, seats: 2, qr_token: tok });
+      s.table_token = tok;
+    } catch (e) { L.toast('مش قادرين نربط الاستيكر بترابيزة', 'bad'); }
+  }
   const btn = $('#saveBtn'); btn.disabled = true;
   try {
     const settings = { ...(state.rest.settings || {}), tap: cfg };

@@ -113,7 +113,8 @@ function menuURL() {
   const custom = state.tap.menu_url;
   if (custom) return custom;
   const base = canon ? `/menu/${encodeURIComponent(state.slug)}` : `./site.html#/r/${encodeURIComponent(state.slug)}`;
-  const tbl = state.tap.table || state.table;
+  const st = (state.tap.stickers || []).find(x => x.code === state.sticker) || {};
+  const tbl = state.table || st.table_token || state.tap.table;
   return tbl ? `${base}?t=${encodeURIComponent(tbl)}` : base;
 }
 const cardURL = token => `./card.html#/c/${encodeURIComponent(token || '')}`;
