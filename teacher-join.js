@@ -22,7 +22,7 @@
   var SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
   var SESS_KEY = 'sahlahaly.teachers.sess.v1';
   var PEND_KEY = 'sahlahaly.pending.v1';
-  var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+  var GOOGLE_CLIENT_ID = '721404423192-2jle5n9277didqb5soofp6u7ahm2hart.apps.googleusercontent.com';
   /* the same onboarding serves every service on the site; ?service= names it */
   var SERVICES = {
     teachers: { ar: 'موقع المدرس', en: 'teacher site', arTitle: 'موقعك كمدرس', enTitle: 'teacher site', arNum: 'المدرس', enNum: "The teacher's" },
@@ -1139,6 +1139,38 @@
     return true;
   }
 
+  /* a session can expire between opening the page and pressing activate. That
+     is not the teacher's problem to solve: refresh it with the stored refresh
+     token and retry once, so nobody has to reload the page and start over. */
+  function renewSession() {
+    if (!authRef) return Promise.resolve(false);
+    return fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: authRef })
+    }).then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) { return takeSession(j); })
+      .catch(function () { return false; });
+  }
+
+  function authProblem(res) {
+    if (!res) return false;
+    if (res.status === 401) return true;
+    var m = String((res.body && (res.body.message || res.body.error_description || res.body.hint || res.body.error)) || '');
+    return /jwt|expired|invalid.*token|unauthor/i.test(m);
+  }
+
+  /* every write on this page goes through here: a 401 is refreshed and retried
+     once, and the customer never sees a backend word like "JWT expired" */
+  function sbMine(path, method, body, extra) {
+    return sb(path, method, body, authTok, extra).then(function (r) {
+      if (!authProblem(r)) return r;
+      return renewSession().then(function (ok) {
+        if (!ok) return r;
+        return sb(path, method, body, authTok, extra);
+      });
+    });
+  }
+
   function googleCredential(res) {
     if (!res || !res.credential) { showWarn(t('جوجل ما رجّعش بيانات. جرّب تاني.', 'Google did not return anything. Try again.')); return; }
     fetch(SB_URL + '/auth/v1/token?grant_type=id_token', {
@@ -1458,7 +1490,7 @@
     (function () {
       var tok = authTok;
       var uid = authUid;
-      return sb('/rest/v1/teachers?select=id,slug&user_id=eq.' + uid, 'GET', null, tok).then(function (mine) {
+      return sbMine('/rest/v1/teachers?select=id,slug&user_id=eq.' + uid, 'GET', null).then(function (mine) {
         if (mine.ok && Array.isArray(mine.body) && mine.body.length) {
           showWarn(t('الإيميل ده عليه حساب بالفعل، والحساب الواحد بيبقى لنظام واحد. فتحنالك نظامك الموجود بدل ما نعمل واحد تاني.',
             'That email already has an account, and one account is one system. We opened your existing system instead of making a second one.'));
@@ -1494,10 +1526,14 @@
           data: data
         };
 
-        return sb('/rest/v1/teachers', 'POST', [row], tok, { Prefer: 'return=representation' }).then(function (ins) {
+        return sbMine('/rest/v1/teachers', 'POST', [row], { Prefer: 'return=representation' }).then(function (ins) {
           if (!ins.ok) {
-            showWarn(t('الحساب اتعمل بس البيانات ما اتحفظتش: ' + ((ins.body && (ins.body.message || ins.body.hint)) || ''),
-              'The account was created but the details did not save: ' + ((ins.body && (ins.body.message || ins.body.hint)) || '')));
+            try { console.warn('teacher insert failed', ins.status, ins.body); } catch (e) {}
+            showWarn(authProblem(ins)
+              ? t('جلستك انتهت، وبنجددها ونحاول تاني. لو الرسالة دي فضلت ظاهرة، اضغط تسجيل الدخول بجوجل من الأول وبعدها «فعّل وافتح نظامي».',
+                  'Your session ended and we are renewing it and trying again. If this stays on screen, sign in with Google again, then press activate.')
+              : t('حسابك اتعمل بس البيانات ما اتحفظتش. جرّب «فعّل وافتح نظامي» تاني، ولو المشكلة فضلت كلّمنا على واتساب.',
+                  'Your account was made but the details did not save. Press activate again, and if it keeps happening message us on WhatsApp.'));
             resetSend();
             return null;
           }
@@ -1505,16 +1541,16 @@
           /* one stage, so the dashboard can publish a first lesson right away */
           var stageNames = grades.length ? grades : [val('tj-edu')];
           var stageRows = stageNames.filter(Boolean).map(function (n, i) { return { teacher_id: id, name: n, sort_order: i }; });
-          return sb('/rest/v1/stages', 'POST', stageRows, tok).then(function () {
+          return sbMine('/rest/v1/stages', 'POST', stageRows).then(function () {
             /* the subscription request the owner console reads */
-            return sb('/rest/v1/rpc/start_request', 'POST', {
+            return sbMine('/rest/v1/rpc/start_request', 'POST', {
               p_system: 'teachers',
               p_plan_id: plan.id,
               p_name: val('tj-name'),
               p_contact: phone,
               p_email: null,
               p_data: { slug: slug, source: 'main-site', trial_ends_at: trialEnd }
-            }, tok).then(function () {
+            }).then(function () {
               finish(id, tok, uid, slug, plan);
               return null;
             });
@@ -1523,7 +1559,9 @@
       });
       });
     })().catch(function (e) {
-      showWarn(t('حصلت مشكلة في الاتصال. جرّب تاني.', 'Something went wrong with the connection. Try again.') + ' ' + String(e).slice(0, 80));
+      try { console.warn('teacher signup failed', e); } catch (e2) {}
+      showWarn(t('حصلت مشكلة في الاتصال. جرّب تاني، ولو فضلت كلّمنا على واتساب.',
+        'Something went wrong with the connection. Try again, and if it keeps happening message us on WhatsApp.'));
       resetSend();
     });
   }
