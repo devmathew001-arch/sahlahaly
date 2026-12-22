@@ -259,7 +259,10 @@ function drawStickers() {
       <div class="qr" data-qr="${L.esc(s.code)}"></div>
       <div class="info">
         <input value="${L.esc(s.label || '')}" data-lab="${i}" aria-label="اسم الاستيكر">
-        <input value="${L.esc(s.table || '')}" data-tbl="${i}" aria-label="رقم الترابيزة" placeholder="رقم الترابيزة" inputmode="numeric" style="max-width:130px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--muted)">
+          <span>رقم الترابيزة</span>
+          <input value="${L.esc(s.table || '')}" data-tbl="${i}" aria-label="رقم الترابيزة" placeholder="—" inputmode="numeric" style="width:62px;max-width:62px;text-align:center;font-variant-numeric:tabular-nums">
+        </label>
         <div class="link" style="white-space:normal;word-break:break-all;line-height:1.5">${L.esc(stickerLink(s.code))}</div>
       </div>
       <div class="cnt"><b>${L.num(state.counts[s.code] || 0)}</b> لمسة
