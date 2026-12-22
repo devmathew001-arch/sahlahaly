@@ -104,12 +104,12 @@ function loginView(message) {
       '<div class="gate-card">' +
         '<div class="gate-mark">سهلها لي</div>' +
         '<h1>لوحة المالك</h1>' +
-        '<p class="muted">دخول المالك بس. بنبعت كود ٦ أرقام ولينك على إيميل المالك، وتدخل بأي واحد فيهم. مفيش كلمة سر بتتكتب هنا.</p>' +
+        '<p class="muted">دخول المالك بس. بنبعت كود على إيميل المالك مع لينك، وتدخل بأي واحد فيهم. مفيش كلمة سر بتتكتب هنا.</p>' +
         '<label for="em">إيميل المالك</label>' +
         '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" />' +
         '<button id="go" class="btn wide">ابعتلي الكود ولينك الدخول</button>' +
-        '<label for="code" style="margin-top:14px">الكود اللي في الإيميل (٦ أرقام)</label>' +
-        '<input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456" style="letter-spacing:.28em;text-align:center;font-size:1.15rem" />' +
+        '<label for="code" style="margin-top:14px">الكود اللي في الإيميل</label>' +
+        '<input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" placeholder="12345678" style="letter-spacing:.28em;text-align:center;font-size:1.15rem" />' +
         '<button id="use" class="btn wide">دخول بالكود</button>' +
         '<p class="hint" id="note" ' + (message ? '' : 'hidden') + '>' + esc(message || '') + '</p>' +
       '</div>' +
@@ -145,7 +145,7 @@ function loginView(message) {
         body: JSON.stringify({ email, create_user: false })
       });
       if (r.ok) {
-        say('بعتنا كود ٦ أرقام ولينك على ' + email + '. اكتب الكود في الخانة اللي تحت، أو افتح اللينك من نفس المتصفح.', true);
+        say('بعتنا كود ولينك على ' + email + '. اكتب الكود في الخانة اللي تحت زي ما هو في الإيميل، أو افتح اللينك من نفس المتصفح.', true);
         codeEl.focus();
       } else {
         say('مقدرناش نبعت الكود للإيميل ده. اتأكد إنه إيميل المالك، وجرّب تاني بعد شوية.');
@@ -161,7 +161,7 @@ function loginView(message) {
     const email = readEmail();
     if (!email) return;
     const code = (codeEl.value || '').replace(/\D/g, '');
-    if (code.length !== 6) { say('الكود ٦ أرقام. اكتبه زي ما هو في الإيميل.'); codeEl.focus(); return; }
+    if (code.length < 6) { say('اكتب الكود زي ما هو في الإيميل.'); codeEl.focus(); return; }
     const btn = document.getElementById('use');
     btn.disabled = true;
     btn.textContent = 'بيدخل…';
