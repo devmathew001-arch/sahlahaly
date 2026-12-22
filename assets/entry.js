@@ -127,13 +127,21 @@
     m.className = ok ? 'szx-msg ok' : 'szx-msg';
   }
 
+  function timedFetch(url, opts, ms) {
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 14000);
+    if (ctl) opts.signal = ctl.signal;
+    return fetch(url, opts).then(function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); e.szTimeout = true; throw e; });
+  }
+
   function sendCode(q) {
     var email = (q('szx-email').value || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say(q, T('اكتب إيميل صحيح.', 'Write a valid email.')); return; }
     var btn = q('szx-send');
     btn.disabled = true;
     say(q, T('بنبعت الكود…', 'Sending the code…'), true);
-    fetch(C.url + '/auth/v1/otp', {
+    timedFetch(C.url + '/auth/v1/otp', {
       method: 'POST',
       headers: { apikey: C.key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email, create_user: false })
@@ -145,7 +153,7 @@
       if (s2) s2.hidden = false;
       var c = q('szx-code');
       if (c) c.focus();
-    }).catch(function () { btn.disabled = false; say(q, T('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
+    }).catch(function (e) { btn.disabled = false; say(q, e && e.szTimeout ? T('خد وقت أطول من المتوقع. جرّب تاني.', 'That took too long. Try again.') : T('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
   }
 
   function finish(b, email) {
@@ -172,7 +180,7 @@
     var btn = q('szx-verify');
     btn.disabled = true;
     say(q, T('بنتأكد من الكود…', 'Checking the code…'), true);
-    fetch(C.url + '/auth/v1/verify', {
+    timedFetch(C.url + '/auth/v1/verify', {
       method: 'POST',
       headers: { apikey: C.key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'email', email: email, token: code })
@@ -183,7 +191,7 @@
         if (!res.ok || !b.access_token) { say(q, T('الكود غلط أو خلص وقته.', 'The code is wrong or has expired.')); return; }
         finish(b, email);
       })
-      .catch(function () { btn.disabled = false; say(q, T('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
+      .catch(function (e) { btn.disabled = false; say(q, e && e.szTimeout ? T('خد وقت أطول من المتوقع. جرّب تاني.', 'That took too long. Try again.') : T('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
   }
 
   function boot() {
