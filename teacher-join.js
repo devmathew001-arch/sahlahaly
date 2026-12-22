@@ -1550,6 +1550,57 @@
     }).catch(function () { paintDone(plan, null, slug); });
   }
 
+  /* ---------- how to pay when the owner has not published transfer details -- */
+  /* Empty details are a normal state, not a wall: the subscription starts with
+     the free week either way, and the money is arranged with the team on the
+     contacts below. The card paints itself out as soon as details are saved. */
+  var PAY_INFO = { transfer: null, links: null };
+
+  function payHasTransfer() {
+    var tr = PAY_INFO.transfer || {};
+    return !!(tr.bank_name || tr.account_number || tr.instapay);
+  }
+
+  function payContacts() {
+    var l = PAY_INFO.links || {};
+    var wa = String(l.whatsapp || '201289301046').replace(/\D/g, '') || '201289301046';
+    return { wa: wa, email: l.email || 'support@sahlahaly.com', local: wa.indexOf('20') === 0 ? '0' + wa.slice(2) : wa };
+  }
+
+  function arrangeCardHTML() {
+    var c = payContacts();
+    return '<div style="border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.1);border-radius:16px;padding:16px 18px;margin-top:18px">' +
+      '<b style="display:block;font-size:15px;margin-bottom:8px">' + t('الدفع بيترتب مع فريق سهلهالي', 'Payment is arranged with the Sahlahaly team') + '</b>' +
+      '<p class="tj-note-line" style="margin:0 0 12px">' + t(
+        'الاشتراك بيبدأ بأول أسبوع مجاني، ومفيش أي مبلغ بيتخصم دلوقتي. بعد الأسبوع ده الدفع بيترتب مع فريق سهلهالي على الأرقام دي، وهنظبط معاك التجديد.',
+        'The subscription starts with the first week free and nothing is charged now. After that week the payment is arranged with the Sahlahaly team on these contacts, and we set the renewal up with you.') + '</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+        '<a class="btn btn-glass btn-sm" href="tel:+' + c.wa + '">' + t('اتصل بينا', 'Call us') + ' · <b dir="ltr">' + c.local + '</b></a>' +
+        '<a class="btn btn-glass btn-sm" href="mailto:' + c.email + '">' + t('إيميل', 'Email') + ' · <b dir="ltr">' + c.email + '</b></a>' +
+        '<a class="btn btn-glass btn-sm" href="https://wa.me/' + c.wa + '" target="_blank" rel="noopener noreferrer">' + t('واتساب', 'WhatsApp') + '</a>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function paintArrange() {
+    var box = document.getElementById('tj-pay-arrange');
+    if (!box) return;
+    if (payHasTransfer()) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = arrangeCardHTML();
+    box.hidden = false;
+  }
+
+  function loadPayInfo() {
+    return sb('/rest/v1/site_settings?select=key,value&is_public=eq.true', 'GET', null, SB_KEY).then(function (r) {
+      ((r.ok && r.body) || []).forEach(function (row) {
+        if (row.key === 'transfer') PAY_INFO.transfer = row.value || {};
+        if (row.key === 'links') PAY_INFO.links = row.value || {};
+      });
+      paintArrange();
+      return PAY_INFO;
+    }).catch(function () { paintArrange(); return PAY_INFO; });
+  }
+
   function paintDone(plan, trialEnd, slug) {
 
     var target = APP + '#/teacher/overview';
@@ -1566,6 +1617,12 @@
       'Your subscription started with a free 7-day trial on the ' + plan.cap + '-' + (capEn() === 'students' ? 'student' : 'customer') + ' package' + (until ? ', until ' + until : '') +
         '. A trial is not a payment; we send you the renewal details before it ends. Opening your system now, with your lessons, students and payments. Your customer page is on the link below.'
     );
+    if (!payHasTransfer()) {
+      var c = payContacts();
+      $('tj-done-body').textContent += ' ' + t(
+        'ولو عايز تظبط الدفع بعد الأسبوع المجاني: ' + c.local + ' أو ' + c.email + '.',
+        'To arrange the payment after the free week: ' + c.local + ' or ' + c.email + '.');
+    }
     $('tj-done-open').href = target;
     $('tj-done-page').href = APP + '#/t/' + slug;
     window.setTimeout(function () { location.href = target; }, 1400);
@@ -1573,6 +1630,7 @@
 
   /* ---------- wiring ---------- */
 
+  loadPayInfo();
   paintHoursGrid();
   wireImage('tj-logo', 'logo', 320, 320, true);
   wireImage('tj-photo', 'photo', 560, 560, false);
