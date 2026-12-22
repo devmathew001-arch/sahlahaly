@@ -1,24 +1,46 @@
-/* Sahlahaly — one way into the teacher system.
+/* Sahlahaly — one way into a system (teachers, menu).
    Signed in: the system button goes straight to the dashboard.
    Signed out: it opens a short email -> code sheet on the same page, then the dashboard.
-   No separate login page, and nothing here prints the database host. */
+   No separate login page, and nothing here prints the database host.
+   Load it with data-system="teachers" (default) or data-system="menu". */
 (function () {
-  var SB_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
-  var SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
-  var SKEY = 'sahlahaly.teachers.sess.v1';
-  var DASH = '/teachers/app#/teacher/overview';
-  var LOGIN = '/teachers/app#/teacher/login';
+  var SYS = {
+    teachers: {
+      url: 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co',
+      key: 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB',
+      skey: 'sahlahaly.teachers.sess.v1',
+      dash: '/teachers/app#/teacher/overview',
+      login: '/teachers/app#/teacher/login',
+      alt: 'google'
+    },
+    menu: {
+      url: 'https://jnyyjbezwmmliosktxsa.supabase.co',
+      key: 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J',
+      skey: 'shm:session',
+      dash: '/menu/app.html',
+      login: '/menu/index.html?pw=1',
+      alt: 'password'
+    }
+  };
+  var name = (document.currentScript && document.currentScript.getAttribute('data-system')) || 'teachers';
+  var C = SYS[name] || SYS.teachers;
   var T = function (ar, en) { return document.documentElement.lang === 'en' ? en : ar; };
 
-  function readSess() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
-  function signedIn() { var s = readSess(); return !!(s && (s.tok || s.id)); }
-  function go() { location.href = signedIn() ? DASH : LOGIN; }
+  function readSess() { try { return JSON.parse(localStorage.getItem(C.skey) || 'null'); } catch (e) { return null; } }
+  function signedIn() {
+    var s = readSess();
+    if (!s) return false;
+    if (name === 'menu') return !!(s.access_token || s.user);
+    return !!(s.tok || s.id);
+  }
+  function go() { location.href = signedIn() ? C.dash : C.login; }
 
   /* keep every system link pointing at the right place */
   function relink() {
     var links = document.querySelectorAll('a[href^="/teachers/app"], a[data-system-entry]');
     for (var i = 0; i < links.length; i++) {
-      links[i].setAttribute('href', signedIn() ? DASH : LOGIN);
+      if (name === 'menu') continue;
+      links[i].setAttribute('href', signedIn() ? C.dash : C.login);
     }
   }
 
@@ -37,6 +59,7 @@
     'background:linear-gradient(90deg,#7b5cff,#c14bff);color:#fff}' +
     '.szx-card .szx-go[disabled]{opacity:.6;cursor:default}' +
     '.szx-card .szx-msg{min-height:18px;margin-top:10px;font-size:.8rem;color:#ffb4a8}' +
+    '.szx-card .szx-msg.ok{color:#9ff0c8}' +
     '.szx-card .szx-x{position:absolute;inset-inline-end:14px;inset-block-start:12px;background:none;border:0;color:#a9a3c4;' +
     'font-size:20px;cursor:pointer;line-height:1}' +
     '.szx-card{position:relative}' +
@@ -52,6 +75,7 @@
   }
 
   var scrim = null;
+  var afterDone = null;
   function close() { if (scrim && scrim.parentNode) scrim.parentNode.removeChild(scrim); scrim = null; }
 
   function openSheet() {
@@ -75,7 +99,9 @@
           '<button class="szx-go" id="szx-verify" type="button">' + T('ادخل', 'Enter') + '</button>' +
         '</div>' +
         '<div class="szx-msg" id="szx-msg"></div>' +
-        '<div class="szx-alt"><a href="#" id="szx-google">' + T('أو ادخل بجوجل', 'Or use Google') + '</a></div>' +
+        '<div class="szx-alt"><a href="#" id="szx-alt">' +
+          (C.alt === 'password' ? T('أو ادخل بالباسورد', 'Or sign in with a password') : T('أو ادخل بجوجل', 'Or use Google')) +
+        '</a></div>' +
       '</div>';
     document.body.appendChild(scrim);
     var q = function (id) { return document.getElementById(id); };
@@ -85,32 +111,58 @@
     q('szx-verify').addEventListener('click', function () { verifyCode(q); });
     q('szx-email').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendCode(q); });
     q('szx-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') verifyCode(q); });
-    q('szx-google').addEventListener('click', function (e) { e.preventDefault(); location.href = LOGIN; });
+    q('szx-alt').addEventListener('click', function (e) {
+      e.preventDefault();
+      if (C.alt === 'password' && typeof window.szOpenPassword === 'function') { close(); window.szOpenPassword(); return; }
+      location.href = C.login;
+    });
     var x = scrim.querySelector('.szx-x');
     if (x) x.addEventListener('click', close);
   }
 
-  function say(q, msg) { var m = q('szx-msg'); if (m) m.textContent = msg || ''; }
+  function say(q, msg, ok) {
+    var m = q('szx-msg');
+    if (!m) return;
+    m.textContent = msg || '';
+    m.className = ok ? 'szx-msg ok' : 'szx-msg';
+  }
 
   function sendCode(q) {
     var email = (q('szx-email').value || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say(q, T('اكتب إيميل صحيح.', 'Write a valid email.')); return; }
     var btn = q('szx-send');
     btn.disabled = true;
-    say(q, T('بنبعت الكود…', 'Sending the code…'));
-    fetch(SB_URL + '/auth/v1/otp', {
+    say(q, T('بنبعت الكود…', 'Sending the code…'), true);
+    fetch(C.url + '/auth/v1/otp', {
       method: 'POST',
-      headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      headers: { apikey: C.key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email, create_user: false })
     }).then(function (r) { return r.ok; }).then(function (ok) {
       btn.disabled = false;
       if (!ok) { say(q, T('مقدرناش نبعت الكود. اتأكد من الإيميل.', 'We could not send the code. Check the email.')); return; }
-      say(q, T('بعتنالك كود على ' + email, 'We sent a code to ' + email));
+      say(q, T('بعتنالك كود على ' + email, 'We sent a code to ' + email), true);
       var s2 = scrim.querySelector('.szx-step2');
       if (s2) s2.hidden = false;
       var c = q('szx-code');
       if (c) c.focus();
     }).catch(function () { btn.disabled = false; say(q, T('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
+  }
+
+  function finish(b, email) {
+    var u = b.user || {};
+    var s;
+    if (name === 'menu') {
+      s = {
+        access_token: b.access_token, refresh_token: b.refresh_token || null,
+        expires_at: Math.floor(Date.now() / 1000) + (b.expires_in || 3600),
+        token_type: b.token_type || 'bearer', user: u
+      };
+    } else {
+      s = { role: 'teacher', id: '', tok: b.access_token, ref: b.refresh_token || null, uid: u.id || null, email: u.email || email };
+    }
+    try { localStorage.setItem(C.skey, JSON.stringify(s)); } catch (e) {}
+    if (typeof afterDone === 'function') { afterDone(s); return; }
+    location.href = C.dash;
   }
 
   function verifyCode(q) {
@@ -119,23 +171,17 @@
     if (!code) { say(q, T('اكتب الكود اللي وصلك.', 'Write the code you received.')); return; }
     var btn = q('szx-verify');
     btn.disabled = true;
-    fetch(SB_URL + '/auth/v1/verify', {
+    say(q, T('بنتأكد من الكود…', 'Checking the code…'), true);
+    fetch(C.url + '/auth/v1/verify', {
       method: 'POST',
-      headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      headers: { apikey: C.key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'email', email: email, token: code })
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
       .then(function (res) {
         btn.disabled = false;
         var b = res.body || {};
         if (!res.ok || !b.access_token) { say(q, T('الكود غلط أو خلص وقته.', 'The code is wrong or has expired.')); return; }
-        var u = b.user || {};
-        try {
-          localStorage.setItem(SKEY, JSON.stringify({
-            role: 'teacher', id: '', tok: b.access_token, ref: b.refresh_token || null,
-            uid: u.id || null, email: u.email || email
-          }));
-        } catch (e) {}
-        location.href = DASH;
+        finish(b, email);
       })
       .catch(function () { btn.disabled = false; say(q, T('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
   }
@@ -146,15 +192,21 @@
       var a = e.target && e.target.closest ? e.target.closest('a[href^="/teachers/app"], a[data-system-entry]') : null;
       if (!a) return;
       e.preventDefault();
-      if (signedIn()) { location.href = DASH; return; }
+      if (signedIn()) { location.href = C.dash; return; }
       openSheet();
     }, true);
   }
 
-  window.szEnterSystem = function () { if (signedIn()) { location.href = DASH; } else { openSheet(); } };
+  window.szEnterSystem = function (opts) {
+    afterDone = (opts && typeof opts.onDone === 'function') ? opts.onDone : null;
+    if (signedIn()) { if (afterDone) afterDone(readSess()); else location.href = C.dash; return; }
+    openSheet();
+  };
+  window.szSignedIn = signedIn;
+  window.szGoSystem = go;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
-  /* links injected later (main.js cards) still point at the right place */
+  /* links injected later still point at the right place */
   setTimeout(relink, 1200);
 })();
