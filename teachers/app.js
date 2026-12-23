@@ -1422,6 +1422,9 @@ function setTop(html) {
   if (!html) { top.hidden = true; inn.innerHTML = ''; return; }
   top.hidden = false;
   inn.innerHTML = html;
+  /* the tab carries the business name, not the product */
+  var bn = /class="brand-name">([^<]*)</.exec(html);
+  if (bn && bn[1]) document.title = bn[1] + ' — نظام المدرسين';
 }
 
 function setTabs(items) {
