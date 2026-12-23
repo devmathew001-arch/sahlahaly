@@ -287,23 +287,24 @@
 
   /* ---------- validation ---------- */
   function validate(step) {
+    /* every failure names the field it belongs to, so the message can sit under it */
     if (step === 0) {
-      if (value('acc-name').length < 2) return t('اكتب اسمك.', 'Write your name.');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value('acc-email'))) return t('الإيميل مش صحيح.', 'That email is not valid.');
+      if (value('acc-name').length < 2) return { msg: t('اكتب اسمك.', 'Write your name.'), id: 'acc-name' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value('acc-email'))) return { msg: t('الإيميل مش صحيح.', 'That email is not valid.'), id: 'acc-email' };
       var pass = document.getElementById('acc-pass').value;
       if (pass.length < 8 || !/[a-zA-Z\u0600-\u06FF]/.test(pass) || !/[0-9]/.test(pass)) {
-        return t('كلمة السر لازم ٨ حروف على الأقل وفيها حرف ورقم.', 'The password needs 8 characters, with a letter and a number.');
+        return { msg: t('كلمة السر لازم ٨ حروف على الأقل وفيها حرف ورقم.', 'The password needs 8 characters, with a letter and a number.'), id: 'acc-pass' };
       }
-      if (pass !== document.getElementById('acc-pass2').value) return t('كلمة السر والتأكيد مش زي بعض.', 'The two passwords do not match.');
+      if (pass !== document.getElementById('acc-pass2').value) return { msg: t('كلمة السر والتأكيد مش زي بعض.', 'The two passwords do not match.'), id: 'acc-pass2' };
     }
-    if (step === 1 && value('biz-name').length < 2) return t('اكتب اسم النشاط.', 'Write the business name.');
+    if (step === 1 && value('biz-name').length < 2) return { msg: t('اكتب اسم النشاط.', 'Write the business name.'), id: 'biz-name' };
     if (step === 4) {
-      if (value('svc-name').length < 2) return t('اكتب اسم أول خدمة عندك.', 'Write the name of your first service.');
+      if (value('svc-name').length < 2) return { msg: t('اكتب اسم أول خدمة عندك.', 'Write the name of your first service.'), id: 'svc-name' };
       var from = value('svc-from');
       var to = value('svc-to');
-      if (from && to && to < from) return t('تاريخ النهاية قبل البداية.', 'The end date is before the start date.');
+      if (from && to && to < from) return { msg: t('تاريخ النهاية قبل البداية.', 'The end date is before the start date.'), id: 'svc-to' };
     }
-    return '';
+    return null;
   }
 
   /* ---------- the summary under the form ---------- */
@@ -443,21 +444,50 @@
     nextBtn.hidden = current === steps.length - 1;
     sendBtn.hidden = current !== steps.length - 1;
     warn.hidden = true;
+    clearFieldErrors();
     if (current === steps.length - 1) renderReview();
     renderSummary();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function showWarn(message) {
+  function clearFieldErrors() {
+    var olds = document.querySelectorAll('.start-err');
+    for (var i = 0; i < olds.length; i += 1) olds[i].parentNode.removeChild(olds[i]);
+    var marked = document.querySelectorAll('.start-bad');
+    for (var j = 0; j < marked.length; j += 1) {
+      marked[j].classList.remove('start-bad');
+      marked[j].style.borderColor = '';
+    }
+  }
+
+  function showWarn(message, fieldId) {
     warn.textContent = message;
     warn.hidden = false;
-    warn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    clearFieldErrors();
+    var field = fieldId ? document.getElementById(fieldId) : null;
+    if (!field) { warn.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    var line = document.createElement('p');
+    line.className = 'start-err';
+    line.textContent = message;
+    line.style.cssText = 'margin:6px 0 0;font-size:13px;line-height:1.6;color:#e5484d;font-weight:600';
+    var holder = field.closest('.start-field, .field, label') || field.parentNode;
+    holder.appendChild(line);
+    field.style.borderColor = '#e5484d';
+    field.classList.add('start-bad');
+    try { field.focus({ preventScroll: true }); } catch (e) { field.focus(); }
+    field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    field.addEventListener('input', function once() {
+      field.removeEventListener('input', once);
+      if (line.parentNode) line.parentNode.removeChild(line);
+      field.style.borderColor = '';
+      field.classList.remove('start-bad');
+    });
   }
 
   nextBtn.addEventListener('click', function () {
     var problem = validate(current);
     if (problem) {
-      showWarn(problem);
+      showWarn(problem.msg, problem.id);
       return;
     }
     if (current === 1) {
@@ -477,7 +507,7 @@
       var problem = validate(step);
       if (problem) {
         show(step);
-        showWarn(problem);
+        showWarn(problem.msg, problem.id);
         return;
       }
     }
