@@ -125,7 +125,7 @@ async function boot() {
     }
   }
   $('#brandName').textContent = rest.name_ar || 'Sahlahaly';
-  $('#brandSub').textContent = L.t('menu_saas');
+  $('#brandSub').textContent = rest.tagline || (document.documentElement.lang === 'en' ? (rest.address_note_en || rest.address_note) : rest.address_note) || L.t('menu_saas');
   $('#viewSite').innerHTML = L.ic('globe') + `<span>${L.t('view_site')}</span>`;
   $('#viewSite').onclick = () => window.open(L.publicSiteURL(rest.slug), '_blank');
   if (rest.is_demo) { const d = $('#demoBadge'); d.textContent = L.t('demo_tenant'); d.classList.remove('hide'); }
