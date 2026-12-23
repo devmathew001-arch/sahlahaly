@@ -443,7 +443,7 @@
     backBtn.hidden = current === 0;
     nextBtn.hidden = current === steps.length - 1;
     sendBtn.hidden = current !== steps.length - 1;
-    warn.hidden = true;
+    if (warn) warn.hidden = true;
     clearFieldErrors();
     if (current === steps.length - 1) renderReview();
     renderSummary();
@@ -461,11 +461,13 @@
   }
 
   function showWarn(message, fieldId) {
-    warn.textContent = message;
-    warn.hidden = false;
+    /* one message, and it sits with the field it belongs to */
     clearFieldErrors();
     var field = fieldId ? document.getElementById(fieldId) : null;
-    if (!field) { warn.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (!field) {
+      if (warn) { warn.textContent = message; warn.hidden = false; warn.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      return;
+    }
     var line = document.createElement('p');
     line.className = 'start-err';
     line.textContent = message;

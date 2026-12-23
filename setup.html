@@ -42,6 +42,13 @@
     .setup-page #setup-dots span b { display: inline-flex; gap: 8px; align-items: center; }
     .setup-page .start-panel { padding: 30px 34px; }
   }
+  /* the label and its field share one side, in both directions */
+  .setup-page .field-block label { text-align: start; }
+  html[dir="rtl"] .setup-page .field-block input[dir="ltr"],
+  html[dir="rtl"] .setup-page .field-block input[type="email"],
+  html[dir="rtl"] .setup-page .field-block input[type="tel"],
+  html[dir="rtl"] .setup-page .field-block input[type="number"] { text-align: right; }
+  html[dir="ltr"] .setup-page .field-block label { text-align: left; }
 </style>
 <script src="site.js?v=4"></script>
 </head>
@@ -91,7 +98,6 @@
 
     <div class="panel start-panel">
 
-      <p class="start-warn" id="setup-warn" hidden></p>
 
       <form id="setup-form" novalidate>
 
@@ -376,7 +382,7 @@
   </div>
 </main>
 
-<script src="setup.js?v=5"></script>
+<script src="setup.js?v=6"></script>
 <script src="footer.js?v=5" defer></script>
 <script src="assets/lang.js?v=1" defer></script>
 </body>
