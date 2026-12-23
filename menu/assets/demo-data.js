@@ -130,10 +130,10 @@ export const offers = [
 ];
 
 export const reviews = [
-  { id: 'rv1', restaurant_id: RID, customer_name: 'أحمد سيد', rating: 5, comment_ar: 'الكفتة تحفة والتوصيل أسرع من المتوقع.', created_at: at(90) },
-  { id: 'rv2', restaurant_id: RID, customer_name: 'منة الله حسن', rating: 4, comment_ar: 'الأكل حلو بس كنت أتمنى الرز يكون سخن أكتر.', created_at: at(300) },
-  { id: 'rv3', restaurant_id: RID, customer_name: 'كريم فؤاد', rating: 5, comment_ar: 'أفضل ريش ضاني في المعادي.', created_at: at(900) },
-  { id: 'rv4', restaurant_id: RID, customer_name: 'سارة عبد الله', rating: 3, comment_ar: 'الطلب اتأخر شوية.', created_at: at(1400) }
+  { id: 'rv1', restaurant_id: RID, customer_name: 'أحمد سيد', rating: 5, status: 'approved', comment_ar: 'الكفتة تحفة والتوصيل أسرع من المتوقع.', created_at: at(90) },
+  { id: 'rv2', restaurant_id: RID, customer_name: 'منة الله حسن', rating: 4, status: 'pending', comment_ar: 'الأكل حلو بس كنت أتمنى الرز يكون سخن أكتر.', created_at: at(300) },
+  { id: 'rv3', restaurant_id: RID, customer_name: 'كريم فؤاد', rating: 5, status: 'approved', comment_ar: 'أفضل ريش ضاني في المعادي.', created_at: at(900) },
+  { id: 'rv4', restaurant_id: RID, customer_name: 'سارة عبد الله', rating: 3, status: 'rejected', comment_ar: 'الطلب اتأخر شوية.', created_at: at(1400) }
 ];
 
 export const notifications = [

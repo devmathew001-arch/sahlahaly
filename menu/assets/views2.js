@@ -479,7 +479,7 @@ export function moreViews(ctx) {
   async function reviews(host) {
     const rows = await L.api.sel('reviews', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' });
     host.innerHTML = `<div class="grid g3">${rows.map(r => `<div class="card card-pad stack" style="gap:8px">
-      <div class="spread"><b>${esc(r.customer_name)}</b><span class="badge ${r.status === 'approved' ? 'ok' : r.status === 'pending' ? 'warn' : 'bad'}">${t('st_' + r.status)}</span></div>
+      <div class="spread"><b>${esc(r.customer_name)}</b><span class="badge ${r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : 'warn'}">${t('st_' + (r.status || 'pending'))}</span></div>
       <div class="row" style="gap:2px;color:var(--warn)">${'★'.repeat(r.rating)}<span class="muted">${'★'.repeat(5 - r.rating)}</span></div>
       <div class="small">${esc(r.comment || '')}</div>
       <div class="cell-sub">${ago(r.created_at)}</div>

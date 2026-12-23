@@ -1,7 +1,7 @@
 /* Sahlahaly Menu — demo mode.
    ?demo=1 (or /menu/demo) serves the dashboard from local sample data.
    No request leaves the page, so a demo visitor can never read or change a real venue. */
-import { TABLES, RPCS, RID } from './demo-data.js?v=1';
+import { TABLES, RPCS, RID } from './demo-data.js?v=2';
 
 export const isDemo = () => /(^|[?&])demo=1(&|$)/.test(location.search) || /\/menu\/demo\/?$/.test(location.pathname);
 
