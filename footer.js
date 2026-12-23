@@ -15,7 +15,7 @@
     tel: '+201289301046',
     whatsapp: '201289301046',
     email: 'support@sahlahaly.com',
-    support: '/support'
+    support: '/support.html'
   };
   window.SZ_CONTACT = CONTACT;
 
@@ -86,11 +86,11 @@
     phone.className = 'sz-phone';
     var mail = link('mailto:' + CONTACT.email, CONTACT.email);
     mail.className = 'sz-mail';
-    var prices = link('/prices', 'الأسعار');
-    var terms = link('/terms', 'الشروط');
+    var prices = link('/prices.html', 'الأسعار');
+    var terms = link('/terms.html', 'الشروط');
     var privacy = link('/privacy', 'الخصوصية');
     var contact = link('/contact', 'تواصل');
-    var refund = link('/refund', 'الاسترجاع');
+    var refund = link('/refund.html', 'الاسترجاع');
     var support = link(CONTACT.support, 'الدعم الفني');
     var homeLink = link(home, 'Powered by Sahlahaly');
     homeLink.setAttribute('aria-label', 'Powered by Sahlahaly');
