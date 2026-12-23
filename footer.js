@@ -88,8 +88,8 @@
     mail.className = 'sz-mail';
     var prices = link('/prices.html', 'الأسعار');
     var terms = link('/terms.html', 'الشروط');
-    var privacy = link('/privacy', 'الخصوصية');
-    var contact = link('/contact', 'تواصل');
+    var privacy = link('/privacy.html', 'الخصوصية');
+    var contact = link('/contact.html', 'تواصل');
     var refund = link('/refund.html', 'الاسترجاع');
     var support = link(CONTACT.support, 'الدعم الفني');
     var homeLink = link(home, 'Powered by Sahlahaly');
