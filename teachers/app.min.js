@@ -2338,7 +2338,8 @@ function drawParentShell() {
   document.body.classList.remove('s-shell');
   document.body.classList.add('p-shell');
   setTop(
-    '<a class="brand" href="#/parent/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<a class="brand" href="#/parent/home" aria-label="' + esc((t && t.name) || 'سهلها لي') + '"><img class="brand-mark" src="../assets/logo-256.png" alt="" /><b class="brand-name">' + esc((t && t.name) || 'سهلها لي') + '</b></a>' +
+    (function () { if (t && t.name) document.title = t.name + ' — نظام المدرسين'; return ''; })() +
     '<div class="who">' + avatarInitials(s.name) + (s.photo ? '<img class="who-img" src="' + esc(s.photo) + '" alt="" onerror="this.remove()" />' : '') +
       '<div class="txt"><b>' + esc(s.name) + '</b><span>ولي أمر' + (t ? ' · ' + esc(t.subject || '') : '') + '</span></div></div>' +
     '<div class="spacer"></div>' +
@@ -3523,7 +3524,8 @@ function drawTeacherShell(tab) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
     '<button type="button" class="tb-btn" data-act="nav-collapse" aria-label="اطوي القائمة">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14"/></svg></button>' +
-    '<a class="brand tb-brand" href="#/teacher/overview" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<a class="brand tb-brand" href="#/teacher/overview" aria-label="' + esc(t.name || 'سهلها لي') + '"><img class="brand-mark" src="../assets/logo-256.png" alt="" /><b class="brand-name">' + esc(t.name || 'سهلها لي') + '</b></a>' +
+    (function () { if (t.name) document.title = t.name + ' — نظام المدرسين'; return ''; })() +
     '<div class="who">' + (t.photo && !isLogoPic(t.photo) ? '<img src="' + esc(t.photo) + '" alt="" />' : avatarInitials(t.name)) +
       '<div class="txt"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' +
     '<div class="spacer"></div>' +
@@ -6983,7 +6985,8 @@ function drawStudentShell(tab) {
   ['home','lessons','handouts','work','homework','attendance','grades','pay','profile','more'].forEach(function (k) { document.body.classList.remove('s-tab-' + k); });
   document.body.classList.add('s-tab-' + (tab || 'home'));
   setTop(
-    '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<a class="brand" href="#/student/home" aria-label="' + esc((t && t.name) || 'سهلها لي') + '"><img class="brand-mark" src="../assets/logo-256.png" alt="" /><b class="brand-name">' + esc((t && t.name) || 'سهلها لي') + '</b></a>' +
+    (function () { if (t && t.name) document.title = t.name + ' — نظام المدرسين'; return ''; })() +
     '<div class="who">' + (s.photo && !isLogoPic(s.photo) ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
     '<div class="spacer"></div><span class="tb-cluster">' +
     (function () {
