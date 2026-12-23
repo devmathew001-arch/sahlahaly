@@ -1010,13 +1010,28 @@ export function moreViews(ctx) {
   }
 
   /* ---------------------------------------------------------------- audit */
+  /* an audit row must read as a sentence, never as a raw object */
+  function auditDetail(r) {
+    const d = r.details;
+    const plain = v => (v && typeof v === 'object' ? '' : String(v == null ? '' : v));
+    const own = plain(r.detail_ar) || plain(r.detail) || plain(r.summary);
+    if (own) return own;
+    if (!d) return '—';
+    if (typeof d === 'string') return d;
+    const ar = plain(d.detail_ar) || plain(d.detail) || plain(d.message);
+    if (ar) return ar;
+    const keys = Object.keys(d);
+    if (!keys.length) return '—';
+    return keys.slice(0, 4).map(k => k + ': ' + (typeof d[k] === 'object' ? JSON.stringify(d[k]) : String(d[k]))).join(' · ');
+  }
+
   async function audit(host) {
     const rows = await L.api.sel('audit_logs', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 200 });
     host.innerHTML = card(t('audit'), `<div class="t-wrap"><table><thead><tr>
       <th>${t('time')}</th><th>${t('staff')}</th><th>${t('actions')}</th><th></th></tr></thead>
       <tbody>${rows.map(r => `<tr><td class="cell-sub">${dt(r.created_at)} ${tm(r.created_at)}</td>
         <td class="cell-main">${esc(r.actor_name || '—')}</td><td><span class="badge">${esc(r.action)}</span></td>
-        <td class="mono tiny truncate" style="max-width:280px">${esc(JSON.stringify(r.details || {}))}</td></tr>`).join('') || `<tr><td colspan="4">${emptyBox()}</td></tr>`}</tbody></table></div>`);
+        <td class="tiny truncate" style="max-width:280px">${esc(auditDetail(r))}</td></tr>`).join('') || `<tr><td colspan="4">${emptyBox()}</td></tr>`}</tbody></table></div>`);
   }
 
   /* ---------------------------------------------------------- publishing */
