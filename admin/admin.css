@@ -328,3 +328,119 @@ input[type=email]:focus{outline:2px solid rgba(139,92,246,.35);outline-offset:1p
   .person .prow{flex-direction:column;align-items:flex-start;gap:6px}
   .acct{flex-direction:column;gap:2px}
 }
+
+/* ==========================================================================
+   Phase 5 — services, the domain, and a live check of the public links.
+   ========================================================================== */
+
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cardhead h2{margin:0}
+.prod.off{background:#fdfdfe}
+
+.pline{
+  display:flex;justify-content:space-between;gap:12px;padding:9px 0;
+  border-top:1px solid var(--line);font-size:13.5px;
+}
+.pline:first-child{border-top:0}
+.pline .pn{color:var(--ink-2);min-width:0}
+.pline .pv{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.subsline{
+  color:var(--ink-3);font-size:12px;margin:12px 0 0;
+  border-top:1px solid var(--line);padding-top:10px;
+}
+.row-actions{display:flex;align-items:center;gap:12px;margin:12px 0 6px;flex-wrap:wrap}
+
+.urlline{
+  display:flex;align-items:center;gap:10px;padding:9px 0;
+  border-top:1px solid var(--line);font-size:13px;
+}
+.urlline:first-child{border-top:0}
+.urlline .ul{min-width:0;flex:1}
+.urlline .t{font-weight:600;font-size:13.5px}
+.urlline .up{color:var(--ink-3);font-size:11.5px;word-break:break-all}
+.urlline .um{color:var(--ink-3);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+a.plain{color:var(--violet);text-decoration:none;font-size:12.5px}
+a.plain:hover{text-decoration:underline}
+
+@media (max-width:520px){
+  .urlline{flex-wrap:wrap}
+  .urlline .um{display:none}
+}
+
+.row-actions .btn{width:auto;margin:0;padding:11px 20px;font-size:14px}
+
+/* ==========================================================================
+   Phase 6 — money in, read-only, and the one write: a package price.
+   ========================================================================== */
+
+.chips.filters{margin:12px 0 4px;gap:8px}
+.chipbtn{
+  appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+  font:inherit;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;
+}
+.chipbtn:hover{color:var(--ink)}
+.chipbtn.on{background:rgba(139,92,246,.08);border-color:rgba(139,92,246,.35);color:var(--violet)}
+
+.pay{border-top:1px solid var(--line)}
+.pay:first-child{border-top:0}
+.pay.open{background:#fbfbff}
+.payrow{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 0;cursor:pointer}
+.pmain{min-width:0}
+.pmain .t{font-weight:600;font-size:14px}
+.pmain .d{color:var(--ink-3);font-size:12.5px;margin-top:2px}
+.pv{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.caret{color:var(--ink-3);font-size:15px;width:14px;text-align:center}
+.pdetail{padding:4px 0 14px;border-top:1px dashed var(--line)}
+.dline{display:flex;gap:12px;justify-content:space-between;padding:6px 0;font-size:13px}
+.dk{color:var(--ink-3);white-space:nowrap}
+.dv{color:var(--ink);text-align:left;word-break:break-word}
+
+.pgroup{margin-top:16px}
+.pgroup:first-of-type{margin-top:6px}
+.pgrouphead{font-weight:700;font-size:13px;color:var(--ink-2);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.pline.price{align-items:center}
+.pctl{display:flex;align-items:center;gap:8px}
+.pctl input{
+  width:96px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;
+  font:inherit;font-size:13.5px;text-align:center;font-variant-numeric:tabular-nums;
+  background:#fbfbfd;color:var(--ink);
+}
+.pctl input:focus{outline:none;border-color:rgba(139,92,246,.45);box-shadow:0 0 0 3px rgba(139,92,246,.12)}
+.pctl .cur{color:var(--ink-3);font-size:12px;white-space:nowrap}
+.btn.ghost.sm{padding:7px 12px;font-size:12.5px}
+.pmsg{font-size:12px;padding:6px 0 2px;color:var(--ink-3)}
+.pmsg.ok{color:var(--ok)}
+.pmsg.bad{color:var(--bad)}
+
+@media (max-width:520px){
+  .payrow{flex-direction:column;align-items:flex-start;gap:6px}
+  .pline.price{flex-wrap:wrap;gap:8px}
+  .pctl{width:100%;flex-wrap:wrap}
+  .pctl input{flex:1 1 80px;width:auto;min-width:0}
+  .dline{flex-direction:column;gap:2px}
+}
+
+/* ==========================================================================
+   Phase 7 — the website read-only, and the system's own report.
+   ========================================================================== */
+
+.setting{padding:14px 0;border-top:1px solid var(--line)}
+.setting:first-child{border-top:0;padding-top:2px}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.skey{font-weight:600;font-size:13.5px;color:var(--ink-2)}
+.schips{display:flex;align-items:center;gap:8px}
+.sval{min-width:0}
+
+pre.json{
+  margin:0;padding:12px 14px;background:#fafbff;border:1px solid var(--line);
+  border-radius:12px;font-size:12px;line-height:1.8;overflow-x:auto;
+  direction:ltr;text-align:left;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);
+}
+
+/* six tabs on a phone: wrap them instead of hiding two off the edge */
+@media (max-width:560px){
+  .navtabs{flex-wrap:wrap;overflow:visible;gap:2px}
+  .navtab{padding:8px 10px 9px;font-size:13px}
+}
