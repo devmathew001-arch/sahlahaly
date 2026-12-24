@@ -203,6 +203,9 @@ async function orders(host) {
 async function openOrder(id) {
   const o = await L.api.one('orders', { id: `eq.${id}`, select: '*' });
   const items = await L.api.sel('order_items', { order_id: `eq.${id}`, select: '*' });
+  /* in the demo the database says whether this order came from this browser;
+     a stranger's order is shown but never offers a button */
+  const mine = o.mine === undefined ? true : !!o.mine;
   const m = L.modal({
     title: `${t('order_no')} #${o.number}`, wide: true,
     body: `<div class="grid g2" style="gap:16px">
@@ -228,15 +231,16 @@ async function openOrder(id) {
         </div>
       </div></div>`,
     footer: `<button class="btn" data-close>${t('close')}</button>
-      ${o.status === 'cancelled' ? '' : `<button class="btn danger" data-cancel>${t('st_cancelled')}</button>`}
-      <button class="btn primary" data-next></button>`
+      ${!mine || o.status === 'cancelled' ? '' : `<button class="btn danger" data-cancel>${t('st_cancelled')}</button>`}
+      ${mine ? `<button class="btn primary" data-next></button>` : ''}`
   });
   const next = { new: 'preparing', preparing: 'ready', ready: 'completed', completed: null, cancelled: null }[o.status];
   const nextBtn = m.el.querySelector('[data-next]');
-  if (!next) nextBtn.remove(); else nextBtn.innerHTML = ic('check') + ' ' + t('st_' + next);
+  if (!nextBtn) { /* not this browser's order */ }
+  else if (!next) nextBtn.remove(); else nextBtn.innerHTML = ic('check') + ' ' + t('st_' + next);
   const done = () => { m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange')); };
 
-  if (next) nextBtn.onclick = async () => {
+  if (nextBtn && next) nextBtn.onclick = async () => {
     if (!await confirmStatus(o, next)) return;
     await L.api.upd('orders', { id: `eq.${id}` }, { status: next });
     done();
