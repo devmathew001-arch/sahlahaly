@@ -19,7 +19,10 @@ const state = { tok: null, ref: null, exp: 0, user: null, me: null, logged: fals
   svc: null, svcAt: 0, svcBusy: false, urls: null, urlBusy: false,
   fin: null, finAt: 0, finBusy: false, finQ: '', finStatus: '', open: null,
   priceBusy: null, priceMsg: {},
-  site: null, siteAt: 0, siteBusy: false, sys: null, sysAt: 0, sysBusy: false };
+  site: null, siteAt: 0, siteBusy: false, sys: null, sysAt: 0, sysBusy: false,
+  probe: null, probeAt: 0,
+  searchQ: '', search: null, searchBusy: false,
+  log: null, logAt: 0, logBusy: false, logQ: '', logOut: '' };
 
 /* ------------------------------------------------------------- session -- */
 
@@ -470,7 +473,6 @@ function dashboardPage(data, dash) {
         '<h2>اللي جاي</h2>' +
         '<p class="cap">مفيش حاجة من دول مبنية لسه، ومفيش أرقام وهمية بتتنطق.</p>' +
         '<ul class="soon">' +
-          '<li><span>البحث الموحد وسجل النشاط الكامل</span><span class="tag">المرحلة 8</span></li>' +
         '</ul>' +
       '</div>' +
 
@@ -487,7 +489,8 @@ const NAV = [
   { id: 'services', label: 'الخدمات' },
   { id: 'finance',  label: 'المالية' },
   { id: 'site',     label: 'الموقع' },
-  { id: 'system',   label: 'النظام' }
+  { id: 'system',   label: 'النظام' },
+  { id: 'log',      label: 'السجل' }
 ];
 
 function shell(panel, dash) {
@@ -509,9 +512,25 @@ function shell(panel, dash) {
         NAV.map(n => '<button class="navtab' + (state.route === n.id ? ' on' : '') +
           '" data-route="' + n.id + '">' + esc(n.label) + '</button>').join('') +
       '</nav>' +
+      '<div class="gsearch">' +
+        '<input id="gq" type="search" placeholder="دوّر في كل حاجة: اسم، رقم، إيميل، أو رقم مرجعي" autocomplete="off" spellcheck="false" />' +
+      '</div>' +
       '<div id="pane"></div>' +
     '</div>';
   document.getElementById('out').addEventListener('click', signOut);
+  const gq = document.getElementById('gq');
+  if (gq) {
+    gq.value = state.searchQ || '';
+    let gt = null;
+    gq.addEventListener('input', () => {
+      clearTimeout(gt);
+      const v = gq.value.trim();
+      gt = setTimeout(() => { if (v.length >= 2) runSearch(v); }, 450);
+    });
+    gq.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { clearTimeout(gt); runSearch(gq.value); }
+    });
+  }
   root.querySelectorAll('[data-route]').forEach(b => b.addEventListener('click', () => go(b.dataset.route)));
   renderPane();
   revealTab();
@@ -541,6 +560,11 @@ function renderPane() {
   else if (state.route === 'finance') { pane.innerHTML = financePage(); financeWire(); }
   else if (state.route === 'site') { pane.innerHTML = sitePage(); siteWire(); }
   else if (state.route === 'system') { pane.innerHTML = systemPage(); systemWire(); }
+  else if (state.route === 'log') { pane.innerHTML = logPage(); logWire(); }
+  else if (state.route === 'search') {
+    pane.innerHTML = searchPage();
+    pane.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => jumpTo(el.dataset.go)));
+  }
   else pane.innerHTML = dashboardPage(state.panel || {}, state.dash);
 }
 
@@ -1294,7 +1318,48 @@ function systemPage() {
     '<div id="sysnc"></div>';
 }
 
+async function loadProbe() {
+  if (state.probeBusy) return;
+  state.probeBusy = true;
+  try {
+    const d = await rpc('admin_anon_probe');
+    state.probe = (d && d.ok === false) ? { error: d.error || 'error' } : d;
+  } catch (e) {
+    state.probe = { error: (e && e.message) || 'network' };
+  }
+  state.probeBusy = false;
+  if (state.probe && !state.probe.error) state.probeAt = Date.now();
+  renderSystem();
+}
+
+function probeCard() {
+  const p = state.probe;
+  if (!p) return '';
+  if (p.error || p.ok === false) {
+    return '<div class="card"><h2>قياس مفتاح anon</h2><div class="empty">مش قادر أقيسه دلوقتي.' +
+      '<br /><span class="mono tiny">' + esc(p.error || '') + '</span></div></div>';
+  }
+  const rows = p.tables || [];
+  const open = rows.filter(r => r.exists && !r.denied);
+  return '<div class="card">' +
+    '<div class="cardhead"><h2>قياس مفتاح anon</h2>' +
+      '<span class="tiny">اتقاس ' + esc(when(p.generated_at)) + '</span></div>' +
+    '<p class="cap">الدالة بتتحول لدور anon جوه القاعدة، بتطلب عدد الصفوف من كل جدول، وبترجع الدور زي ما كان. النتيجة اللي تحت قياس فعلي مش وصف لسياسة.</p>' +
+    '<div class="list">' + rows.map(r => {
+      const v = !r.exists ? pill('ghost', 'مش موجود')
+        : r.denied ? pill('ok', 'مرفوض')
+        : pill('warn', 'مقروء ' + num(r.rows) + ' صف');
+      return '<div class="row"><div class="main"><div class="t mono">' + esc(r.table) + '</div></div>' +
+        '<div class="v">' + v + '</div></div>';
+    }).join('') + '</div>' +
+    (open.length
+      ? '<p class="cap bad">مفتاح anon بيقدر يقرا: ' + open.map(r => esc(r.table) + ' ' + esc(num(r.rows))).join('، ') + '</p>'
+      : '') +
+  '</div>';
+}
+
 function systemWire() {
+  if (!state.probe && !state.probeBusy) loadProbe();
   const stale = state.sysAt && (Date.now() - state.sysAt > 60000);
   if ((!state.sys || stale) && !state.sysBusy) loadSystem();
   else renderSystem();
@@ -1392,6 +1457,8 @@ function renderSystem() {
         '<div class="v">' + (d.storage && d.storage.proofs_bucket ? pill('ok', 'موجود') : pill('warn', 'Not Connected')) + '</div></div>' +
     '</div></div>';
 
+  sec.innerHTML = sec.innerHTML + probeCard();
+
   ints.innerHTML = '<div class="card">' +
     '<h2>التكاملات</h2>' +
     '<p class="cap">كل واحد بحالته الحقيقية: متوصل يعني فيه دليل في القاعدة، Not Connected يعني محتاج مفتاح مش موجود هنا.</p>' +
@@ -1408,6 +1475,197 @@ function renderSystem() {
       '<div class="row"><div class="main"><div class="t">' + esc(x.label) + '</div>' +
       '<div class="d">' + esc(x.reason) + '</div></div>' +
       '<div class="v">' + pill('warn', 'Not Connected') + '</div></div>').join('') + '</div></div>';
+}
+
+/* ---------------------------------------------------------------- search -- */
+
+function searchPage() {
+  const d = state.search;
+  let body;
+
+  if (!d) {
+    body = '<div class="card"><div class="empty">اكتب كلمة فوق وادوس Enter.</div></div>';
+  } else if (d.error) {
+    body = '<div class="card"><div class="empty">البحث مش شغال دلوقتي.' +
+      '<br /><span class="mono tiny">' + esc(d.error) + '</span></div></div>';
+  } else if (!d.total) {
+    body = '<div class="card"><div class="empty">مفيش حاجة اسمها «' + esc(d.q) + '» في اللي اللوحة بتشوفه.' +
+      '<br /><span class="tiny">المنيو والحجوزات في مشروع تاني، فمش داخلين في البحث.</span></div></div>';
+  } else {
+    body = (d.groups || []).filter(g => (g.items || []).length).map(g =>
+      '<div class="card">' +
+        '<div class="cardhead"><h2>' + esc(g.label) + '</h2>' +
+          '<span class="tiny">' + esc(num(g.items.length)) + '</span></div>' +
+        '<div class="list">' + g.items.map(it =>
+          '<div class="row hit" data-go="' + esc(g.go || '') + '">' +
+            '<div class="main">' +
+              '<div class="t">' + esc(it.title || '—') + '</div>' +
+              '<div class="d">' + esc(it.sub || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>' +
+            '</div>' +
+          '</div>').join('') +
+        '</div>' +
+      '</div>').join('');
+  }
+
+  return '<div class="card">' +
+      '<h2>البحث</h2>' +
+      '<p class="cap">' + (d && d.q
+        ? 'نتايج «' + esc(d.q) + '»: ' + esc(num(d.total)) + ' في المستخدمين والمدفوعات والطلبات والاشتراكات والباقات والأسئلة والمشرفين والسجل.'
+        : 'بحث واحد في كل حاجة اللوحة بتقراها.') + '</p>' +
+    '</div>' + body;
+}
+
+function jumpTo(tab) {
+  if (!tab) return;
+  if (tab === 'users') { state.usersQ = state.searchQ; state.users = null; state.usersAt = 0; }
+  else if (tab === 'finance') { state.finQ = state.searchQ; state.fin = null; state.finAt = 0; }
+  else if (tab === 'log') { state.logQ = state.searchQ; state.log = null; state.logAt = 0; }
+  else if (tab === 'site') { state.site = null; state.siteAt = 0; }
+  go(tab);
+}
+
+async function runSearch(q) {
+  const term = String(q || '').trim();
+  if (term.length < 2) { state.search = null; state.searchQ = term; return; }
+  state.searchQ = term;
+  state.searchBusy = true;
+  if (state.route !== 'search') {
+    state.route = 'search';
+    root.querySelectorAll('[data-route]').forEach(b => b.classList.remove('on'));
+  }
+  renderPane();
+  revealTab();
+  try {
+    const d = await rpc('admin_search', { p_q: term });
+    state.search = (d && d.ok === false) ? { error: d.error || 'error', q: term } : d;
+  } catch (e) {
+    state.search = { error: (e && e.message) || 'network', q: term };
+  }
+  state.searchBusy = false;
+  if (state.route === 'search') renderPane();
+}
+
+/* ------------------------------------------------------------------- log -- */
+
+const OUT_TONE = { ok: ['ok', 'تمام'], denied: ['bad', 'مرفوض'], error: ['warn', 'خطأ'] };
+
+function logPage() {
+  return '<div class="card">' +
+      '<div class="cardhead"><h2>سجل النشاط</h2><span class="tiny" id="logcount"></span></div>' +
+      '<p class="cap">كل حركة اتسجلت من السيرفر: مين، إيه، وامتى. السجل بيتكتب من الدوال نفسها، ومفيش شاشة بتقدر تعدّل فيه أو تمسح منه.</p>' +
+      '<div class="searchbar">' +
+        '<input id="lq" type="search" placeholder="دوّر في الحركات أو في اللي عملها" value="' + esc(state.logQ) + '" autocomplete="off" spellcheck="false" />' +
+      '</div>' +
+      '<div class="chips filters">' + [['', 'الكل'], ['ok', 'تمام'], ['denied', 'مرفوض'], ['error', 'خطأ']].map(f =>
+        '<button class="chipbtn' + (state.logOut === f[0] ? ' on' : '') + '" data-out="' + f[0] + '">' + esc(f[1]) + '</button>').join('') + '</div>' +
+    '</div>' +
+    '<div id="logsum"></div>' +
+    '<div id="loglist"></div>';
+}
+
+function logWire() {
+  const inp = document.getElementById('lq');
+  if (inp) {
+    let t = null;
+    inp.addEventListener('input', () => {
+      const v = inp.value.trim();
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (v === state.logQ) return;
+        state.logQ = v;
+        loadLog(true);
+      }, 350);
+    });
+  }
+  const fl = document.querySelector('.chips.filters');
+  if (fl && !fl.dataset.wiredLog) {
+    fl.dataset.wiredLog = '1';
+    fl.addEventListener('click', e => {
+      const b = e.target.closest('[data-out]');
+      if (!b) return;
+      const o = b.dataset.out;
+      if (o === state.logOut) return;
+      state.logOut = o;
+      fl.querySelectorAll('[data-out]').forEach(x => x.classList.toggle('on', x.dataset.out === o));
+      loadLog(true);
+    });
+  }
+  const list = document.getElementById('loglist');
+  if (list && !list.dataset.wired) {
+    list.dataset.wired = '1';
+    list.addEventListener('click', e => {
+      if (e.target.closest('[data-more]')) loadLog(false);
+    });
+  }
+  const stale = state.logAt && (Date.now() - state.logAt > 60000);
+  if ((!state.log || stale) && !state.logBusy) loadLog(true);
+  else renderLog();
+}
+
+async function loadLog(reset) {
+  if (state.logBusy) return;
+  state.logBusy = true;
+  const off = reset ? 0 : ((state.log && state.log.entries) ? state.log.entries.length : 0);
+  try {
+    const d = await rpc('admin_audit', {
+      p_q: state.logQ || null,
+      p_out: state.logOut || null,
+      p_limit: 100,
+      p_offset: off
+    });
+    if (d && d.ok === false) state.log = { error: d.error || 'error' };
+    else if (d) {
+      state.log = (reset || !state.log || !state.log.entries)
+        ? d
+        : Object.assign({}, d, { entries: state.log.entries.concat(d.entries || []) });
+    }
+  } catch (e) {
+    state.log = { error: (e && e.message) || 'network' };
+  }
+  state.logBusy = false;
+  if (state.log && !state.log.error) state.logAt = Date.now();
+  renderLog();
+}
+
+function renderLog() {
+  const sum = document.getElementById('logsum');
+  const list = document.getElementById('loglist');
+  if (!sum || !list) return;
+  const d = state.log;
+
+  if (!d) { sum.innerHTML = ''; list.innerHTML = '<div class="card"><div class="empty">بجيب السجل…</div></div>'; return; }
+  if (d.error) {
+    sum.innerHTML = '';
+    list.innerHTML = '<div class="card"><div class="empty">مش قادر أقرا السجل.' +
+      '<br /><span class="mono tiny">' + esc(d.error) + '</span></div></div>';
+    return;
+  }
+
+  const cnt = document.getElementById('logcount');
+  if (cnt) cnt.textContent = num(d.total) + ' حركة' + (d.query ? ' على «' + d.query + '»' : '');
+
+  const acts = d.by_action || [];
+  sum.innerHTML = '<div class="card">' +
+    '<div class="cardhead"><h2>أكتر الحركات</h2>' +
+      '<span class="tiny">' + Object.keys(d.by_outcome || {}).map(k => esc(k) + ' ' + esc(num(d.by_outcome[k]))).join(' · ') + '</span></div>' +
+    '<div class="list">' + (acts.length ? acts.map(a =>
+      '<div class="row"><div class="main"><div class="t mono">' + esc(a.action) + '</div></div>' +
+      '<div class="v mono">' + esc(num(a.n)) + '</div></div>').join('')
+      : '<div class="empty">السجل فاضي.</div>') + '</div></div>';
+
+  const rows = d.entries || [];
+  list.innerHTML = '<div class="card">' +
+    '<div class="list">' + (rows.length ? rows.map(e => {
+      const st = OUT_TONE[e.outcome] || ['ghost', e.outcome];
+      const extra = e.summary && Object.keys(e.summary).length
+        ? '<span class="mono tiny">' + esc(JSON.stringify(e.summary)) + '</span>' : '';
+      return '<div class="row">' +
+        '<div class="main"><div class="t mono">' + esc(e.action) + '</div>' +
+        '<div class="d">' + esc(when(e.at)) + ' · ' + esc(e.actor_email || '—') + ' ' + extra + '</div></div>' +
+        '<div class="v">' + pill(st[0], st[1]) + '</div></div>';
+    }).join('') : '<div class="empty">مفيش حركات على الفلتر ده.</div>') + '</div>' +
+    (rows.length < d.total ? '<button class="btn ghost more" data-more>هات كمان</button>' : '') +
+  '</div>';
 }
 
 /* ---------------------------------------------------------------- boot -- */

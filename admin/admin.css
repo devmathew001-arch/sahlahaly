@@ -444,3 +444,23 @@ pre.json{
   .navtabs{flex-wrap:wrap;overflow:visible;gap:2px}
   .navtab{padding:8px 10px 9px;font-size:13px}
 }
+
+/* ==========================================================================
+   Phase 8 — one search across everything, and the full activity log.
+   ========================================================================== */
+
+.gsearch{margin:0 0 12px}
+.gsearch input{
+  width:100%;font:inherit;font-size:14px;padding:12px 16px;
+  border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);
+  box-shadow:0 1px 0 rgba(23,26,43,.02);
+}
+.gsearch input::placeholder{color:var(--ink-3)}
+.gsearch input:focus{
+  outline:none;border-color:rgba(139,92,246,.45);
+  box-shadow:0 0 0 3px rgba(139,92,246,.12);
+}
+
+.row.hit{cursor:pointer}
+.row.hit:hover{background:#fbfbff}
+.cap.bad{color:var(--bad)}
