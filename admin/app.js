@@ -180,6 +180,10 @@ function when(iso) {
 }
 
 const ROLE = { owner: 'مالك', admin: 'أدمن', support: 'دعم', analyst: 'قراءة فقط' };
+/* What this account may do, straight from admin.role_capabilities via admin_boot.
+   The server checks the same capability on every call; this only decides what
+   is worth showing, so no button here exists without a function behind it. */
+function can(c) { return (state.caps || []).indexOf(c) > -1; }
 const STATUS = { invited: ['warn', 'مدعو'], active: ['ok', 'مفعّل'], suspended: ['bad', 'موقوف'] };
 const PRODUCT = { invites: 'الدعوات', menu: 'المنيو', bookings: 'الحجوزات', teachers: 'مواقع المدرسين' };
 
@@ -485,20 +489,22 @@ function dashboardPage(data, dash) {
 /* ---------------------------------------------------------------- shell -- */
 
 const NAV = [
-  { id: 'home',     label: 'النظرة العامة' },
-  { id: 'users',    label: 'المستخدمين' },
-  { id: 'services', label: 'الخدمات' },
-  { id: 'finance',  label: 'المالية' },
-  { id: 'site',     label: 'الموقع' },
-  { id: 'system',   label: 'النظام' },
-  { id: 'log',      label: 'السجل' },
-  { id: 'admin',    label: 'الإدارة' }
+  { id: 'home',     label: 'النظرة العامة', cap: 'dashboard.read' },
+  { id: 'users',    label: 'المستخدمين',    cap: 'users.read' },
+  { id: 'services', label: 'الخدمات',       cap: 'services.read' },
+  { id: 'finance',  label: 'المالية',       cap: 'finance.read' },
+  { id: 'site',     label: 'الموقع',        cap: 'cms.read' },
+  { id: 'system',   label: 'النظام',        cap: 'health.read' },
+  { id: 'log',      label: 'السجل',         cap: 'audit.read' },
+  { id: 'admin',    label: 'الإدارة',       cap: 'admins.read' }
 ];
 
 function shell(panel, dash) {
   state.panel = panel;
   state.dash = dash;
   const me = state.me;
+  const nav = NAV.filter(n => can(n.cap));
+  if (!nav.some(n => n.id === state.route)) state.route = nav.length ? nav[0].id : 'home';
   root.innerHTML =
     '<div class="shell">' +
       '<div class="top">' +
@@ -511,7 +517,7 @@ function shell(panel, dash) {
         '</div>' +
       '</div>' +
       '<nav class="navtabs">' +
-        NAV.map(n => '<button class="navtab' + (state.route === n.id ? ' on' : '') +
+        nav.map(n => '<button class="navtab' + (state.route === n.id ? ' on' : '') +
           '" data-route="' + n.id + '">' + esc(n.label) + '</button>').join('') +
       '</nav>' +
       '<div class="gsearch">' +
@@ -1125,11 +1131,13 @@ function renderFinance() {
           return '<div class="pline price">' +
             '<span class="pn">' + esc(p.name || p.id) + (p.active ? '' : ' · متوقف') + '</span>' +
             '<span class="pctl">' +
-              '<input type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(String(Number(p.price))) + '" data-price="' + esc(p.id) + '" />' +
-              '<span class="cur">ج.م' + (p.billing === 'month' ? ' / شهر' : '') + '</span>' +
-              '<button class="btn ghost sm" data-save="' + esc(p.id) + '"' +
-                (state.priceBusy === p.id ? ' disabled' : '') + '>' +
-                (state.priceBusy === p.id ? 'بيحفظ…' : 'حفظ') + '</button>' +
+              (can('finance.write')
+                ? '<input type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(String(Number(p.price))) + '" data-price="' + esc(p.id) + '" />' +
+                  '<span class="cur">ج.م' + (p.billing === 'month' ? ' / شهر' : '') + '</span>' +
+                  '<button class="btn ghost sm" data-save="' + esc(p.id) + '"' +
+                    (state.priceBusy === p.id ? ' disabled' : '') + '>' +
+                    (state.priceBusy === p.id ? 'بيحفظ…' : 'حفظ') + '</button>'
+                : '<span class="cur">' + esc(num(Number(p.price))) + ' ج.م' + (p.billing === 'month' ? ' / شهر' : '') + '</span>') +
             '</span>' +
             '</div>' +
             (msg ? '<div class="pmsg ' + esc(msg[0]) + '">' + esc(msg[1]) + '</div>' : '');
@@ -1139,6 +1147,7 @@ function renderFinance() {
 }
 
 async function savePrice(id, value) {
+  if (!can('finance.write')) return;
   const n = Number(String(value).replace(/[^0-9.]/g, ''));
   if (!isFinite(n) || n < 0) {
     state.priceMsg[id] = ['bad', 'اكتب سعر صح'];
@@ -1684,7 +1693,7 @@ function adminPage() {
     '</div>' +
     '<div id="admtiles"></div>' +
     '<div id="admlist"></div>' +
-    '<div class="card">' +
+    (can('admins.write') ? '<div class="card">' +
       '<h2>أضف مشرف</h2>' +
       '<p class="cap">بيدخل بالحالة «مدعو» لحد ما يسجّل دخول بنفس الإيميل ده، ساعتها الحساب بيتربط بيه.</p>' +
       '<div class="formgrid">' +
@@ -1696,7 +1705,7 @@ function adminPage() {
         '<button class="btn" id="ad_go">أضف</button>' +
       '</div>' +
       '<p class="note" id="ad_msg" hidden></p>' +
-    '</div>' +
+    '</div>' : '') +
     '<div id="admset"></div>';
 }
 
@@ -1781,7 +1790,7 @@ function renderAdmins() {
       const isSoleOwner = soleOwner && a.role === 'owner' && a.status === 'active';
       const canSuspend = !isSoleOwner && a.status === 'active';
       const canActivate = a.status === 'suspended' && a.bound;
-      const ctl =
+      const ctl = !can('admins.write') ? '' :
         '<div class="actl">' +
           '<select data-role-sel="' + esc(a.id) + '"' + (isSoleOwner ? ' disabled' : '') + '>' +
             ['owner', 'admin', 'support', 'analyst'].map(r =>
@@ -1809,7 +1818,7 @@ function renderAdmins() {
           '<div class="v">' + pill(st[0], st[1]) + '</div>' +
         '</div>' +
         ctl +
-        (isSoleOwner ? '<p class="tiny">آخر مالك مفعّل: الإيقاف وتغيير الدور مقفولين عليه.</p>' : '') +
+        (isSoleOwner && can('admins.write') ? '<p class="tiny">آخر مالك مفعّل: الإيقاف وتغيير الدور مقفولين عليه.</p>' : '') +
         (msg ? '<p class="pmsg ' + esc(msg[0]) + '">' + esc(msg[1]) + '</p>' : '') +
       '</div>';
     }).join('') + '</div>' +
@@ -1954,6 +1963,7 @@ async function enter() {
 
   if (!boot || !boot.ok) { deniedView(boot && boot.reason); return; }
   state.me = boot;
+  state.caps = boot.caps || [];
 
   let panel = null, dash = null;
   try { panel = await rpc('admin_panel'); } catch (e) { deniedView('error'); return; }
