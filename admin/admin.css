@@ -464,3 +464,37 @@ pre.json{
 .row.hit{cursor:pointer}
 .row.hit:hover{background:#fbfbff}
 .cap.bad{color:var(--bad)}
+
+/* ==========================================================================
+   Phase 9 — who may open the panel, and the platform's real constants.
+   ========================================================================== */
+
+.formgrid{display:grid;gap:10px;grid-template-columns:1fr;margin-top:12px}
+.formgrid input,.formgrid select{
+  width:100%;font:inherit;font-size:14px;padding:11px 13px;
+  border:1px solid var(--line);border-radius:12px;background:#fbfbfd;color:var(--ink);
+}
+.formgrid input:focus,.formgrid select:focus{
+  outline:none;border-color:rgba(139,92,246,.45);box-shadow:0 0 0 3px rgba(139,92,246,.12);
+}
+.formgrid .btn{width:100%;margin:0}
+@media (min-width:640px){
+  .formgrid{grid-template-columns:1.4fr 1fr 1fr auto;align-items:center}
+  .formgrid .btn{width:auto;padding:11px 22px}
+}
+
+.adm{padding:14px 0;border-top:1px solid var(--line)}
+.adm:first-child{border-top:0;padding-top:2px}
+.admrow{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.admrow .main{min-width:0}
+.admrow .t{font-weight:600;font-size:14.5px}
+.admrow .d{color:var(--ink-3);font-size:12.5px;margin-top:2px;line-height:1.8}
+.actl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.actl select{
+  font:inherit;font-size:12.5px;padding:7px 10px;border:1px solid var(--line);
+  border-radius:10px;background:#fff;color:var(--ink-2);
+}
+.actl select:disabled{opacity:.55}
+.btn.ghost.danger{color:var(--bad);border-color:rgba(180,35,47,.28)}
+.btn.ghost.danger:hover{background:rgba(180,35,47,.05)}
+.btn:disabled{opacity:.5;cursor:default}

@@ -22,7 +22,8 @@ const state = { tok: null, ref: null, exp: 0, user: null, me: null, logged: fals
   site: null, siteAt: 0, siteBusy: false, sys: null, sysAt: 0, sysBusy: false,
   probe: null, probeAt: 0,
   searchQ: '', search: null, searchBusy: false,
-  log: null, logAt: 0, logBusy: false, logQ: '', logOut: '' };
+  log: null, logAt: 0, logBusy: false, logQ: '', logOut: '',
+  adm: null, admAt: 0, admBusy: false, admMsg: {}, set: null };
 
 /* ------------------------------------------------------------- session -- */
 
@@ -490,7 +491,8 @@ const NAV = [
   { id: 'finance',  label: 'المالية' },
   { id: 'site',     label: 'الموقع' },
   { id: 'system',   label: 'النظام' },
-  { id: 'log',      label: 'السجل' }
+  { id: 'log',      label: 'السجل' },
+  { id: 'admin',    label: 'الإدارة' }
 ];
 
 function shell(panel, dash) {
@@ -561,6 +563,7 @@ function renderPane() {
   else if (state.route === 'site') { pane.innerHTML = sitePage(); siteWire(); }
   else if (state.route === 'system') { pane.innerHTML = systemPage(); systemWire(); }
   else if (state.route === 'log') { pane.innerHTML = logPage(); logWire(); }
+  else if (state.route === 'admin') { pane.innerHTML = adminPage(); adminWire(); }
   else if (state.route === 'search') {
     pane.innerHTML = searchPage();
     pane.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => jumpTo(el.dataset.go)));
@@ -1666,6 +1669,263 @@ function renderLog() {
     }).join('') : '<div class="empty">مفيش حركات على الفلتر ده.</div>') + '</div>' +
     (rows.length < d.total ? '<button class="btn ghost more" data-more>هات كمان</button>' : '') +
   '</div>';
+}
+
+/* ----------------------------------------------------------------- admins -- */
+
+const ROLE_AR = { owner: 'مالك', admin: 'أدمن', support: 'دعم', analyst: 'قراءة فقط' };
+const ASTAT = { invited: ['warn', 'مدعو'], active: ['ok', 'مفعّل'], suspended: ['bad', 'موقوف'] };
+
+function adminPage() {
+  return '<div class="card">' +
+      '<h2>الإدارة</h2>' +
+      '<p class="cap">مين يقدر يفتح اللوحة دي. كل إضافة أو إيقاف أو تغيير دور بيتكتب في سجل النشاط في نفس اللحظة، وآخر مالك مفعّل مستحيل يتوقف أو يتنزّل دوره.</p>' +
+      '<p class="cap">اللي هنا بيدخل اللوحة بس. ملكية المنصة نفسها في جدول تاني، ومحدش بياخدها من الشاشة دي.</p>' +
+    '</div>' +
+    '<div id="admtiles"></div>' +
+    '<div id="admlist"></div>' +
+    '<div class="card">' +
+      '<h2>أضف مشرف</h2>' +
+      '<p class="cap">بيدخل بالحالة «مدعو» لحد ما يسجّل دخول بنفس الإيميل ده، ساعتها الحساب بيتربط بيه.</p>' +
+      '<div class="formgrid">' +
+        '<input id="ad_email" type="email" inputmode="email" placeholder="name@example.com" autocomplete="off" />' +
+        '<input id="ad_name" type="text" placeholder="الاسم (اختياري)" autocomplete="off" />' +
+        '<select id="ad_role">' +
+          ['support', 'admin', 'analyst'].map(r => '<option value="' + r + '">' + esc(ROLE_AR[r]) + '</option>').join('') +
+        '</select>' +
+        '<button class="btn" id="ad_go">أضف</button>' +
+      '</div>' +
+      '<p class="note" id="ad_msg" hidden></p>' +
+    '</div>' +
+    '<div id="admset"></div>';
+}
+
+function adminWire() {
+  const list = document.getElementById('admlist');
+  if (list && !list.dataset.wired) {
+    list.dataset.wired = '1';
+    list.addEventListener('click', e => {
+      const st = e.target.closest('[data-status]');
+      if (st) {
+        adminStatus(st.dataset.id, st.dataset.to, st);
+        return;
+      }
+      const rl = e.target.closest('[data-role]');
+      if (rl) {
+        const sel = document.querySelector('[data-role-sel="' + rl.dataset.role + '"]');
+        adminRole(rl.dataset.role, sel ? sel.value : '', rl);
+      }
+    });
+  }
+  const go = document.getElementById('ad_go');
+  if (go && !go.dataset.wired) {
+    go.dataset.wired = '1';
+    go.addEventListener('click', addAdmin);
+  }
+  const stale = state.admAt && (Date.now() - state.admAt > 60000);
+  if ((!state.adm || stale) && !state.admBusy) loadAdmins();
+  else renderAdmins();
+}
+
+async function loadAdmins() {
+  if (state.admBusy) return;
+  state.admBusy = true;
+  try {
+    const [a, s] = await Promise.all([rpc('admin_admins'), rpc('admin_settings')]);
+    state.adm = (a && a.ok === false) ? { error: a.error || 'error' } : a;
+    state.set = (s && s.ok === false) ? { error: s.error || 'error' } : s;
+  } catch (e) {
+    state.adm = { error: (e && e.message) || 'network' };
+  }
+  state.admBusy = false;
+  if (state.adm && !state.adm.error) state.admAt = Date.now();
+  renderAdmins();
+}
+
+function renderAdmins() {
+  const tiles = document.getElementById('admtiles');
+  const list = document.getElementById('admlist');
+  const setBox = document.getElementById('admset');
+  if (!tiles || !list || !setBox) return;
+  const d = state.adm;
+
+  if (!d) {
+    tiles.innerHTML = '';
+    list.innerHTML = '<div class="card"><div class="empty">بجيب المشرفين…</div></div>';
+    setBox.innerHTML = '';
+    return;
+  }
+  if (d.error) {
+    tiles.innerHTML = '';
+    list.innerHTML = '<div class="card"><div class="empty">مش قادر أقرا المشرفين.' +
+      '<br /><span class="mono tiny">' + esc(d.error) + '</span></div></div>';
+    setBox.innerHTML = '';
+    return;
+  }
+
+  const c = d.counts || {};
+  tiles.innerHTML = '<div class="statgrid">' +
+    statTile('على القائمة', num(c.total), 'حساب مسموح له باللوحة', '') +
+    statTile('مفعّل', num(c.active), 'بيدخل فعلاً', 'hero') +
+    statTile('مدعو', num(c.invited), 'مستني أول دخول', '') +
+    statTile('مالك مفعّل', num(c.owners_active), 'واحد على الأقل دايماً', '') +
+  '</div>';
+
+  const admins = d.admins || [];
+  const soleOwner = (c.owners_active || 0) <= 1;
+
+  list.innerHTML = '<div class="card">' +
+    '<div class="cardhead"><h2>المشرفين</h2><span class="tiny">' + esc(num(c.total)) + '</span></div>' +
+    '<div class="list">' + admins.map(a => {
+      const st = ASTAT[a.status] || ['ghost', a.status];
+      const isSoleOwner = soleOwner && a.role === 'owner' && a.status === 'active';
+      const canSuspend = !isSoleOwner && a.status === 'active';
+      const canActivate = a.status === 'suspended' && a.bound;
+      const ctl =
+        '<div class="actl">' +
+          '<select data-role-sel="' + esc(a.id) + '"' + (isSoleOwner ? ' disabled' : '') + '>' +
+            ['owner', 'admin', 'support', 'analyst'].map(r =>
+              '<option value="' + r + '"' + (a.role === r ? ' selected' : '') + '>' + esc(ROLE_AR[r]) + '</option>').join('') +
+          '</select>' +
+          '<button class="btn ghost sm" data-role="' + esc(a.id) + '"' + (isSoleOwner ? ' disabled' : '') + '>تغيير الدور</button>' +
+          (canSuspend
+            ? '<button class="btn ghost sm danger" data-status="' + esc(a.id) + '" data-to="suspended">إيقاف</button>'
+            : '') +
+          (canActivate
+            ? '<button class="btn ghost sm" data-status="' + esc(a.id) + '" data-to="active">تفعيل</button>'
+            : '') +
+        '</div>';
+
+      const msg = state.admMsg[a.id];
+      return '<div class="adm">' +
+        '<div class="admrow">' +
+          '<div class="main">' +
+            '<div class="t">' + esc(a.name || a.email) + (a.me ? ' <span class="tiny">(إنت)</span>' : '') + '</div>' +
+            '<div class="d mono">' + esc(a.email) + '</div>' +
+            '<div class="d">' + esc(ROLE_AR[a.role] || a.role) +
+              (a.last_seen_at ? ' · آخر دخول ' + esc(when(a.last_seen_at)) : ' · لسه ما دخلش') +
+              (a.bound ? '' : ' · مش مربوط بحساب') + '</div>' +
+          '</div>' +
+          '<div class="v">' + pill(st[0], st[1]) + '</div>' +
+        '</div>' +
+        ctl +
+        (isSoleOwner ? '<p class="tiny">آخر مالك مفعّل: الإيقاف وتغيير الدور مقفولين عليه.</p>' : '') +
+        (msg ? '<p class="pmsg ' + esc(msg[0]) + '">' + esc(msg[1]) + '</p>' : '') +
+      '</div>';
+    }).join('') + '</div>' +
+  '</div>';
+
+  const s = state.set;
+  if (!s || s.error) {
+    setBox.innerHTML = '<div class="card"><h2>إعدادات المنصة</h2><div class="empty">مش قادر أقراها دلوقتي.</div></div>';
+    return;
+  }
+  const rows = [
+    ['العملة', (s.currency || []).join('، ') || '—'],
+    ['مدة التجربة', s.trial_days == null ? '—' : num(s.trial_days) + (Number(s.trial_days) === 1 ? ' يوم' : ' أيام')],
+    ['المنطقة الزمنية', s.timezone + ' · دلوقتي ' + when(s.now_local)],
+    ['حدود السعر', num(s.price_floor) + ' إلى ' + num(s.price_ceiling) + ' ج.م'],
+    ['الباقات', num(s.plans_active) + ' مفعّلة من ' + num(s.plans_total) + ' · ' + num(s.products) + ' نظام'],
+    ['إعدادات الموقع', num(s.settings_rows) + ' صف · ' + num(s.faq_rows) + ' سؤال']
+  ].map(r => '<div class="dline"><span class="dk">' + esc(r[0]) + '</span>' +
+    '<span class="dv">' + esc(r[1]) + '</span></div>').join('');
+
+  const nc = (s.not_connected || []).map(x =>
+    '<div class="row"><div class="main"><div class="t">' + esc(x.label) + '</div>' +
+    '<div class="d">' + esc(x.reason) + '</div></div>' +
+    '<div class="v">' + pill('warn', 'Not Connected') + '</div></div>').join('');
+
+  setBox.innerHTML = '<div class="card">' +
+    '<h2>إعدادات المنصة</h2>' +
+    '<p class="cap">' + esc(s.note || '') + '</p>' +
+    '<div class="list">' + rows + '</div>' +
+  '</div>' +
+  '<div class="card">' +
+    '<h2>مش متاح من هنا</h2>' +
+    '<div class="list">' + nc + '</div>' +
+  '</div>';
+}
+
+function admMsg(id, tone, text) {
+  state.admMsg[id] = [tone, text];
+  renderAdmins();
+  setTimeout(() => {
+    if (state.admMsg[id] && state.admMsg[id][1] === text) {
+      delete state.admMsg[id];
+      renderAdmins();
+    }
+  }, 6000);
+}
+
+async function addAdmin() {
+  const email = (document.getElementById('ad_email') || {}).value || '';
+  const name = (document.getElementById('ad_name') || {}).value || '';
+  const role = (document.getElementById('ad_role') || {}).value || 'support';
+  const msg = document.getElementById('ad_msg');
+  const btn = document.getElementById('ad_go');
+
+  const say = (tone, text) => {
+    if (!msg) return;
+    msg.hidden = false;
+    msg.className = 'note ' + tone;
+    msg.textContent = text;
+  };
+
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { say('bad', 'اكتب إيميل صح.'); return; }
+
+  if (btn) { btn.disabled = true; btn.textContent = 'بيضيف…'; }
+  try {
+    const r = await rpc('admin_admin_add', { p_email: email.trim(), p_name: name.trim() || null, p_role: role });
+    if (r && r.ok === false) {
+      const why = { bad_email: 'الإيميل مش صح', bad_role: 'الدور مش معروف', exists: 'الإيميل ده على القائمة بالفعل' };
+      say('bad', why[r.error] || ('مش اتحفظ: ' + r.error));
+    } else if (r) {
+      say('ok', 'اتضاف ' + r.email + ' كـ' + (ROLE_AR[r.role] || r.role) + '. هيدخل بعد أول تسجيل دخول بنفس الإيميل.');
+      const e = document.getElementById('ad_email'); if (e) e.value = '';
+      const n = document.getElementById('ad_name'); if (n) n.value = '';
+      await loadAdmins();
+    }
+  } catch (e) {
+    say('bad', 'مش اتحفظ. جرّب تاني.');
+  }
+  if (btn) { btn.disabled = false; btn.textContent = 'أضف'; }
+}
+
+async function adminStatus(id, to, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const r = await rpc('admin_admin_status', { p_id: id, p_status: to });
+    if (r && r.ok === false) {
+      const why = {
+        last_owner: 'ده آخر مالك مفعّل، مينفعش يتوقف',
+        not_bound: 'الحساب لسه ما دخلش، مفيش حاجة تتفعّل',
+        already_bound: 'الحساب مربوط خلاص',
+        not_found: 'مش موجود'
+      };
+      admMsg(id, 'bad', why[r.error] || ('مش اتنفذ: ' + r.error));
+    } else {
+      admMsg(id, 'ok', to === 'suspended' ? 'اتوقف، ومش هيقدر يفتح اللوحة' : 'اتفعّل تاني');
+    }
+  } catch (e) {
+    admMsg(id, 'bad', 'مش اتنفذ');
+  }
+  await loadAdmins();
+}
+
+async function adminRole(id, role, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const r = await rpc('admin_admin_role', { p_id: id, p_role: role });
+    if (r && r.ok === false) {
+      const why = { last_owner: 'ده آخر مالك مفعّل، مينفعش يتنزّل دوره', bad_role: 'الدور مش معروف', not_found: 'مش موجود' };
+      admMsg(id, 'bad', why[r.error] || ('مش اتنفذ: ' + r.error));
+    } else {
+      admMsg(id, 'ok', 'الدور بقى ' + (ROLE_AR[r.role] || r.role));
+    }
+  } catch (e) {
+    admMsg(id, 'bad', 'مش اتنفذ');
+  }
+  await loadAdmins();
 }
 
 /* ---------------------------------------------------------------- boot -- */
