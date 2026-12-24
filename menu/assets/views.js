@@ -3,7 +3,7 @@ import * as L from './lib.js?v=57';
 import { moreViews } from './views2.js?v=15';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
-const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
+const { ic, t, tr, esc, money, num, dt, tm, ago, L: pick } = L;
 
 /* ------------------------------------------------------------------ utils */
 export function card(title, body, actions = '', cls = '') {
@@ -107,7 +107,10 @@ function ordersTable(rows, compact = false) {
 
 /* a table order has to say which table it came from, everywhere it appears */
 function tableChip(label) {
-  return `<span class="badge" style="background:var(--accent-soft,#f4eefc);color:var(--accent);font-weight:700">${t('table')} ${esc(label)}</span>`;
+  /* the label already reads "ترابيزة 1", so do not say the word twice */
+  const text = String(label || '').trim();
+  const named = /^(ترابيزة|طاولة|table)\b/i.test(text);
+  return `<span class="badge" style="background:var(--accent-soft,#f4eefc);color:var(--accent);font-weight:700">${named ? esc(text) : t('table') + ' ' + esc(text)}</span>`;
 }
 
 const CANCEL_REASONS = [
