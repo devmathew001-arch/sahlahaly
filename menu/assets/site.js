@@ -64,7 +64,12 @@ async function boot() {
   if (rest && rest.is_demo) {
     try {
       const saved = JSON.parse(localStorage.getItem('shm:demo:settings') || 'null');
-      if (saved) rest.settings = Object.assign({}, rest.settings || {}, saved);
+      if (saved) {
+        if (saved.settings) rest.settings = Object.assign({}, rest.settings || {}, saved.settings);
+        for (const k of ['menu_theme', 'theme', 'primary_color', 'accent_color']) {
+          if (saved[k] !== undefined) rest[k] = saved[k];
+        }
+      }
     } catch (e) { /* nothing saved yet */ }
   }
   st.cur = rest.currency || 'EGP';

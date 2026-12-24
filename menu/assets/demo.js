@@ -30,7 +30,7 @@ const LIVE = new Set(['restaurants', 'products', 'categories', 'option_groups', 
 /* the only two tables the sandbox policy lets a visitor write */
 const LIVE_WRITE = new Set(['orders', 'notifications']);
 
-/* settings the owner tries in the demo stay on his own device */
+/* what the owner tries in the demo stays on his own device */
 const SETTINGS_KEY = 'shm:demo:settings';
 
 const SKIP = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'];
@@ -117,11 +117,22 @@ function savedSettings() {
 function withSettings(row) {
   const saved = savedSettings();
   if (!row || !saved) return row;
-  return Object.assign({}, row, { settings: Object.assign({}, row.settings || {}, saved) });
+  const out = Object.assign({}, row, saved);
+  if (saved.settings) out.settings = Object.assign({}, row.settings || {}, saved.settings);
+  delete out.id;
+  return Object.assign({}, row, out);
 }
 function keepSettings(patch) {
-  if (!patch || !patch.settings) return;
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(patch.settings)); } catch {}
+  if (!patch) return;
+  const keep = {};
+  for (const k of ['settings', 'menu_theme', 'theme', 'primary_color', 'accent_color', 'name_ar', 'tagline_ar']) {
+    if (patch[k] !== undefined) keep[k] = patch[k];
+  }
+  if (!Object.keys(keep).length) return;
+  try {
+    const prev = savedSettings() || {};
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(Object.assign({}, prev, keep)));
+  } catch {}
 }
 
 async function liveRead(table, qs) {
