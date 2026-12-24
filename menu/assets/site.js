@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=57';
+import * as L from './lib.js?v=58';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -436,6 +436,9 @@ function openCart() {
     const r = await L.api.rpc('place_order', { p_slug: st.slug, p_payload: payload });
     btn.disabled = false;
     if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
+    /* the demo keeps this order's token so the same browser may manage it later;
+       nobody else's order can be moved from here */
+    if (r.body && r.body.demo_token) { try { localStorage.setItem('shm:demo:token', r.body.demo_token); } catch (e) {} }
     st.cart = [];
     m.close();
     const gwCfg = (window.SZPay && st.data && st.data.restaurant)

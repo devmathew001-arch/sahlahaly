@@ -135,13 +135,45 @@ function keepSettings(patch) {
   } catch {}
 }
 
+/* the token the browser that placed an order keeps; only it may move that order */
+const TOKEN_KEY = 'shm:demo:token';
+function demoToken() { try { return localStorage.getItem(TOKEN_KEY) || null; } catch { return null; } }
+export function rememberOrderToken(t) { try { if (t) localStorage.setItem(TOKEN_KEY, t); } catch {} }
+
+/* nothing personal comes back from the database: names arrive as a first name and
+   phones masked, so a demo order can never hand another visitor someone's mobile */
+const withRest = rows => (Array.isArray(rows) ? rows.map(r => Object.assign({ restaurant_id: DEMO_RID }, r)) : rows);
+
 async function liveRead(table, qs) {
+  const q = new URLSearchParams(qs || '');
+  if (table === 'orders') return filter(withRest(await liveCall('/rest/v1/rpc/demo_orders', 'POST', { p_token: demoToken() })), q);
+  if (table === 'order_items') return filter(await liveCall('/rest/v1/rpc/demo_order_items', 'POST', {}), q);
+  if (table === 'notifications') return filter(withRest(await liveCall('/rest/v1/rpc/demo_notifications', 'POST', {})), q);
   const rows = await liveCall(`/rest/v1/${table}${qs ? '?' + qs : ''}`);
   if (table === 'restaurants' && Array.isArray(rows)) return rows.map(withSettings);
   return rows;
 }
 
-function liveWrite(table, method, qs, body) {
+async function liveWrite(table, method, qs, body) {
+  const q = new URLSearchParams(qs || '');
+  if (table === 'orders' && method === 'PATCH') {
+    const id = String(q.get('id') || '').replace(/^eq\./, '');
+    const patch = Array.isArray(body) ? body[0] : body || {};
+    const r = await liveCall('/rest/v1/rpc/demo_order_status', 'POST', {
+      p_order: id, p_token: demoToken(), p_status: patch.status, p_reason: patch.cancel_reason || null
+    });
+    if (r && r.ok === false) {
+      const why = r.error === 'not_yours'
+        ? 'الطلب ده مش من الجهاز ده — العرض التجريبي بيسمح بتغيير حالة طلباتك انت بس.'
+        : r.error === 'reason_required' ? 'اكتب سبب الإلغاء الأول.' : 'مقدرتش أعدّل الطلب.';
+      const err = new Error(why); err.body = r; throw err;
+    }
+    return [{ id, status: patch.status, cancel_reason: patch.cancel_reason || null }];
+  }
+  if (table === 'notifications' && method === 'PATCH') {
+    await liveCall('/rest/v1/rpc/demo_notifications_read', 'POST', {});
+    return [];
+  }
   return liveCall(`/rest/v1/${table}${qs ? '?' + qs : ''}`, method, body);
 }
 

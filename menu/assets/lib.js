@@ -3,7 +3,7 @@
    Auth + PostgREST client (schema: menu), i18n, UI kit, charts, QR
    ========================================================================= */
 
-import { isDemo, handle as demoHandle, isLiveWrite, DEMO_RID, DEMO_SESSION } from './demo.js?v=2';
+import { isDemo, handle as demoHandle, isLiveWrite, DEMO_RID, DEMO_SESSION } from './demo.js?v=3';
 
 export { isDemo, DEMO_RID };
 
