@@ -1185,7 +1185,7 @@ export function moreViews(ctx) {
           if (m && typeof m[k] === 'boolean') return m[k];
           return DEFAULTS[mode].includes(k);
         };
-        const MODES = [{ k: 'dine_in', ar: 'صالة (QR الترابيزة)', en: 'Dine-in (table QR)' }, { k: 'takeaway', ar: 'تيك أواي', en: 'Takeaway' }, { k: 'delivery', ar: 'دليفري', en: 'Delivery' }];
+        const MODES = [{ k: 'dine_in', ar: 'صالة (QR الترابيزة)', en: 'Dine-in (table QR)', shortAr: 'صالة', shortEn: 'Dine-in' }, { k: 'takeaway', ar: 'تيك أواي', en: 'Takeaway', shortAr: 'تيك أواي', shortEn: 'Takeaway' }, { k: 'delivery', ar: 'دليفري', en: 'Delivery', shortAr: 'دليفري', shortEn: 'Delivery' }];
         return card(tr('الطلب والتوصيل', 'Ordering and delivery'), `<div class="card-pad stack" style="gap:22px">
           <div class="grid g3" style="gap:14px">
             ${MODES.map(m => `<label class="card flat card-pad row" style="gap:12px;align-items:center;cursor:pointer">
@@ -1213,7 +1213,7 @@ export function moreViews(ctx) {
             </div>
             <div class="t-wrap">
               <table class="co-table">
-                <thead><tr><th>${tr('البيان', 'Field')}</th>${MODES.map(m => `<th style="text-align:center">${esc(tr(m.ar.split(' ')[0], m.en.split(' ')[0]))}</th>`).join('')}</tr></thead>
+                <thead><tr><th>${tr('البيان', 'Field')}</th>${MODES.map(m => `<th style="text-align:center">${esc(tr(m.shortAr, m.shortEn))}</th>`).join('')}</tr></thead>
                 <tbody>${FIELDS.map(f => `<tr>
                   <td class="cell-main">${esc(tr(f.ar, f.en))}</td>
                   ${MODES.map(m => {
