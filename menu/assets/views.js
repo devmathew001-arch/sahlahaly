@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=56';
-import { moreViews } from './views2.js?v=14';
+import * as L from './lib.js?v=57';
+import { moreViews } from './views2.js?v=15';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -97,11 +97,71 @@ function ordersTable(rows, compact = false) {
   </tr></thead><tbody>${rows.map(o => `<tr data-order="${o.id}" style="cursor:pointer">
     <td class="mono">#${o.number}</td>
     <td><div class="cell-main">${esc(o.customer_name || '—')}</div>
-      <div class="cell-sub">${o.table_label ? esc(o.table_label) : o.customer_phone ? esc(o.customer_phone) : (compact && o.items ? o.items + ' · ' + t('menu') : '')}</div></td>
+      <div class="cell-sub">${o.table_label ? tableChip(o.table_label) : o.customer_phone ? esc(o.customer_phone) : (compact && o.items ? o.items + ' · ' + t('menu') : '')}</div>
+      ${o.status === 'cancelled' && o.cancel_reason ? `<div class="cell-sub" style="color:var(--bad,#b42318)">${t('cancel_reason')}: ${esc(o.cancel_reason)}</div>` : ''}</td>
     <td><span class="badge">${typeLabel(o.type)}</span></td>
     <td class="num">${money(o.total, state.cur)}</td>
     <td>${orderBadge(o.status)}</td>
     <td class="cell-sub">${ago(o.created_at)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* a table order has to say which table it came from, everywhere it appears */
+function tableChip(label) {
+  return `<span class="badge" style="background:var(--accent-soft,#f4eefc);color:var(--accent);font-weight:700">${t('table')} ${esc(label)}</span>`;
+}
+
+const CANCEL_REASONS = [
+  { ar: 'العميل ألغى', en: 'Customer cancelled' },
+  { ar: 'الصنف خلص', en: 'Item ran out' },
+  { ar: 'المطعم مقفول', en: 'Restaurant closed' },
+  { ar: 'مشكلة في العنوان', en: 'Address problem' },
+  { ar: 'طلب مكرر', en: 'Duplicate order' }
+];
+
+/* cancelling always asks why, and the reason is stored on the order */
+function askCancelReason(o) {
+  return new Promise(resolve => {
+    const m = L.modal({
+      title: tr('إلغاء الطلب #', 'Cancel order #') + o.number,
+      body: `<div class="stack" style="gap:16px">
+        <p class="small muted" style="margin:0">${tr('السبب بيتسجل على الطلب والعميل يشوفه. مينفعش تلغي من غير سبب.', 'The reason is saved on the order and shown to the customer. A cancel needs one.')}</p>
+        <div class="row wrap" style="gap:8px">${CANCEL_REASONS.map(c => `<button type="button" class="chip" data-r="${esc(tr(c.ar, c.en))}">${esc(tr(c.ar, c.en))}</button>`).join('')}</div>
+        <div class="field"><label>${tr('السبب', 'Reason')}</label>
+          <textarea id="cr_reason" rows="3" placeholder="${tr('اكتب سبب الإلغاء', 'Write why the order is cancelled')}"></textarea></div>
+      </div>`,
+      footer: `<button class="btn" data-no>${tr('رجوع', 'Back')}</button>
+        <button class="btn danger" data-yes>${tr('إلغاء الطلب', 'Cancel order')}</button>`
+    });
+    const ta = m.el.querySelector('#cr_reason');
+    m.el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+      ta.value = b.dataset.r;
+      m.el.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b));
+      ta.focus();
+    });
+    m.el.querySelector('[data-no]').onclick = () => { m.close(); resolve(null); };
+    m.el.querySelector('[data-yes]').onclick = () => {
+      const reason = (ta.value || '').trim();
+      if (reason.length < 3) { L.toast(tr('اكتب سبب الإلغاء الأول', 'Write the reason first'), 'bad'); ta.focus(); return; }
+      m.close(); resolve(reason);
+    };
+  });
+}
+
+/* changing status is a deliberate act, not a stray tap */
+function confirmStatus(o, next) {
+  return new Promise(resolve => {
+    const m = L.modal({
+      title: tr('تغيير حالة الطلب', 'Change the order status'),
+      body: `<div class="stack" style="gap:12px;text-align:center;padding:6px 0">
+        <p class="lead" style="margin:0">${tr('الطلب', 'Order')} <b class="mono">#${o.number}</b></p>
+        <p class="row" style="justify-content:center;gap:10px;margin:0">${orderBadge(o.status)}${ic('arrow')}${orderBadge(next)}</p>
+      </div>`,
+      footer: `<button class="btn" data-no>${tr('رجوع', 'Back')}</button>
+        <button class="btn primary" data-yes>${ic('check')} ${t('st_' + next)}</button>`
+    });
+    m.el.querySelector('[data-no]').onclick = () => { m.close(); resolve(false); };
+    m.el.querySelector('[data-yes]').onclick = () => { m.close(); resolve(true); };
+  });
 }
 
 /* ----------------------------------------------------------------- orders */
@@ -126,10 +186,10 @@ async function orders(host) {
     host.querySelector('[data-refresh]').onclick = draw;
     host.querySelector('[data-export]').onclick = () => {
       const head = [t('order_no'), t('time'), t('status'), t('type'), t('table'), t('customer'), t('phone'),
-        t('subtotal'), t('delivery_fee'), t('tax'), t('total')];
+        t('subtotal'), t('delivery_fee'), t('tax'), t('total'), t('cancel_reason')];
       const body = rows.map(r => [r.number, dt(r.created_at) + ' ' + tm(r.created_at), t('st_' + r.status),
         typeLabel(r.type), r.table_label || '', r.customer_name || '', r.customer_phone || '',
-        r.subtotal, r.delivery_fee, r.tax, r.total]);
+        r.subtotal, r.delivery_fee, r.tax, r.total, r.cancel_reason || '']);
       L.downloadCSV(`orders-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...body]);
     };
     host.querySelectorAll('[data-order]').forEach(tr => tr.onclick = () => openOrder(tr.dataset.order));
@@ -146,11 +206,14 @@ async function openOrder(id) {
       <div class="stack" style="gap:4px">
         ${fieldRow(t('status'), orderBadge(o.status))}
         ${fieldRow(t('type'), typeLabel(o.type))}
-        ${fieldRow(t('table'), esc(o.table_label || '—'))}
+        ${o.table_label ? fieldRow(t('table'), tableChip(o.table_label)) : ''}
         ${fieldRow(t('customer'), esc(o.customer_name || '—'))}
         ${fieldRow(t('phone'), esc(o.customer_phone || '—'))}
+        ${o.address ? fieldRow(t('address'), esc(o.address)) : ''}
         ${fieldRow(t('time'), dt(o.created_at) + ' ' + tm(o.created_at))}
-        ${o.notes ? fieldRow('ملاحظات', esc(o.notes)) : ''}
+        ${o.notes ? fieldRow(t('notes'), esc(o.notes)) : ''}
+        ${o.cancel_reason ? `<div class="field" style="margin-top:8px"><label>${t('cancel_reason')}</label>
+          <div class="card flat card-pad" style="border-color:var(--bad,#f0c2bd);background:rgba(180,35,24,.06)">${esc(o.cancel_reason)}</div></div>` : ''}
       </div>
       <div>
         <div class="card flat card-pad">
@@ -162,15 +225,27 @@ async function openOrder(id) {
         </div>
       </div></div>`,
     footer: `<button class="btn" data-close>${t('close')}</button>
-      <button class="btn danger" data-cancel>${t('st_cancelled')}</button>
+      ${o.status === 'cancelled' ? '' : `<button class="btn danger" data-cancel>${t('st_cancelled')}</button>`}
       <button class="btn primary" data-next></button>`
   });
   const next = { new: 'preparing', preparing: 'ready', ready: 'completed', completed: null, cancelled: null }[o.status];
   const nextBtn = m.el.querySelector('[data-next]');
   if (!next) nextBtn.remove(); else nextBtn.innerHTML = ic('check') + ' ' + t('st_' + next);
-  nextBtn.onclick = async () => { await L.api.upd('orders', { id: `eq.${id}` }, { status: next }); m.close(); L.toast(t('saved')); location.hash === '#/orders' ? (location.hash = '#/orders', window.dispatchEvent(new HashChangeEvent('hashchange'))) : null; };
+  const done = () => { m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange')); };
+
+  if (next) nextBtn.onclick = async () => {
+    if (!await confirmStatus(o, next)) return;
+    await L.api.upd('orders', { id: `eq.${id}` }, { status: next });
+    done();
+  };
   m.el.querySelector('[data-close]').onclick = m.close;
-  m.el.querySelector('[data-cancel]').onclick = async () => { await L.api.upd('orders', { id: `eq.${id}` }, { status: 'cancelled' }); m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange')); };
+  const cancelBtn = m.el.querySelector('[data-cancel]');
+  if (cancelBtn) cancelBtn.onclick = async () => {
+    const reason = await askCancelReason(o);
+    if (!reason) return;
+    await L.api.upd('orders', { id: `eq.${id}` }, { status: 'cancelled', cancel_reason: reason });
+    done();
+  };
 }
 
 /* ----------------------------------------------------------------- tables */

@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=55';
+import * as L from './lib.js?v=57';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -59,6 +59,14 @@ async function boot() {
   }
   st.data = r.body;
   const rest = st.data.restaurant;
+  /* the public demo: what the owner changes in the demo dashboard is kept on his
+     own device, so he can see it here without the demo writing to the database */
+  if (rest && rest.is_demo) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('shm:demo:settings') || 'null');
+      if (saved) rest.settings = Object.assign({}, rest.settings || {}, saved);
+    } catch (e) { /* nothing saved yet */ }
+  }
   st.cur = rest.currency || 'EGP';
   st.lang = L.store.get('site_lang', rest.default_locale || 'ar');
   L.setLang(st.lang);
@@ -314,30 +322,61 @@ function openDish(id, groups, items) {
 function openCart() {
   const total = cartTotal();
   const s = st.data.restaurant.settings || {};
-  const fee = Number(s.delivery?.fee || 0);
   const taxRate = Number(s.tax_rate || 0);
+  const modes = s.order_modes || { dine_in: true, takeaway: true, delivery: false };
+  const DEFAULTS = { dine_in: ['name', 'phone'], takeaway: ['name', 'phone', 'notes'], delivery: ['name', 'phone', 'address', 'landmark', 'notes'] };
+  const co = s.checkout || {};
+  /* a field shows when the owner ticked it for this order type; before he ever
+     saves, a table order asks the name and the mobile and nothing else */
+  const fieldOn = (mode, k) => {
+    const m = co[mode];
+    if (m && typeof m[k] === 'boolean') return m[k];
+    return DEFAULTS[mode].includes(k);
+  };
+  const types = [];
+  if (modes.dine_in !== false) types.push('dine_in');
+  if (modes.takeaway !== false) types.push('takeaway');
+  if (modes.delivery) types.push('delivery');
+  if (!types.length) types.push('takeaway');
+  let otype = st.table ? 'dine_in' : (types.includes(st.lastType) ? st.lastType : types[0]);
+  const tableLabel = (() => {
+    const tb = (st.data.tables || []).find(x => x.qr_token === st.table);
+    return tb ? tb.label : null;
+  })();
+
+  const nameInput = (mode) => fieldOn(mode, 'name') ? `<div class="field"><label>${tr('الاسم', 'Name')}</label><input id="oname" placeholder="${tr('اسمك', 'Your name')}"></div>` : '';
+  const phoneInput = (mode) => fieldOn(mode, 'phone') ? `<div class="field"><label>${tr('الموبايل', 'Phone')}</label><input id="ophone" inputmode="tel" placeholder="01xxxxxxxxx"></div>` : '';
+  const addressInput = (mode) => mode === 'delivery' && fieldOn(mode, 'address') ? `<div class="field"><label>${tr('عنوان التوصيل (الشارع ورقم العمارة)', 'Delivery address (street and building)')}</label><input id="oaddr" placeholder="${tr('مثال: ١٢ شارع ٩، المعادي، الدور ٣', 'e.g. 12 Street 9, Maadi, floor 3')}"></div>` : '';
+  const landmarkInput = (mode) => mode === 'delivery' && fieldOn(mode, 'landmark') ? `<div class="field"><label>${tr('علامة مميزة قريبة', 'Nearest landmark')}</label><input id="olmk" placeholder="${tr('مثال: جنب صيدلية العزبي', 'e.g. next to the pharmacy')}"></div>` : '';
+  const notesInput = (mode) => fieldOn(mode, 'notes') ? `<div class="field"><label>${tr('ملاحظات', 'Notes')}</label><textarea id="onotes" placeholder="${tr('أي ملاحظات للمطبخ', 'Anything for the kitchen')}"></textarea></div>` : '';
+  const promoInput = (mode) => fieldOn(mode, 'promo') ? `<div class="field"><label>${tr('كود خصم', 'Promo code')}</label><input id="ocode" placeholder="LUNCH15"></div>` : '';
+
+  const fieldsHtml = (mode) => `<div class="f2" id="ofields">
+      ${mode === 'delivery' ? addressInput(mode) + landmarkInput(mode) : ''}
+      ${nameInput(mode)}${phoneInput(mode)}
+      ${promoInput(mode)}
+    </div>
+    ${notesInput(mode)}`;
+
+  const typeHtml = st.table
+    ? `<div class="row" style="gap:10px;align-items:center;margin-bottom:4px">
+         <span class="badge" style="background:var(--accent-soft);color:var(--accent);font-weight:700">${tr('ترابيزة', 'Table')} ${esc(tableLabel || st.table)}</span>
+         <span class="small muted">${tr('الطلب بيتسجل على الترابيزة دي', 'This order goes to that table')}</span>
+       </div>`
+    : `<div class="f2">
+         <div class="field"><label>${tr('نوع الطلب', 'Order type')}</label>
+           <select id="otype">${types.map(x => `<option value="${x}" ${x === otype ? 'selected' : ''}>${x === 'dine_in' ? tr('صالة', 'Dine-in') : x === 'takeaway' ? tr('تيك أواي', 'Takeaway') : tr('دليفري', 'Delivery')}</option>`).join('')}</select></div>
+         <div class="field"></div>
+       </div>`;
+
   const body = `<div class="stack" style="gap:14px">
     ${st.cart.map((i, idx) => `<div class="line-item">
       <div class="grow"><div class="cell-main">${esc(i.name)}</div>
         ${i.option_names.length ? `<div class="cell-sub">${esc(i.option_names.join(' · '))}</div>` : ''}</div>
       <div class="qty"><button data-m="${idx}">−</button><span>${i.qty}</span><button data-p="${idx}">+</button></div>
       <b class="num" style="width:80px;text-align:end">${money(i.price * i.qty, st.cur)}</b></div>`).join('')}
-    <div class="f2">
-      <div class="field"><label>${tr('نوع الطلب', 'Order type')}</label>
-        <select id="otype">
-          ${s.order_modes?.dine_in !== false ? `<option value="dine_in">${tr('صالة', 'Dine-in')}</option>` : ''}
-          ${s.order_modes?.takeaway !== false ? `<option value="takeaway">${tr('تيك أواي', 'Takeaway')}</option>` : ''}
-          ${s.order_modes?.delivery ? `<option value="delivery">${tr('دليفري', 'Delivery')}</option>` : ''}
-        </select></div>
-      <div class="field"><label>${tr('الاسم', 'Name')}</label><input id="oname" placeholder="${tr('اسمك', 'Your name')}"></div>
-      <div class="field"><label>${tr('الموبايل', 'Phone')}</label><input id="ophone" placeholder="01xxxxxxxxx"></div>
-      <div class="field"><label>${tr('كود خصم', 'Promo code')}</label><input id="ocode" placeholder="LUNCH15"></div>
-    </div>
-    <div class="f2" id="odeliv" style="display:${(s.order_modes?.delivery && (st.lastType === 'delivery')) ? 'grid' : 'none'}">
-      <div class="field"><label>${tr('عنوان التوصيل (الشارع ورقم العمارة)', 'Delivery address (street and building)')}</label><input id="oaddr" placeholder="${tr('مثال: ١٢ شارع ٩، المعادي، الدور ٣', 'e.g. 12 Street 9, Maadi, floor 3')}"></div>
-      <div class="field"><label>${tr('علامة مميزة قريبة', 'Nearest landmark')}</label><input id="olmk" placeholder="${tr('مثال: جنب صيدلية العزبي', 'e.g. next to the pharmacy')}"></div>
-    </div>
-    <div class="field"><label>${tr('ملاحظات', 'Notes')}</label><textarea id="onotes" placeholder="${tr('أي ملاحظات للمطبخ', 'Anything for the kitchen')}"></textarea></div>
+    ${typeHtml}
+    <div id="ofields-host">${fieldsHtml(otype)}</div>
     <div class="stack" style="gap:6px">
       <div class="spread small"><span class="muted">${tr('الإجمالي', 'Subtotal')}</span><b class="num">${money(total, st.cur)}</b></div>
       <div class="spread small"><span class="muted">${tr('ضريبة', 'Tax')} ${taxRate}%</span><b class="num">${money(total * taxRate / 100, st.cur)}</b></div>
@@ -351,11 +390,11 @@ function openCart() {
   m.el.querySelector('[data-x2]').onclick = m.close;
   {
     const sel = m.el.querySelector('#otype');
-    const box = m.el.querySelector('#odeliv');
-    if (sel && box) {
-      sel.onchange = () => { st.lastType = sel.value; box.style.display = sel.value === 'delivery' ? 'grid' : 'none'; };
-      if (sel.value === 'delivery') box.style.display = 'grid';
-    }
+    if (sel) sel.onchange = () => {
+      otype = sel.value;
+      st.lastType = otype;
+      m.el.querySelector('#ofields-host').innerHTML = fieldsHtml(otype);
+    };
   }
   m.el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { st.cart[+b.dataset.p].qty++; m.close(); openCart(); });
   m.el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
@@ -364,36 +403,27 @@ function openCart() {
     m.close(); st.cart.length ? openCart() : render();
   });
   m.el.querySelector('[data-send]').onclick = async () => {
-    /* an order with no name and no phone reaches the kitchen with nobody to call,
-       so a customer ordering off a link has to leave a mobile number first */
-    const nameEl = m.el.querySelector('#oname');
-    const phoneEl = m.el.querySelector('#ophone');
-    const cName = (nameEl.value || '').trim();
-    const cPhone = (phoneEl.value || '').replace(/\s+/g, '');
+    const val = id => (m.el.querySelector('#' + id) || {}).value || '';
+    const cName = val('oname').trim();
+    const cPhone = val('ophone').replace(/\s+/g, '');
     const phoneOk = /^01[0125]\d{8}$/.test(cPhone);
-    if (!st.table) {
-      if (cName.length < 2) { L.toast(tr('اكتب اسمك الأول.', 'Write your name first.'), 'bad'); nameEl.focus(); return; }
-      if (!phoneOk) { L.toast(tr('اكتب رقم موبايل صح (٠١…) عشان المطعم يوصلك.', 'Write a valid mobile number (01…) so the restaurant can reach you.'), 'bad'); phoneEl.focus(); return; }
-    } else if (cPhone && !phoneOk) {
-      L.toast(tr('رقم الموبايل مش مظبوط.', 'That mobile number does not look right.'), 'bad'); phoneEl.focus(); return;
-    }
-    const otype = m.el.querySelector('#otype').value;
-    st.lastType = otype;
+    if (fieldOn(otype, 'name') && cName.length < 2) { L.toast(tr('اكتب اسمك الأول.', 'Write your name first.'), 'bad'); return; }
+    if (fieldOn(otype, 'phone') && !phoneOk) { L.toast(tr('اكتب رقم موبايل صح (٠١…) عشان المطعم يوصلك.', 'Write a valid mobile number (01…) so the restaurant can reach you.'), 'bad'); return; }
     let addr = null;
     if (otype === 'delivery') {
-      const aEl = m.el.querySelector('#oaddr'), lEl = m.el.querySelector('#olmk');
-      const a = (aEl.value || '').trim(), l = (lEl.value || '').trim();
-      if (a.length < 8) { L.toast(tr('اكتب عنوان التوصيل: الشارع ورقم العمارة.', 'Write the delivery address: street and building.'), 'bad'); aEl.focus(); return; }
-      if (l.length < 2) { L.toast(tr('اكتب علامة مميزة قريبة عشان الدليفري يلاقيك.', 'Add a nearby landmark so the driver finds you.'), 'bad'); lEl.focus(); return; }
-      addr = a + ' — ' + l;
+      const a = val('oaddr').trim(), l = val('olmk').trim();
+      if (fieldOn(otype, 'address') && a.length < 8) { L.toast(tr('اكتب عنوان التوصيل: الشارع ورقم العمارة.', 'Write the delivery address: street and building.'), 'bad'); return; }
+      if (fieldOn(otype, 'landmark') && l.length < 2) { L.toast(tr('اكتب علامة مميزة قريبة عشان الدليفري يلاقيك.', 'Add a nearby landmark so the driver finds you.'), 'bad'); return; }
+      addr = [a, l].filter(Boolean).join(' — ') || null;
     }
+    st.lastType = otype;
     const payload = {
       type: otype,
       address: addr,
       table_token: st.table || undefined,
       customer: { name: cName || null, phone: cPhone || null },
-      notes: m.el.querySelector('#onotes').value || null,
-      offer_code: m.el.querySelector('#ocode').value || null,
+      notes: val('onotes') || null,
+      offer_code: val('ocode') || null,
       items: st.cart.map(i => ({ product_id: i.product_id, qty: i.qty, options: i.options }))
     };
     const btn = m.el.querySelector('[data-send]');
@@ -412,6 +442,7 @@ function openCart() {
         <div class="avatar" style="width:64px;height:64px;border-radius:20px;background:var(--accent-soft)">${ic('check')}</div>
         <h2>${tr('طلبك في المطبخ', 'Your order is in')}</h2>
         <p class="muted">${tr('رقم الطلب', 'Order no.')} <b class="mono">#${r.body.number}</b></p>
+        ${otype === 'dine_in' && (tableLabel || st.table) ? `<p class="badge" style="background:var(--accent-soft);color:var(--accent);font-weight:700">${tr('ترابيزة', 'Table')} ${esc(tableLabel || st.table)}</p>` : ''}
         <p class="small muted">${tr('هيتواصلوا معاك لو محتاجين حاجة.', 'We will reach out if anything is needed.')}</p>
         ${payNow ? `<p class="small muted">${tr('تقدر تدفع دلوقتي بالكارت على صفحة المطعم.', 'You can pay now by card on the restaurant page.')}</p>` : ''}
       </div>`,

@@ -3,9 +3,9 @@
    Auth + PostgREST client (schema: menu), i18n, UI kit, charts, QR
    ========================================================================= */
 
-import { isDemo, handle as demoHandle, DEMO_SESSION } from './demo.js?v=1';
+import { isDemo, handle as demoHandle, isLiveWrite, DEMO_RID, DEMO_SESSION } from './demo.js?v=2';
 
-export { isDemo };
+export { isDemo, DEMO_RID };
 
 export const CFG = {
   url: 'https://jnyyjbezwmmliosktxsa.supabase.co',
@@ -117,7 +117,7 @@ function qs(params) {
 
 async function call(path, { method = 'GET', body, prefer, retry = true, auth = true } = {}) {
   if (isDemo()) {
-    if (method !== 'GET') toast('ده عرض تجريبي — التعديلات مش بتتحفظ.', 'info');
+    if (method !== 'GET' && !isLiveWrite(path)) toast('ده عرض تجريبي — التعديل ده مش بيتحفظ.', 'info');
     return demoHandle(path, method, body);
   }
   const headers = {
@@ -235,7 +235,7 @@ const DICT = {
     category: 'القسم', image: 'الصورة', available: 'متاح', reserved: 'محجوز', reserve: 'احجز', clear_reservation: 'إلغاء الحجز', reserved_for: 'باسم', party: 'عدد الأفراد', when: 'الوقت', export_excel: 'تصدير Excel', segment: 'الشريحة', seg_all: 'الكل', seg_ordered: 'طلبوا قبل كده', seg_never: 'مجابوش أوردر', seg_booked: 'حجزوا ترابيزة', send_sms: 'ابعت رسالة', sms_title: 'رسالة SMS للعملاء', sms_no_gateway: 'مفيش بوابة SMS متوصلة. الأرقام جاهزة للتصدير، وأول ما توصّل بوابة تتبعت الرسائل من هنا.', customers_in_segment: 'عميل في الشريحة دي', fill_all: 'اكمل البيانات المطلوبة', featured: 'مميز', labels: 'التاجات',
     calories: 'سعرات', prep: 'وقت التحضير', allergens: 'مسببات الحساسية', sort: 'الترتيب',
     new_order: 'أوردر جديد', status: 'الحالة', total: 'الإجمالي', type: 'النوع', table: 'الترابيزة',
-    customer: 'العميل', phone: 'الموبايل', time: 'الوقت', actions: 'إجراءات',
+    customer: 'العميل', phone: 'الموبايل', time: 'الوقت', actions: 'إجراءات', notes: 'ملاحظات', cancel_reason: 'سبب الإلغاء',
     dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'دليفري',
     st_new: 'جديد', st_preparing: 'بيتحضر', st_ready: 'جاهز', st_completed: 'مكتمل', st_cancelled: 'ملغي',
     seats: 'كرسي', points: 'نقاط', stamps: 'أختام', level: 'المستوى', visits: 'زيارات', spent: 'إجمالي الشراء',
@@ -313,7 +313,7 @@ const DICT = {
     category: 'Category', image: 'Image', available: 'Available', reserved: 'Reserved', reserve: 'Reserve', clear_reservation: 'Clear reservation', reserved_for: 'Reserved for', party: 'Party size', when: 'Time', export_excel: 'Export to Excel', segment: 'Segment', seg_all: 'All', seg_ordered: 'Ordered before', seg_never: 'Never ordered', seg_booked: 'Booked a table', send_sms: 'Send SMS', sms_title: 'SMS to customers', sms_no_gateway: 'No SMS gateway is connected. The numbers are ready to export, and once a gateway is connected messages send from here.', customers_in_segment: 'customers in this segment', fill_all: 'Fill the required fields', featured: 'Featured', labels: 'Labels',
     calories: 'Calories', prep: 'Prep time', allergens: 'Allergens', sort: 'Order',
     new_order: 'New order', status: 'Status', total: 'Total', type: 'Type', table: 'Table',
-    customer: 'Customer', phone: 'Phone', time: 'Time', actions: 'Actions',
+    customer: 'Customer', phone: 'Phone', time: 'Time', actions: 'Actions', notes: 'Notes', cancel_reason: 'Cancel reason',
     dine_in: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery',
     st_new: 'New', st_preparing: 'Preparing', st_ready: 'Ready', st_completed: 'Completed', st_cancelled: 'Cancelled',
     seats: 'Seats', points: 'Points', stamps: 'Stamps', level: 'Level', visits: 'Visits', spent: 'Spent',

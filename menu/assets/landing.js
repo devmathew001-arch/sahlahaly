@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — landing page + auth */
-import * as L from './lib.js?v=56';
+import * as L from './lib.js?v=57';
 
 const { ic, t, esc } = L;
 let lang = L.store.get('lang', 'ar');
@@ -101,14 +101,29 @@ function openAuth(mode) {
     btn.disabled = true;
     try {
       if (mode === 'signup') {
-        await L.signUp({
+        const made = await L.signUp({
           name: document.getElementById('a_name').value,
           restaurant: document.getElementById('a_rest').value,
           email: document.getElementById('a_email').value,
           password: document.getElementById('a_pass').value,
           slug: (document.getElementById('a_slug').value || '').trim().toLowerCase()
         });
-        location.href = './app.html#/publishing?first=1';
+        /* the server settles the link (a repeated name gets its own), so show the
+           owner the one he actually got before he goes anywhere */
+        const link = L.publicSiteURL((made && made.slug) || '');
+        const done = L.modal({
+          title: tr('حسابك جاهز', 'Your account is ready'),
+          body: `<div class="stack" style="gap:14px;text-align:center">
+            <div class="avatar" style="width:56px;height:56px;border-radius:18px;background:var(--accent-soft);margin:0 auto">${L.ic('check')}</div>
+            <b>${tr('ده رابط منيو مطعمك', 'This is your menu link')}</b>
+            <div class="pub-url mono" style="word-break:break-all">${L.esc(link)}</div>
+            <p class="small muted" style="margin:0">${tr('تقدر تغيّره بعدين من «نشر المنيو» في أي وقت.', 'You can change it later under Publishing.')}</p>
+          </div>`,
+          footer: `<button class="btn" data-copy2>${tr('انسخ الرابط', 'Copy link')}</button>
+            <button class="btn primary" data-go>${tr('افتح نظامي', 'Open my system')}</button>`
+        });
+        done.el.querySelector('[data-copy2]').onclick = () => L.copyText(link);
+        done.el.querySelector('[data-go]').onclick = () => { location.href = './app.html#/publishing?first=1'; };
         return;
       } else {
         await L.signIn(document.getElementById('a_email').value, document.getElementById('a_pass').value);

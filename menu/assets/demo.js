@@ -1,7 +1,12 @@
 /* Sahlahaly Menu — demo mode.
-   ?demo=1 (or /menu/demo) serves the dashboard from local sample data.
-   No request leaves the page, so a demo visitor can never read or change a real venue. */
-import { TABLES, RPCS, RID } from './demo-data.js?v=2';
+   ?demo=1 (or /menu/demo) opens the dashboard on the public demo restaurant.
+
+   Orders, notifications and the menu itself are read from the real demo tenant, so
+   an order placed on the customer menu shows up here on its own. The database lets
+   an anonymous visitor read and drive DEMO restaurants only (menu.is_demo_restaurant):
+   an order's status and cancel reason, and marking a notification read. Everything
+   else is echoed locally and never leaves the page. */
+import { TABLES, RPCS } from './demo-data.js?v=2';
 
 export const isDemo = () => /(^|[?&])demo=1(&|$)/.test(location.search) || /\/menu\/demo\/?$/.test(location.pathname);
 
@@ -10,6 +15,23 @@ export const DEMO_SESSION = {
   token_type: 'bearer', demo: true,
   user: { id: 'demo-owner', email: 'demo@sahlahaly.com', user_metadata: { name: 'مطعم النخلة' } }
 };
+
+/* the demo restaurant row in the menu schema (is_demo = true) */
+export const DEMO_RID = '32d7eb96-f184-4e2d-be7f-28ad258dcccf';
+
+const API = 'https://jnyyjbezwmmliosktxsa.supabase.co';
+const KEY = 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J';
+const SCHEMA = 'menu';
+
+/* real tables a visitor may read for the demo tenant */
+const LIVE = new Set(['restaurants', 'products', 'categories', 'option_groups', 'option_items',
+  'dining_tables', 'offers', 'reviews', 'loyalty_settings', 'orders', 'order_items', 'notifications']);
+
+/* the only two tables the sandbox policy lets a visitor write */
+const LIVE_WRITE = new Set(['orders', 'notifications']);
+
+/* settings the owner tries in the demo stay on his own device */
+const SETTINGS_KEY = 'shm:demo:settings';
 
 const SKIP = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'];
 const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -64,6 +86,73 @@ function write(table, method, q, body) {
   return [];
 }
 
+/* ------------------------------------------------------------ real tenant */
+function demoHeaders(method, hasBody) {
+  const h = { apikey: KEY, 'Accept-Profile': SCHEMA, 'Content-Profile': SCHEMA };
+  if (hasBody) h['Content-Type'] = 'application/json';
+  if (method !== 'GET') h.Prefer = 'return=representation';
+  return h;
+}
+
+async function liveCall(path, method = 'GET', body) {
+  const res = await fetch(API + path, {
+    method, headers: demoHeaders(method, body !== undefined),
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) {
+    const err = new Error((data && (data.message || data.error)) || 'demo_request_failed');
+    err.status = res.status; err.body = data;
+    throw err;
+  }
+  return data;
+}
+
+/* the owner's own settings experiments, overlaid on the real row */
+function savedSettings() {
+  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch { return null; }
+}
+function withSettings(row) {
+  const saved = savedSettings();
+  if (!row || !saved) return row;
+  return Object.assign({}, row, { settings: Object.assign({}, row.settings || {}, saved) });
+}
+function keepSettings(patch) {
+  if (!patch || !patch.settings) return;
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(patch.settings)); } catch {}
+}
+
+async function liveRead(table, qs) {
+  const rows = await liveCall(`/rest/v1/${table}${qs ? '?' + qs : ''}`);
+  if (table === 'restaurants' && Array.isArray(rows)) return rows.map(withSettings);
+  return rows;
+}
+
+function liveWrite(table, method, qs, body) {
+  return liveCall(`/rest/v1/${table}${qs ? '?' + qs : ''}`, method, body);
+}
+
+/* writes the sandbox is not allowed to make: echo them so the screen still
+   answers, and say plainly that nothing was saved */
+function echoWrite(table, method, q, body) {
+  if (table === 'restaurants') {
+    const patch = Array.isArray(body) ? body[0] : body;
+    keepSettings(patch);
+    const id = String(q.get('id') || '').replace(/^eq\./, '') || DEMO_RID;
+    return [Object.assign({ id }, patch)];
+  }
+  return write(table, method, q, body);
+}
+
+/* a write the sandbox really saves (order status, notification read) */
+export function isLiveWrite(path) {
+  const p = String(path).split('?')[0];
+  if (p.startsWith('/rest/v1/rpc/')) return false;
+  return LIVE_WRITE.has(p.replace(/^\/rest\/v1\//, '').replace(/^\//, ''));
+}
+
 export function handle(path, method = 'GET', body) {
   const [p, qs] = String(path).split('?');
   const q = new URLSearchParams(qs || '');
@@ -73,10 +162,15 @@ export function handle(path, method = 'GET', body) {
     return clone(typeof v === 'function' ? v(body) : v === undefined ? null : v);
   }
   const table = p.replace(/^\/rest\/v1\//, '').replace(/^\//, '');
+
+  if (LIVE.has(table)) {
+    if (method === 'GET') return liveRead(table, qs);
+    if (LIVE_WRITE.has(table)) return liveWrite(table, method, qs, body);
+    return echoWrite(table, method, q, body);
+  }
+
   if (!TABLES[table] && method !== 'GET') return [];
   const rows = TABLES[table] || [];
   if (method === 'GET') return filter(rows, q);
   return write(table, method, q, body);
 }
-
-export const DEMO_RID = RID;

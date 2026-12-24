@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=56';
-import { state, VIEWS } from './views.js?v=15';
+import * as L from './lib.js?v=57';
+import { state, VIEWS } from './views.js?v=16';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -83,8 +83,8 @@ async function boot() {
     bar.className = 'demo-ribbon';
     bar.innerHTML = '<b>' + (document.documentElement.lang === 'en' ? 'Demo' : 'عرض تجريبي') + '</b>' +
       '<span>' + (document.documentElement.lang === 'en'
-        ? 'Sample data for a made-up restaurant. Nothing is saved.'
-        : 'بيانات نموذجية لمطعم افتراضي — مفيش حساب حقيقي ومفيش حفظ.') + '</span>' +
+        ? 'A made-up restaurant on a real system. Place an order from its menu and it lands here.'
+        : 'مطعم افتراضي على نظام حقيقي. اعمل أوردر من منيوه وهينزل هنا على طول.') + '</span>' +
       '<a href="/menu/index.html">' + (document.documentElement.lang === 'en' ? 'Back to the site' : 'ارجع للموقع') + '</a>';
     const host = document.querySelector('.main');
     if (host) host.prepend(bar);
@@ -96,19 +96,28 @@ async function boot() {
   $('#menuBtn').innerHTML = L.ic('menu');
   $('#btnNewOrder').innerHTML = L.ic('plus') + `<span>${L.t('new_order')}</span>`;
 
-  const r = await L.api.rpc('my_restaurants');
-  if (!r.ok || !r.body?.length) {
-    $('#view').innerHTML = `<div class="card card-pad"><div class="empty">${L.ic('alert')}
-      <b>${L.t('error')}</b><p>No restaurant on this account.</p>
-      <a class="btn primary" href="./index.html">${L.t('signup')}</a></div></div>`;
-    return;
+  let mine = [];
+  if (L.isDemo()) {
+    /* the demo runs on the real demo tenant: orders placed on the customer menu
+       arrive here on their own */
+    state.rid = L.DEMO_RID;
+    state.role = 'owner';
+    mine = [{ restaurant_id: L.DEMO_RID, role: 'owner' }];
+  } else {
+    const r = await L.api.rpc('my_restaurants');
+    if (!r.ok || !r.body?.length) {
+      $('#view').innerHTML = `<div class="card card-pad"><div class="empty">${L.ic('alert')}
+        <b>${L.t('error')}</b><p>No restaurant on this account.</p>
+        <a class="btn primary" href="./index.html">${L.t('signup')}</a></div></div>`;
+      return;
+    }
+    mine = r.body;
+    state.rid = L.store.get('rid', mine[0].restaurant_id);
+    if (!mine.some(x => x.restaurant_id === state.rid)) state.rid = mine[0].restaurant_id;
+    L.store.set('rid', state.rid);
+    state.role = (mine.find(x => x.restaurant_id === state.rid) || mine[0]).role;
   }
-  const first = r.body[0];
-  state.rid = L.store.get('rid', first.restaurant_id);
-  if (!r.body.some(x => x.restaurant_id === state.rid)) state.rid = first.restaurant_id;
-  L.store.set('rid', state.rid);
-  state.role = (r.body.find(x => x.restaurant_id === state.rid) || first).role;
-  state.restaurants = r.body;
+  state.restaurants = mine;
   const rest = await L.api.one('restaurants', { id: `eq.${state.rid}`, select: '*' });
   state.rest = rest;
   state.cur = rest.currency || 'EGP';

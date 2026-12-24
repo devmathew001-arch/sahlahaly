@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=56';
+import * as L from './lib.js?v=57';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -532,19 +532,81 @@ export function moreViews(ctx) {
   }
 
   /* -------------------------------------------------------- notifications */
+  const NT_CSS = `
+    .nt-wrap{display:flex;flex-direction:column;gap:22px}
+    .nt-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .nt-top h2{margin:0;font-size:26px;letter-spacing:-.4px}
+    .nt-top p{margin:6px 0 0;color:var(--muted);font-size:14px}
+    .nt-chips{display:flex;gap:8px;flex-wrap:wrap}
+    .nt-chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 18px;font:inherit;font-size:14px;cursor:pointer}
+    .nt-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+    .nt-list{background:var(--card,#fff);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+    .nt-item{display:grid;grid-template-columns:56px 1fr auto;gap:20px;align-items:center;padding:26px 28px;border-bottom:1px solid var(--line);position:relative;transition:background .15s}
+    .nt-item:last-child{border-bottom:0}
+    .nt-item:hover{background:var(--hover,rgba(0,0,0,.02))}
+    .nt-item.unread::before{content:"";position:absolute;inset-inline-start:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--accent)}
+    .nt-ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--accent-soft,#f6efe9);color:var(--accent)}
+    .nt-ic svg{width:24px;height:24px}
+    .nt-main b{display:block;font-size:17px;line-height:1.35}
+    .nt-main span{display:block;margin-top:6px;color:var(--muted);font-size:14px}
+    .nt-side{display:flex;align-items:center;gap:14px;white-space:nowrap}
+    .nt-side time{color:var(--muted);font-size:13px}
+    .nt-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);opacity:0}
+    .nt-item.unread .nt-dot{opacity:1}
+    .nt-empty{padding:64px 24px;text-align:center;color:var(--muted)}
+    @media(max-width:640px){
+      .nt-item{grid-template-columns:44px 1fr;gap:14px;padding:20px 18px}
+      .nt-ic{width:44px;height:44px;border-radius:14px}
+      .nt-side{grid-column:2;justify-content:flex-start}
+      .nt-top h2{font-size:22px}
+    }`;
+
   async function notifications(host) {
-    const rows = await L.api.sel('notifications', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 100 });
-    host.innerHTML = `<div class="spread" style="margin-bottom:16px"><span class="badge">${rows.filter(r => !r.is_read).length} ${t('pending')}</span>
-      <button class="btn sm" data-read>${ic('check')} ${t('all')}</button></div>
-      <div class="stack">${rows.map(n => `<div class="card card-pad row" style="gap:14px;align-items:flex-start">
-        <span class="avatar">${ic(n.kind === 'order' ? 'bag' : n.kind === 'review' ? 'star' : n.kind === 'loyalty_join' ? 'users' : 'bell')}</span>
-        <div class="grow"><div class="spread"><b>${esc(n.title)}</b><span class="cell-sub">${ago(n.created_at)}</span></div>
-          <div class="small muted">${esc(n.body || '')}</div></div>
-        ${n.is_read ? '' : '<span class="badge accent dot">new</span>'}</div>`).join('') || emptyBox()}</div>`;
-    host.querySelector('[data-read]').onclick = async () => {
-      await L.api.upd('notifications', { restaurant_id: `eq.${rid()}`, is_read: 'eq.false' }, { is_read: true });
-      L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    let only = 'all';
+    const iconFor = k => k === 'order' ? 'bag' : k === 'review' ? 'star' : k === 'loyalty_join' || k === 'loyalty' ? 'users' : 'bell';
+
+    const draw = async () => {
+      const rows = await L.api.sel('notifications', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 100 });
+      const unread = rows.filter(r => !r.is_read).length;
+      const shown = only === 'unread' ? rows.filter(r => !r.is_read) : rows;
+      host.innerHTML = `
+        <style>${NT_CSS}</style>
+        <div class="nt-wrap">
+          <div class="nt-top">
+            <div>
+              <h2>${tr('الإشعارات', 'Notifications')}</h2>
+              <p>${unread ? (tr('عندك ', 'You have ') + unread + tr(' جديد', ' new')) : tr('كل حاجة مقروءة', 'Everything is read')}</p>
+            </div>
+            <div class="row" style="gap:10px">
+              <div class="nt-chips">
+                <button class="nt-chip ${only === 'all' ? 'on' : ''}" data-only="all">${tr('الكل', 'All')}</button>
+                <button class="nt-chip ${only === 'unread' ? 'on' : ''}" data-only="unread">${tr('غير مقروء', 'Unread')}${unread ? ' · ' + unread : ''}</button>
+              </div>
+              <button class="btn sm" data-read ${unread ? '' : 'disabled'}>${ic('check')} ${tr('تحديد الكل كمقروء', 'Mark all read')}</button>
+            </div>
+          </div>
+          ${shown.length ? `<div class="nt-list">${shown.map(n => `
+            <div class="nt-item ${n.is_read ? '' : 'unread'}" data-n="${esc(n.id)}">
+              <span class="nt-ic">${ic(iconFor(n.kind))}</span>
+              <div class="nt-main">
+                <b>${esc(n.title || '')}</b>
+                ${n.body ? `<span>${esc(n.body)}</span>` : ''}
+              </div>
+              <div class="nt-side">
+                <time>${ago(n.created_at)}</time>
+                <i class="nt-dot"></i>
+              </div>
+            </div>`).join('')}</div>`
+          : `<div class="nt-list"><div class="nt-empty">${ic('bell')}<p>${only === 'unread' ? tr('مفيش جديد', 'Nothing new') : tr('لسه مفيش إشعارات — أول أوردر هيظهر هنا', 'No notifications yet — the first order shows up here')}</p></div></div>`}
+        </div>`;
+      host.querySelectorAll('[data-only]').forEach(b => b.onclick = () => { only = b.dataset.only; draw(); });
+      const allBtn = host.querySelector('[data-read]');
+      if (allBtn) allBtn.onclick = async () => {
+        await L.api.upd('notifications', { restaurant_id: `eq.${rid()}`, is_read: 'eq.false' }, { is_read: true });
+        L.toast(t('saved')); draw();
+      };
     };
+    await draw();
   }
 
   /* ----------------------------------------------------------------- team */
@@ -1104,6 +1166,74 @@ export function moreViews(ctx) {
         </div>`) }
       </div>
 
+      ${(() => {
+        const s = rest.settings || {};
+        const om = s.order_modes || {};
+        const modesOn = { dine_in: om.dine_in !== false, takeaway: om.takeaway !== false, delivery: !!om.delivery };
+        const FIELDS = [
+          { k: 'name', ar: 'الاسم', en: 'Name' },
+          { k: 'phone', ar: 'الموبايل', en: 'Phone' },
+          { k: 'notes', ar: 'ملاحظات', en: 'Notes' },
+          { k: 'promo', ar: 'كود خصم', en: 'Promo code' },
+          { k: 'address', ar: 'عنوان التوصيل', en: 'Delivery address', only: 'delivery' },
+          { k: 'landmark', ar: 'علامة مميزة', en: 'Landmark', only: 'delivery' }
+        ];
+        const DEFAULTS = { dine_in: ['name', 'phone'], takeaway: ['name', 'phone', 'notes'], delivery: ['name', 'phone', 'address', 'landmark', 'notes'] };
+        const co = s.checkout || {};
+        const on = (mode, k) => {
+          const m = co[mode];
+          if (m && typeof m[k] === 'boolean') return m[k];
+          return DEFAULTS[mode].includes(k);
+        };
+        const MODES = [{ k: 'dine_in', ar: 'صالة (QR الترابيزة)', en: 'Dine-in (table QR)' }, { k: 'takeaway', ar: 'تيك أواي', en: 'Takeaway' }, { k: 'delivery', ar: 'دليفري', en: 'Delivery' }];
+        return card(tr('الطلب والتوصيل', 'Ordering and delivery'), `<div class="card-pad stack" style="gap:22px">
+          <div class="grid g3" style="gap:14px">
+            ${MODES.map(m => `<label class="card flat card-pad row" style="gap:12px;align-items:center;cursor:pointer">
+              <input type="checkbox" data-mode="${m.k}" ${modesOn[m.k] ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)">
+              <span class="grow"><b class="small">${esc(tr(m.ar, m.en))}</b>
+                <span class="cell-sub" style="display:block">${m.k === 'dine_in' ? tr('العميل يطلب من على الترابيزة بالكود', 'Guest orders from the table QR')
+                  : m.k === 'takeaway' ? tr('يطلب ويستلم من الفرع', 'Orders and picks up')
+                  : tr('يتوصل للعنوان برسوم', 'Delivered to an address, for a fee')}</span></span>
+            </label>`).join('')}
+          </div>
+
+          <div class="grid g3" style="gap:14px">
+            <div class="field"><label>${t('delivery_fee')} (${esc(rest.currency || 'EGP')})</label>
+              <input id="om_fee" type="number" min="0" step="1" value="${esc(s.delivery?.fee || 0)}"></div>
+            <div class="field"><label>${t('min_order')} (${esc(rest.currency || 'EGP')})</label>
+              <input id="om_min" type="number" min="0" step="1" value="${esc(s.delivery?.min_order || 0)}"></div>
+            <div class="field"><label>${tr('وقت التوصيل (دقيقة)', 'Delivery time (min)')}</label>
+              <input id="om_mins" type="number" min="0" step="5" value="${esc(s.delivery?.minutes || 40)}"></div>
+          </div>
+
+          <div class="stack" style="gap:10px">
+            <div class="spread" style="align-items:flex-end">
+              <b>${tr('بيانات العميل في كل نوع طلب', 'What the customer fills in, per order type')}</b>
+              <span class="cell-sub">${tr('علّم اللي يظهر للعميل', 'Tick what the customer sees')}</span>
+            </div>
+            <div class="t-wrap">
+              <table class="co-table">
+                <thead><tr><th>${tr('البيان', 'Field')}</th>${MODES.map(m => `<th style="text-align:center">${esc(tr(m.ar.split(' ')[0], m.en.split(' ')[0]))}</th>`).join('')}</tr></thead>
+                <tbody>${FIELDS.map(f => `<tr>
+                  <td class="cell-main">${esc(tr(f.ar, f.en))}</td>
+                  ${MODES.map(m => {
+                    const allowed = !f.only || f.only === m.k;
+                    return `<td style="text-align:center"><input type="checkbox" data-co="${m.k}" data-k="${f.k}"
+                      ${allowed && on(m.k, f.k) ? 'checked' : ''} ${allowed ? '' : 'disabled'} style="width:17px;height:17px;accent-color:var(--accent)"></td>`;
+                  }).join('')}
+                </tr>`).join('')}</tbody>
+              </table>
+            </div>
+            <p class="hint" style="margin:0">${tr('طلب الترابيزة بيسأل الاسم والموبايل بس، والترابيزة بتتسجل على الطلب لوحده من الكود. الدليفري بيسأل العنوان والعلامة المميزة.', 'A table order asks for the name and mobile only, and the table number is carried on the order by the QR code. Delivery asks for the address and a landmark.')}</p>
+          </div>
+
+          <div class="row" style="gap:10px;justify-content:flex-end">
+            <span class="cell-sub grow" id="om_msg"></span>
+            <button class="btn primary" data-save-om>${ic('save')} ${tr('حفظ إعدادات الطلب', 'Save order settings')}</button>
+          </div>
+        </div>`);
+      })()}
+
       <div class="grid g2 mt">
         ${card(t('customize_url'), `<div class="card-pad stack" style="gap:12px">
           <label class="cell-sub">${t('url_rules')}</label>
@@ -1153,6 +1283,38 @@ export function moreViews(ctx) {
         <iframe id="pubFrame" src="${esc(url)}" title="menu preview" loading="lazy"></iframe>
       </div>`) }
     `;
+
+    /* ---------------------------------------------- ordering and delivery */
+    const omBtn = host.querySelector('[data-save-om]');
+    if (omBtn) omBtn.onclick = async () => {
+      const mode = k => {
+        const el = host.querySelector(`[data-mode="${k}"]`);
+        return el ? el.checked : false;
+      };
+      const checkout = {};
+      ['dine_in', 'takeaway', 'delivery'].forEach(m => {
+        checkout[m] = {};
+        host.querySelectorAll(`[data-co="${m}"]`).forEach(el => { checkout[m][el.dataset.k] = el.checked; });
+      });
+      const num = id => Number((host.querySelector(id) || {}).value) || 0;
+      const nextSettings = {
+        ...(rest.settings || {}),
+        order_modes: { dine_in: mode('dine_in'), takeaway: mode('takeaway'), delivery: mode('delivery') },
+        delivery: { ...((rest.settings || {}).delivery || {}), fee: num('#om_fee'), min_order: num('#om_min'), minutes: num('#om_mins') || 40 },
+        checkout
+      };
+      omBtn.disabled = true;
+      try {
+        await L.api.upd('restaurants', { id: `eq.${rid()}` }, { settings: nextSettings });
+        rest.settings = nextSettings;
+        L.toast(t('saved'));
+        const msg = host.querySelector('#om_msg');
+        if (msg) msg.textContent = tr('اتحفظ — المنيو بقى يمشي على الإعدادات دي', 'Saved — the menu follows these settings now');
+      } catch (e) {
+        L.toast(tr('مقدرتش أحفظ', 'Could not save'), 'bad');
+      }
+      omBtn.disabled = false;
+    };
 
     L.makeQR(host.querySelector('#pubQr'), url, 190);
     if (firstRun) {
