@@ -504,10 +504,12 @@
     t.pubRevsAt = Date.now();
     t.pubRevs = t.pubRevs || [];
     if (typeof sbRest !== 'function' || !t.id) return;
-    sbRest('reviews?select=*&teacher_id=eq.' + t.id).then(function (r) {
+    /* the public view: published only, and the author as a first name plus an
+       initial, so a visitor never reads a student's full legal name */
+    sbRest('public_reviews?select=*&teacher_id=eq.' + t.id + '&order=created_at.desc').then(function (r) {
       t.pubRevs = (r.body || []).map(function (x) {
-        return { id: x.id, rating: x.rating || 0, body: x.body, at: x.created_at, studentName: (x.data || {}).studentName };
-      }).filter(function (x) { return typeof revShown === 'function' ? revShown(x) : true; });
+        return { id: x.id, rating: x.rating || 0, body: x.body, at: x.created_at, studentName: x.student_name || '' };
+      });
       try { render(); } catch (e) {}
     }).catch(function () {});
   }

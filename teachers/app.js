@@ -3103,12 +3103,14 @@ function viewPublicTeacher(slug) {
   /* an empty result is not an answer to keep for the whole session: a teacher who
      loads his page before publishing would never see the review appear */
   if (t.pubRevs === undefined || (!t.pubRevs.length && Date.now() - (t.pubRevsAt || 0) > 8000)) {
-    sbRest('reviews?select=*&teacher_id=eq.' + t.id).then(function (r) {
+    /* published reviews from the public view: a first name and an initial only.
+       public_reviews carries no student id and no full legal name. */
+    sbRest('public_reviews?select=*&teacher_id=eq.' + t.id + '&order=created_at.desc').then(function (r) {
       t.pubRevsAt = Date.now();
       t.pubRevs = (r.body || []).map(function (x) {
-        return Object.assign({}, x.data || {}, { id: x.id, teacherId: x.teacher_id, studentId: x.student_id,
-          rating: x.rating || 0, body: x.body, at: x.created_at });
-      }).filter(revShown);
+        return { id: x.id, teacherId: x.teacher_id, rating: x.rating || 0, body: x.body,
+          at: x.created_at, studentName: x.student_name || '' };
+      });
       render();
     }).catch(function () { t.pubRevs = []; t.pubRevsAt = Date.now(); });
     t.pubRevs = [];
@@ -3116,10 +3118,9 @@ function viewPublicTeacher(slug) {
   if (t.pubRevs && t.pubRevs.length) {
     revsBlock = '<section class="pv-a-sec pv-a-revs"><h2>آراء الطلبة</h2>' +
       t.pubRevs.slice(0, 6).map(function (c) {
-        var st = getStudent(c.studentId) || {};
         var stars = '';
         for (var i = 1; i <= 5; i++) stars += (i <= Number(c.rating || 0) ? '★' : '☆');
-        return '<article class="pv-a-rev"><div class="pv-a-rev-t"><b>' + esc(c.studentName || st.name || 'طالب') + '</b>' +
+        return '<article class="pv-a-rev"><div class="pv-a-rev-t"><b>' + esc(c.studentName || 'طالب') + '</b>' +
           (c.rating ? '<span class="pv-a-stars">' + stars + '</span>' : '') + '</div>' +
           '<p>' + esc(c.body || '') + '</p></article>';
       }).join('') + '</section>';
