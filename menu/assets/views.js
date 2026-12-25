@@ -109,7 +109,7 @@ function ordersTable(rows, compact = false) {
 function tableChip(label) {
   /* the label already reads "ترابيزة 1", so do not say the word twice */
   const text = String(label || '').trim();
-  const named = /^(ترابيزة|طاولة|table)\b/i.test(text);
+  const named = /^(ترابيزة|طاولة|table)/i.test(text);
   return `<span class="badge" style="background:var(--accent-soft,#f4eefc);color:var(--accent);font-weight:700">${named ? esc(text) : t('table') + ' ' + esc(text)}</span>`;
 }
 
