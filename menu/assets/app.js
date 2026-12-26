@@ -9,7 +9,8 @@ const NAV = [
   { group: 'manage', items: [
     { id: 'overview', icon: 'grid' }, { id: 'orders', icon: 'bag', badge: true }, { id: 'kitchen', icon: 'flame', badge: true },
     { id: 'tables', icon: 'table' },
-    { id: 'menu', icon: 'book' }, { id: 'offers', icon: 'tag' }, { id: 'publishing', icon: 'globe' } ] },
+    { id: 'menu', icon: 'book' }, { id: 'offers', icon: 'tag' }, { id: 'publishing', icon: 'globe' },
+    { id: 'qrcodes', icon: 'qr' } ] },
   { group: 'grow', items: [
     { id: 'loyalty', icon: 'card' }, { id: 'customers', icon: 'users' }, { id: 'analytics', icon: 'chart' },
     { id: 'reviews', icon: 'star' } ] },
