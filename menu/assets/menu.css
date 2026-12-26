@@ -744,6 +744,28 @@ details.more>.f2{padding:4px 0 14px}
   font-size:13px;font-weight:600;box-shadow:0 14px 34px -18px #000}
 .order-talk svg{width:16px;height:16px;color:var(--accent)}
 @media(max-width:640px){.order-talk{inset-block-end:80px;inset-inline-start:12px;padding:10px 14px;font-size:12px}}
+.order-talk{transition:opacity .28s var(--ease),transform .28s var(--ease)}
+.order-talk.gone{opacity:0;transform:translateY(12px);pointer-events:none}
+
+/* ---- about + reviews (public menu) ---- */
+.about-row{display:grid;gap:var(--sp)}
+.about-grid{display:grid;grid-template-columns:1fr;gap:clamp(18px,2.6vw,38px);align-items:start}
+.about-row.solo .about-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.about-text{margin:10px 0 0;color:var(--text-2);font-size:14px;line-height:1.85;max-width:62ch}
+.about-side{display:flex;flex-direction:column;gap:13px}
+.about-row.solo .about-side{border-inline-start:1px solid var(--line);padding-inline-start:clamp(18px,2.2vw,32px)}
+@media(max-width:860px){.about-row.solo .about-grid{grid-template-columns:1fr}
+  .about-row.solo .about-side{border-inline-start:0;padding-inline-start:0}}
+.about-side .info{display:flex;align-items:center;gap:10px;font-size:13.5px;line-height:1.55;color:var(--text-2);text-decoration:none}
+.about-side .info svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.about-side .info b{color:var(--text);font-weight:600}
+.about-side a.info:hover{color:var(--text)}
+.about-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.review-invite .row{flex-wrap:nowrap;gap:14px}
+.review-invite .row>svg{width:20px;height:20px;flex:none;color:var(--warn)}
+.review-invite .tiny{margin-top:3px}
+@media(max-width:560px){.review-invite .row{flex-wrap:wrap}.review-invite .btn{width:100%}}
+footer.site-foot svg{width:15px;height:15px;flex:none}
 .talk{display:grid;gap:12px}
 .talk-log{max-height:44vh;overflow:auto;display:grid;gap:8px;padding:4px}
 .talk-msg{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.6;white-space:pre-line}

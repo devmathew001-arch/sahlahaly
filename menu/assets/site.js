@@ -24,6 +24,19 @@ function parseHash() {
   return { slug: m ? decodeURIComponent(m[1]) : null, table: qs.get('t') };
 }
 
+/* A restaurant that never filled its phone, or a demo row seeded with a made-up one,
+   must not show that number to a customer. Anything that looks like a placeholder
+   (one repeated digit, a run of zeros, a 1234567 sequence) counts as no phone. */
+function realPhone(v) {
+  const raw = String(v || '').trim();
+  const d = raw.replace(/\D/g, '');
+  if (d.length < 7) return '';
+  if (/^(\d)\1+$/.test(d)) return '';
+  if (/0{5,}/.test(d)) return '';
+  if (/0123456|1234567|2345678|3456789|9876543/.test(d)) return '';
+  return raw;
+}
+
 function openNow(hours) {
   if (!hours) return true;
   const now = new Date();
@@ -104,6 +117,17 @@ function render() {
   const savedCard = L.store.get('card_' + st.slug, null);
   const todayKey = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()];
   const today = hours[todayKey] || {};
+  const phone = realPhone(rest.phone);
+  const address = pick(rest, 'address') || '';
+  const todayHours = !today.open || (today.open === '00:00' && (today.close === '23:59' || today.close === '00:00'))
+    ? tr('طول اليوم', 'All day')
+    : `${today.open} — ${today.close}`;
+  const socials = [
+    rest.instagram ? `<a class="btn sm" href="https://instagram.com/${esc(rest.instagram)}" target="_blank" rel="noopener">Instagram</a>` : '',
+    rest.facebook ? `<a class="btn sm" href="https://facebook.com/${esc(rest.facebook)}" target="_blank" rel="noopener">Facebook</a>` : '',
+    rest.tiktok ? `<a class="btn sm" href="https://tiktok.com/@${esc(rest.tiktok)}" target="_blank" rel="noopener">TikTok</a>` : '',
+    rest.whatsapp ? `<a class="btn sm" href="https://wa.me/${esc(rest.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ''
+  ].filter(Boolean).join('');
 
   const visible = prods.filter(p => st.filter === 'all' || p.category_id === st.filter)
     .filter(p => !st.q || (pick(p, 'name') + ' ' + (pick(p, 'description') || '')).toLowerCase().includes(st.q.toLowerCase()));
@@ -125,7 +149,7 @@ function render() {
       <div class="row" style="gap:8px">
         ${savedCard && (st.features || []).includes('loyalty_card') ? `<a class="btn sm primary" href="${L.cardURL(savedCard)}">${ic('card')} ${tr('كارتـي', 'My card')}</a>` : ''}
         <button class="btn sm" id="langBtn">${st.lang === 'ar' ? 'EN' : 'ع'}</button>
-        ${rest.phone ? `<a class="btn sm" href="tel:${esc(rest.phone)}">${ic('phone')}</a>` : ''}
+        ${phone ? `<a class="btn sm" href="tel:${esc(phone)}">${ic('phone')}</a>` : ''}
         ${rest.maps_url ? `<a class="btn sm" href="${esc(rest.maps_url)}" target="_blank">${ic('pin')}</a>` : ''}
       </div>
     </div>
@@ -176,32 +200,45 @@ function render() {
       </div>
     </section>` : ''}
 
-    <section class="mt grid g2">
-      <div class="card card-pad">
-        <h3>${tr('عن المطعم', 'About')}</h3>
-        <p class="small muted" style="margin-top:8px">${esc(pick(rest, 'about') || '')}</p>
-        <div class="divider" style="margin:14px 0"></div>
-        <div class="stack" style="gap:10px">
-          ${rest.phone ? `<div class="row" style="gap:8px">${ic('phone')}<span class="small">${esc(rest.phone)}</span></div>` : ''}
-          ${rest.address_ar ? `<div class="row" style="gap:8px">${ic('pin')}<span class="small">${esc(pick(rest, 'address'))}</span></div>` : ''}
-          <div class="row" style="gap:8px">${ic('clock')}<span class="small">${tr('النهاردة', 'Today')}: ${today.closed ? tr('مقفول', 'Closed') : `${esc(today.open || '')} — ${esc(today.close || '')}`}</span></div>
-        </div>
-        <div class="row" style="gap:8px;margin-top:14px">
-          ${rest.instagram ? `<a class="btn sm" href="https://instagram.com/${esc(rest.instagram)}" target="_blank">Instagram</a>` : ''}
-          ${rest.facebook ? `<a class="btn sm" href="https://facebook.com/${esc(rest.facebook)}" target="_blank">Facebook</a>` : ''}
-          ${rest.whatsapp ? `<a class="btn sm" href="https://wa.me/${esc(rest.whatsapp)}" target="_blank">WhatsApp</a>` : ''}
+    <section class="mt ${reviews.length ? 'grid g2' : 'solo'} about-row">
+      <div class="card card-pad about-card">
+        <div class="about-grid">
+          <div>
+            <h3>${tr('عن المطعم', 'About')}</h3>
+            <p class="about-text">${esc(pick(rest, 'about') || '')}</p>
+          </div>
+          <div class="about-side">
+            ${phone ? `<a class="info" href="tel:${esc(phone)}">${ic('phone')}<span>${esc(phone)}</span></a>` : ''}
+            ${address ? (rest.maps_url
+              ? `<a class="info" href="${esc(rest.maps_url)}" target="_blank" rel="noopener">${ic('pin')}<span>${esc(address)}</span></a>`
+              : `<div class="info">${ic('pin')}<span>${esc(address)}</span></div>`) : ''}
+            <div class="info">${ic('clock')}<span>${tr('النهاردة', 'Today')}: <b>${today.closed ? tr('مقفول', 'Closed') : esc(todayHours)}</b></span></div>
+            ${(socials || rest.maps_url) ? `<div class="about-acts">
+              ${rest.maps_url ? `<a class="btn sm" href="${esc(rest.maps_url)}" target="_blank" rel="noopener">${ic('pin')} ${tr('الاتجاهات', 'Directions')}</a>` : ''}
+              ${socials}
+            </div>` : ''}
+          </div>
         </div>
       </div>
-      <div class="card card-pad">
+      ${reviews.length ? `<div class="card card-pad">
         <h3>${tr('تقييمات العملاء', 'Reviews')}</h3>
-        ${reviews.length ? `<div class="stack" style="gap:12px;margin-top:10px">${reviews.slice(0, 3).map(v => `
+        <div class="stack" style="gap:12px;margin-top:10px">${reviews.slice(0, 3).map(v => `
           <div><div class="row" style="gap:6px"><b class="small">${esc(v.customer_name)}</b>
             <span style="color:var(--warn);font-size:12px">${'★'.repeat(v.rating)}</span></div>
-            <div class="small muted">${esc(v.comment || '')}</div></div>`).join('')}</div>`
-        : `<p class="small muted" style="margin-top:8px">${tr('لسه مفيش تقييمات.', 'No reviews yet.')}</p>`}
+            <div class="small muted">${esc(v.comment || '')}</div></div>`).join('')}</div>
         <div class="divider" style="margin:14px 0"></div>
         <button class="btn sm" id="reviewBtn">${ic('star')} ${tr('اكتب تقييم', 'Write a review')}</button>
-      </div>
+      </div>`
+      : `<div class="card card-pad review-invite">
+        <div class="row">
+          ${ic('star')}
+          <div class="grow">
+            <b class="small">${tr('لسه مفيش تقييمات', 'No reviews yet')}</b>
+            <div class="tiny muted">${tr('كن أول واحد يقيّم المطعم بعد أول زيارة.', 'Be the first to review it after your visit.')}</div>
+          </div>
+          <button class="btn sm" id="reviewBtn">${ic('star')} ${tr('اكتب تقييم', 'Write a review')}</button>
+        </div>
+      </div>`}
     </section>
 
     <footer class="site-foot">
@@ -234,6 +271,13 @@ function render() {
   if (recover) recover.onclick = openRecover;
   const rv = document.getElementById('reviewBtn');
   if (rv) rv.onclick = openReview;
+  /* the floating order button must not sit on top of the footer line */
+  const foot = app.querySelector('.site-foot');
+  if (foot && talkBtn && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => {
+      talkBtn.classList.toggle('gone', e.isIntersecting);
+    }, { threshold: 0.2 }).observe(foot);
+  }
 }
 
 function dishCard(p, groups, items, index = 99) {
