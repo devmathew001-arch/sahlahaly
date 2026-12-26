@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=58';
-import { moreViews } from './views2.js?v=16';
+import * as L from './lib.js?v=59';
+import { moreViews } from './views2.js?v=17';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, tr, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -29,6 +29,18 @@ export function typeLabel(v) { return t(v === 'dine_in' ? 'dine_in' : v === 'tak
 function fieldRow(label, value) {
   return `<div class="spread" style="padding:9px 0;border-bottom:1px solid var(--line)">
     <span class="muted small">${esc(label)}</span><b class="small" style="text-align:end">${value}</b></div>`;
+}
+
+/* a write that fails has to say why, in words the owner can act on */
+function writeError(e) {
+  const status = e && e.status;
+  const msg = String((e && e.message) || '');
+  if (status === 403 || /row-level security|permission denied/i.test(msg)) {
+    return L.tr('الحساب ده مش مسموح له يعدّل المنيو. ادخل بحساب المالك.',
+                'This account cannot edit the menu. Sign in as the owner.');
+  }
+  if (status === 401) return L.tr('الجلسة انتهت، سجّل دخول تاني.', 'Your session ended. Sign in again.');
+  return msg || L.tr('مقدرتش أحفظ، جرّب تاني.', 'Could not save. Try again.');
 }
 
 async function analytics(days = 30) {
@@ -450,10 +462,18 @@ function catForm(row) {
   });
   m.el.querySelector('[data-x2]').onclick = m.close;
   m.el.querySelector('[data-save]').onclick = async () => {
+    const btn = m.el.querySelector('[data-save]');
     const v = L.readForm(m.body, fields); v.restaurant_id = state.rid;
     v.sort_order = Number(v.sort_order) || 0;
-    if (row) await L.api.upd('categories', { id: `eq.${row.id}` }, v); else await L.api.ins('categories', v);
-    m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    if (!v.name_ar && !v.name_en) { L.toast(L.tr('اكتب اسم القسم', 'Enter a section name'), 'bad'); return; }
+    btn.disabled = true;
+    try {
+      if (row) await L.api.upd('categories', { id: `eq.${row.id}` }, v); else await L.api.ins('categories', v);
+      m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    } catch (e) {
+      btn.disabled = false;
+      L.toast(writeError(e), 'bad');
+    }
   };
 }
 
@@ -599,7 +619,7 @@ function prodForm(row, cats, preset = {}) {
       m.close();
       if (again) prodForm(null, cats, { category_id: v.category_id });
       window.dispatchEvent(new HashChangeEvent('hashchange'));
-    } catch (e) { L.toast(e.message, 'bad'); btn.disabled = false; }
+    } catch (e) { L.toast(writeError(e), 'bad'); btn.disabled = false; }
   };
   m.el.querySelector('[data-save]').onclick = () => save(false);
   const sn = m.el.querySelector('[data-save-new]');

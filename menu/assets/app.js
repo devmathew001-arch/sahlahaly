@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=58';
-import { state, VIEWS } from './views.js?v=20';
+import * as L from './lib.js?v=59';
+import { state, VIEWS } from './views.js?v=21';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -78,7 +78,8 @@ async function boot() {
     st.textContent = '.demo-ribbon{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:14px;' +
       'background:linear-gradient(90deg,rgba(193,97,58,.12),rgba(138,59,34,.06));border:1px solid rgba(193,97,58,.28);font-size:13px;color:var(--ink)}' +
       '.demo-ribbon b{background:#C1613A;color:#fff;padding:3px 9px;border-radius:99px;font-size:11.5px;letter-spacing:.2px}' +
-      '.demo-ribbon span{color:var(--muted)}.demo-ribbon a{margin-inline-start:auto;font-weight:800;color:#C1613A;text-decoration:none;white-space:nowrap}';
+      '.demo-ribbon span{color:var(--muted)}.demo-ribbon a{font-weight:800;color:#C1613A;text-decoration:none;white-space:nowrap}' +
+      '.demo-ribbon a[data-demo-reset]{margin-inline-start:auto}';
     document.head.appendChild(st);
     const bar = document.createElement('div');
     bar.className = 'demo-ribbon';
@@ -86,7 +87,14 @@ async function boot() {
       '<span>' + (document.documentElement.lang === 'en'
         ? 'A made-up restaurant on a real system. Place an order from its menu and it lands here.'
         : 'مطعم افتراضي على نظام حقيقي. اعمل أوردر من منيوه وهينزل هنا على طول.') + '</span>' +
+      '<a href="#" data-demo-reset>' + (document.documentElement.lang === 'en' ? 'Clear my edits' : 'امسح تعديلاتي') + '</a>' +
       '<a href="/menu/index.html">' + (document.documentElement.lang === 'en' ? 'Back to the site' : 'ارجع للموقع') + '</a>';
+    const reset = bar.querySelector('[data-demo-reset]');
+    if (reset) reset.onclick = e => {
+      e.preventDefault();
+      try { localStorage.removeItem('shm:demo:local'); } catch {}
+      location.reload();
+    };
     const host = document.querySelector('.main');
     if (host) host.prepend(bar);
   }

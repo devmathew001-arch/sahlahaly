@@ -151,7 +151,8 @@ async function liveRead(table, qs) {
   if (table === 'notifications') return filter(withRest(await liveCall('/rest/v1/rpc/demo_notifications', 'POST', {})), q);
   const rows = await liveCall(`/rest/v1/${table}${qs ? '?' + qs : ''}`);
   if (table === 'restaurants' && Array.isArray(rows)) return rows.map(withSettings);
-  return rows;
+  const merged = overlayApply(table, rows);
+  return merged === rows ? rows : filter(merged, q);
 }
 
 async function liveWrite(table, method, qs, body) {
@@ -177,6 +178,74 @@ async function liveWrite(table, method, qs, body) {
   return liveCall(`/rest/v1/${table}${qs ? '?' + qs : ''}`, method, body);
 }
 
+/* Menu tables the owner edits in the demo. A demo visitor may not write these to
+   the database, so the edit is kept on this device and laid over the real tenant:
+   the screen answers like the real product, and nothing leaves the browser. */
+const OVERLAY = new Set(['categories', 'products', 'option_groups', 'option_items',
+  'dining_tables', 'qr_codes', 'offers', 'rewards', 'stamp_campaigns', 'levels']);
+const LOCAL_KEY = 'shm:demo:local';
+
+function overlayAll() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}') || {}; } catch { return {}; }
+}
+function overlayFor(table) {
+  const o = overlayAll()[table] || {};
+  return {
+    added: Array.isArray(o.added) ? o.added : [],
+    patched: o.patched && typeof o.patched === 'object' ? o.patched : {},
+    deleted: Array.isArray(o.deleted) ? o.deleted : []
+  };
+}
+function overlaySave(table, o) {
+  try { const all = overlayAll(); all[table] = o; localStorage.setItem(LOCAL_KEY, JSON.stringify(all)); } catch {}
+}
+
+/* the real rows with this device's demo edits on top */
+function overlayApply(table, rows) {
+  if (!OVERLAY.has(table) || !Array.isArray(rows)) return rows;
+  const o = overlayFor(table);
+  if (!o.added.length && !o.deleted.length && !Object.keys(o.patched).length) return rows;
+  const out = rows
+    .filter(r => !o.deleted.includes(String(r.id)))
+    .map(r => (o.patched[String(r.id)] ? Object.assign({}, r, o.patched[String(r.id)]) : r));
+  for (const a of o.added) {
+    if (o.deleted.includes(String(a.id))) continue;
+    const patch = o.patched[String(a.id)];
+    out.push(patch ? Object.assign({}, a, patch) : a);
+  }
+  return out;
+}
+
+function localWrite(table, method, q, body) {
+  const o = overlayFor(table);
+  const rowsIn = Array.isArray(body) ? body : [body];
+  const id = String(q.get('id') || '').replace(/^eq\./, '');
+  if (method === 'POST') {
+    const added = rowsIn.map(r => Object.assign(
+      { id: r.id || 'demo-' + table + '-' + (++seq), created_at: r.created_at || new Date().toISOString() }, r));
+    o.added.push(...added);
+    overlaySave(table, o);
+    return clone(added);
+  }
+  if (!id) return write(table, method, q, body);
+  if (method === 'PATCH') {
+    const patch = rowsIn[0] || {};
+    o.patched[id] = Object.assign({}, o.patched[id] || {}, patch);
+    overlaySave(table, o);
+    const base = o.added.find(r => String(r.id) === id);
+    return [Object.assign({}, base || { id }, o.patched[id])];
+  }
+  if (method === 'DELETE') {
+    const at = o.added.findIndex(r => String(r.id) === id);
+    if (at >= 0) o.added.splice(at, 1);
+    else if (!o.deleted.includes(id)) o.deleted.push(id);
+    delete o.patched[id];
+    overlaySave(table, o);
+    return [{ id }];
+  }
+  return write(table, method, q, body);
+}
+
 /* writes the sandbox is not allowed to make: echo them so the screen still
    answers, and say plainly that nothing was saved */
 function echoWrite(table, method, q, body) {
@@ -186,6 +255,7 @@ function echoWrite(table, method, q, body) {
     const id = String(q.get('id') || '').replace(/^eq\./, '') || DEMO_RID;
     return [Object.assign({ id }, patch)];
   }
+  if (OVERLAY.has(table)) return localWrite(table, method, q, body);
   return write(table, method, q, body);
 }
 

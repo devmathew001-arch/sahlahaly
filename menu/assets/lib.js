@@ -3,7 +3,7 @@
    Auth + PostgREST client (schema: menu), i18n, UI kit, charts, QR
    ========================================================================= */
 
-import { isDemo, handle as demoHandle, isLiveWrite, DEMO_RID, DEMO_SESSION } from './demo.js?v=3';
+import { isDemo, handle as demoHandle, isLiveWrite, DEMO_RID, DEMO_SESSION } from './demo.js?v=4';
 
 export { isDemo, DEMO_RID };
 
@@ -117,7 +117,7 @@ function qs(params) {
 
 async function call(path, { method = 'GET', body, prefer, retry = true, auth = true } = {}) {
   if (isDemo()) {
-    if (method !== 'GET' && !isLiveWrite(path)) toast('ده عرض تجريبي — التعديل ده مش بيتحفظ.', 'info');
+    if (method !== 'GET' && !isLiveWrite(path)) toast('عرض تجريبي — التعديل ظاهر هنا على جهازك بس.', 'info');
     return demoHandle(path, method, body);
   }
   const headers = {
