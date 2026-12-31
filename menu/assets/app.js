@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=61';
-import { state, VIEWS } from './views.js?v=24';
+import * as L from './lib.js?v=62';
+import { state, VIEWS } from './views.js?v=25';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -86,7 +86,6 @@ async function boot() {
     setTimeout(gate, 60);
     return;
   }
-  renderNav();
   if (L.isDemo()) {
     const st = document.createElement('style');
     st.textContent = '.demo-ribbon{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:14px;' +
@@ -145,6 +144,8 @@ async function boot() {
   state.rest = rest;
   state.cur = rest.currency || 'EGP';
   state.features = await L.planFeatures(state.rid);
+  /* the sidebar is built from the plan, so it is drawn after the plan is known */
+  renderNav();
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
   if (rest.logo_url) { $('#brandLogo').src = rest.logo_url; }
