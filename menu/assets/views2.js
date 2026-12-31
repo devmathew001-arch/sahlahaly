@@ -1177,19 +1177,19 @@ export function moreViews(ctx) {
     const readyCount = checks.filter(c => c.ok).length;
 
     const firstRun = /(^|&)first=1(&|$)/.test((location.hash.split('?')[1] || ''));
-    host.innerHTML = `
+    host.innerHTML = `<div class="pub-view">
       ${firstRun ? `<div class="card card-pad" style="border-color:var(--accent-line);background:linear-gradient(120deg,var(--accent-soft),transparent)">
         <b>${tr('خطوة أخيرة: اختار رابط مطعمك', 'One last step: pick your menu link')}</b>
         <p class="small muted" style="margin:6px 0 0">${tr('ده اللينك اللي هتبعته للعملاء وتحطه في كود الـQR. غيّره من «تخصيص الرابط» تحت لو مش عاجبك، وبعدها اطبع الأكواد.', 'This is the link you send customers and print in the QR code. Change it under "Customise link" below if you like, then print the codes.')}</p>
       </div>` : ''}
-      <div class="grid g4${firstRun ? ' mt' : ''}">
+      <div class="pub-kpis">
         ${kpi(t('visits'), num(st.visits || 0), 'eye', tr('آخر ٣٠ يوم', 'Last 30 days'))}
         ${kpi(t('scans'), num(st.scans || 0), 'qr', tr('مسح من الترابيزات', 'From table QR codes'))}
         ${kpi(t('product_views'), num(st.product_views || 0), 'book', tr('فتح تفاصيل صنف', 'Dish details opened'))}
         ${kpi(t('visitors'), num(st.visitors || 0), 'users', tr('زائر مختلف', 'Unique visitors'))}
       </div>
 
-      <div class="grid g2 mt">
+      <div class="pub-stack">
         ${card(t('public_url'), `<div class="card-pad stack" style="gap:14px">
           <div class="spread">
             <span class="badge ${rest.is_active ? 'ok' : 'warn'} dot">${rest.is_active ? t('live_now') : t('paused')}</span>
@@ -1209,7 +1209,7 @@ export function moreViews(ctx) {
           </div>
         </div>`)}
 
-        ${card(t('qr_preview'), `<div class="card-pad row" style="gap:20px;align-items:flex-start;flex-wrap:wrap">
+        ${card(t('qr_preview'), `<div class="card-pad pub-qr-row">
           <div class="qr-box" id="pubQr"></div>
           <div class="stack" style="gap:10px;flex:1;min-width:180px">
             <b class="small">${esc(pick(rest, 'name'))}</b>
@@ -1243,7 +1243,7 @@ export function moreViews(ctx) {
         };
         const MODES = [{ k: 'dine_in', ar: 'صالة (QR الترابيزة)', en: 'Dine-in (table QR)', shortAr: 'صالة', shortEn: 'Dine-in' }, { k: 'takeaway', ar: 'تيك أواي', en: 'Takeaway', shortAr: 'تيك أواي', shortEn: 'Takeaway' }, { k: 'delivery', ar: 'دليفري', en: 'Delivery', shortAr: 'دليفري', shortEn: 'Delivery' }];
         return card(tr('الطلب والتوصيل', 'Ordering and delivery'), `<div class="card-pad stack" style="gap:22px">
-          <div class="grid g3" style="gap:14px">
+          <div class="pub-row3">
             ${MODES.map(m => `<label class="card flat card-pad row" style="gap:12px;align-items:center;cursor:pointer">
               <input type="checkbox" data-mode="${m.k}" ${modesOn[m.k] ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)">
               <span class="grow"><b class="small">${esc(tr(m.ar, m.en))}</b>
@@ -1253,7 +1253,7 @@ export function moreViews(ctx) {
             </label>`).join('')}
           </div>
 
-          <div class="grid g3" style="gap:14px">
+          <div class="pub-row3">
             <div class="field"><label>${t('delivery_fee')} (${esc(rest.currency || 'EGP')})</label>
               <input id="om_fee" type="number" min="0" step="1" value="${esc(s.delivery?.fee || 0)}"></div>
             <div class="field"><label>${t('min_order')} (${esc(rest.currency || 'EGP')})</label>
@@ -1290,7 +1290,7 @@ export function moreViews(ctx) {
         </div>`);
       })()}
 
-      <div class="grid g2 mt">
+      <div class="pub-stack">
         ${card(t('customize_url'), `<div class="card-pad stack" style="gap:12px">
           <label class="cell-sub">${t('url_rules')}</label>
           <div class="row" style="gap:8px">
@@ -1313,7 +1313,7 @@ export function moreViews(ctx) {
         </div>`)}
       </div>
 
-      <div class="grid g2 mt">
+      <div class="pub-stack">
         ${card(t('popular'), `<div class="t-wrap"><table><thead><tr><th>${t('dish')}</th><th>${t('product_views')}</th><th></th></tr></thead>
           <tbody>${(st.top_products || []).map(p => `<tr><td class="cell-main">${esc(pick(p, 'name'))}</td>
             <td class="num">${num(p.views)}</td><td class="cell-sub">${money(p.price, rest.currency)}</td></tr>`).join('')
@@ -1338,7 +1338,7 @@ export function moreViews(ctx) {
           <a class="btn sm tiny" href="${esc(url)}" target="_blank" rel="noopener">${ic('globe')} ${t('open_live')}</a></div>
         <iframe id="pubFrame" src="${esc(url)}" title="menu preview" loading="lazy"></iframe>
       </div>`) }
-    `;
+    </div>`;
 
     /* ---------------------------------------------- ordering and delivery */
     const omBtn = host.querySelector('[data-save-om]');
