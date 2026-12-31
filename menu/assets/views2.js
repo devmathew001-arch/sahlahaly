@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=60';
+import * as L from './lib.js?v=61';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -18,22 +18,9 @@ export function moreViews(ctx) {
 
   /* ------------------------------------------------------------- loyalty */
   async function loyalty(host) {
-    const pl = await L.api.rpc('plan_of', { p_restaurant: rid() });
-    const plan = (pl.ok && pl.body) || {};
-    const feats = plan.features || [];
-    if (!feats.includes('loyalty_card')) {
-      host.innerHTML = card(t('loyalty'), `<div class="card-pad stack" style="gap:14px;align-items:flex-start">
-        <span class="badge warn">${esc(String(pick(plan, 'name') || plan.plan || ''))}</span>
-        <h3 style="margin:0">${tr('كارت الولاء في باقة برو', 'The loyalty card is on the Pro plan')}</h3>
-        <p class="muted small" style="margin:0">${tr('النقاط والأختام والكروت والمكافآت والمسح للكاشير كلها بتفتح مع باقة برو بـ 349 ج.م شهريًا. بياناتك اللي موجودة مش بتتمسح.',
-          'Points, stamps, cards, rewards and the staff scanner all come with the Pro plan at 349 EGP a month. Nothing you already have is deleted.')}</p>
-        <div class="row" style="gap:8px">
-          <a class="btn primary sm" href="#/settings">${ic('cog')} ${tr('الباقة والفواتير', 'Plan and billing')}</a>
-          <a class="btn sm" href="#/menu">${ic('book')} ${t('menu')}</a>
-        </div>
-      </div>`);
-      return;
-    }
+    const feats = await L.planFeatures(rid());
+    /* not in the plan means not here at all: no tab, no teaser, no upgrade card */
+    if (!feats.includes('loyalty_card')) { host.innerHTML = ''; location.hash = '#/overview'; return; }
     const [s, camps, rewards, levels, stats, autoStamps] = await Promise.all([
       L.api.one('loyalty_settings', { restaurant_id: `eq.${rid()}`, select: '*' }),
       L.api.sel('stamp_campaigns', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' }),
@@ -518,10 +505,13 @@ export function moreViews(ctx) {
               <a class="btn sm" href="./tap-admin.html">صفحة التاتش</a>
             </div>
           </div></div>`)}
-        ${card(t('tables'), `<div class="card-pad grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
-          ${tables.map(tb => `<div class="stack" style="gap:6px;align-items:center">
+        ${card(t('tables'), `<div class="card-pad grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px">
+          ${tables.map((tb, i) => `<div class="stack" style="gap:8px;align-items:center">
             <div class="qr-box" data-qr="${tb.qr_token}"></div>
-            <b class="small">${esc(tb.label)}</b></div>`).join('') || emptyBox()}</div>`)}
+            <b class="small">${esc(tb.label)}</b>
+            <button class="btn sm tiny" data-dlqr="${i}">${ic('download')} ${tr('تحميل الصورة', 'Download image')}</button>
+          </div>`).join('') || emptyBox()}</div>`,
+          tables.length ? `<button class="btn sm" data-dlall>${ic('download')} ${tr('تحميل الكل للطباعة', 'Download all to print')}</button>` : '')}
       </div>`;
     L.makeQR(host.querySelector('#qr-menu'), menuURL, 200);
     host.querySelectorAll('[data-qr]').forEach(node => {
@@ -529,6 +519,25 @@ export function moreViews(ctx) {
       L.makeQR(node, url, 140);
     });
     host.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => L.copyText(b.dataset.copy));
+
+    /* one print-ready card per table: restaurant name, the code, the table name */
+    const restName = pick(rest, 'name') || rest.name_ar || '';
+    const tableURL = tb => `${menuURL}?t=${tb.qr_token}`;
+    const dlOne = async (tb, btn) => {
+      if (btn) btn.disabled = true;
+      try {
+        await L.downloadTableQR({ restName, tableLabel: tb.label, url: tableURL(tb), slug: rest.slug });
+      } catch (e) { L.toast(tr('مقدرتش أجهز الصورة', 'Could not build the image'), 'bad'); }
+      if (btn) btn.disabled = false;
+    };
+    host.querySelectorAll('[data-dlqr]').forEach(b => b.onclick = () => dlOne(tables[Number(b.dataset.dlqr)], b));
+    const allBtn = host.querySelector('[data-dlall]');
+    if (allBtn) allBtn.onclick = () => {
+      if (!tables.length) return;
+      L.printQRSheet(tables.map(tb => ({ label: tb.label, url: tableURL(tb) })), restName);
+    };
+    /* test hook: lets a check render one card without opening a download dialog */
+    window.__qrCard = (i = 0) => L.qrCardBlob({ restName, tableLabel: (tables[i] || {}).label || '', url: tables[i] ? tableURL(tables[i]) : menuURL });
   }
 
   /* -------------------------------------------------------- notifications */
@@ -1429,10 +1438,10 @@ export function moreViews(ctx) {
   }
 
   return {
-    loyalty: { group: 'grow', render: loyalty },
+    loyalty: { group: 'grow', render: loyalty, feature: 'loyalty_card' },
     customers: { group: 'grow', render: customers },
-    analytics: { group: 'grow', render: analyticsView },
-    offers: { group: 'manage', render: offers },
+    analytics: { group: 'grow', render: analyticsView, feature: 'analytics' },
+    offers: { group: 'manage', render: offers, feature: 'offers' },
     reviews: { group: 'grow', render: reviews },
     qrcodes: { group: 'manage', render: qrcodes },
     publishing: { group: 'manage', render: publishing },

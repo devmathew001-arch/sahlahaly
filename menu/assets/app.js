@@ -1,29 +1,38 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=60';
-import { state, VIEWS } from './views.js?v=23';
+import * as L from './lib.js?v=61';
+import { state, VIEWS } from './views.js?v=24';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
 
+/* feature: a nav entry only exists when the plan carries that feature */
 const NAV = [
   { group: 'manage', items: [
-    { id: 'overview', icon: 'grid' }, { id: 'orders', icon: 'bag', badge: true }, { id: 'kitchen', icon: 'flame', badge: true },
-    { id: 'tables', icon: 'table' },
-    { id: 'menu', icon: 'book' }, { id: 'offers', icon: 'tag' }, { id: 'publishing', icon: 'globe' },
-    { id: 'qrcodes', icon: 'qr' } ] },
+    { id: 'overview', icon: 'grid' }, { id: 'orders', icon: 'bag', badge: true, feature: 'orders' },
+    { id: 'kitchen', icon: 'flame', badge: true, feature: 'orders' },
+    { id: 'tables', icon: 'table', feature: 'menu' },
+    { id: 'menu', icon: 'book', feature: 'menu' }, { id: 'offers', icon: 'tag', feature: 'offers' },
+    { id: 'publishing', icon: 'globe', feature: 'menu' },
+    { id: 'qrcodes', icon: 'qr', feature: 'menu' } ] },
   { group: 'grow', items: [
-    { id: 'loyalty', icon: 'card' }, { id: 'customers', icon: 'users' }, { id: 'analytics', icon: 'chart' },
+    { id: 'loyalty', icon: 'card', feature: 'loyalty_card' }, { id: 'customers', icon: 'users' },
+    { id: 'analytics', icon: 'chart', feature: 'analytics' },
     { id: 'reviews', icon: 'star' } ] },
   { group: 'account', items: [
-    { id: 'notifications', icon: 'bell', badge: true }, { id: 'team', icon: 'team' },
+    { id: 'team', icon: 'team' },
     { id: 'settings', icon: 'cog' }, { id: 'audit', icon: 'history' } ] }
 ];
 
 function renderNav() {
-  nav.innerHTML = NAV.map(g => `
+  const feats = state.features || [];
+  nav.innerHTML = NAV.map(g => {
+    const items = g.items.filter(i => L.hasFeature(feats, i.feature));
+    if (!items.length) return '';
+    return `
     <div class="nav-label">${L.t(g.group)}</div>
-    ${g.items.map(i => `<a href="#/${i.id}" data-nav="${i.id}">${L.ic(i.icon)}<span>${L.t(i.id)}</span>
-      ${i.badge ? `<span class="pill hide" data-badge="${i.id}">0</span>` : ''}</a>`).join('')}`).join('');
+    ${items.map(i => `<a href="#/${i.id}" data-nav="${i.id}">${L.ic(i.icon)}<span>${L.t(i.id)}</span>
+      ${i.badge ? `<span class="pill hide" data-badge="${i.id}">0</span>` : ''}</a>`).join('')}`;
+  }).join('');
 }
 
 function currentRoute() {
@@ -40,6 +49,11 @@ export function setBadge(id, n) {
 
 async function route() {
   const id = currentRoute();
+  /* a view whose feature is not in the plan is not reachable, even by link */
+  const v0 = VIEWS[id];
+  if (v0 && v0.feature && !L.hasFeature(state.features || [], v0.feature)) {
+    if (id !== 'overview') { location.hash = '#/overview'; return; }
+  }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === id));
   const v = VIEWS[id];
   $('#pageTitle').textContent = L.t(id);
@@ -130,6 +144,7 @@ async function boot() {
   const rest = await L.api.one('restaurants', { id: `eq.${state.rid}`, select: '*' });
   state.rest = rest;
   state.cur = rest.currency || 'EGP';
+  state.features = await L.planFeatures(state.rid);
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
   if (rest.logo_url) { $('#brandLogo').src = rest.logo_url; }

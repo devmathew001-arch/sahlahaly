@@ -805,6 +805,26 @@ export function cardURL(token) {
   return `${siteBase()}card.html#/c/${token}`;
 }
 
+/* ------------------------------------------------------------ plan gating */
+/* A feature that is not in the restaurant's plan does not appear at all: no
+   tab, no locked view, no teaser. Everything asks this one helper. */
+let _featCache = { rid: null, feats: null };
+export async function planFeatures(rid) {
+  if (isDemo()) return ['menu', 'orders', 'offers', 'analytics', 'loyalty_card', 'wallet', 'tap_page', 'inventory'];
+  if (_featCache.rid === rid && _featCache.feats) return _featCache.feats;
+  let feats = ['menu', 'orders'];
+  try {
+    const r = await api.rpc('plan_of', { p_restaurant: rid });
+    if (r.ok && r.body && Array.isArray(r.body.features)) feats = r.body.features;
+  } catch (e) { /* keep the base features */ }
+  _featCache = { rid, feats };
+  return feats;
+}
+export function hasFeature(feats, f) {
+  if (!f) return true;
+  return (feats || []).includes(f);
+}
+
 /* --------------------------------------------------- receipts and printing */
 /* One 80mm ticket path for the dashboard and the kitchen, the same shape the
    demo kitchen screen prints: fill a hidden block, then window.print(). */
