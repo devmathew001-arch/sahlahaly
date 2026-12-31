@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=59';
+import * as L from './lib.js?v=60';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -935,6 +935,23 @@ export function moreViews(ctx) {
   /* ------------------------------------------------------------- kitchen */
   async function kitchen(host) {
     let ringTimer = null, ctxAudio = null, ringing = false;
+    let lastOrders = [], lastItems = [], selId = null, unbindKeys = null;
+    const cards = () => [...host.querySelectorAll('[data-card]')];
+    const paintSel = () => {
+      const list = cards();
+      if (!list.length) return;
+      if (!selId || !list.some(c => c.dataset.card === selId)) selId = list[0].dataset.card;
+      list.forEach(c => c.classList.toggle('sel', c.dataset.card === selId));
+      const on = list.find(c => c.dataset.card === selId);
+      if (on) on.scrollIntoView({ block: 'nearest' });
+    };
+    const moveSel = d => {
+      const list = cards();
+      if (!list.length) return;
+      const i = Math.max(0, list.findIndex(c => c.dataset.card === selId));
+      selId = list[Math.min(list.length - 1, Math.max(0, i + d))].dataset.card;
+      paintSel();
+    };
     const beep = () => {
       try {
         if (!ctxAudio) ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
@@ -1009,6 +1026,7 @@ export function moreViews(ctx) {
       const orders = await L.api.sel('orders', { restaurant_id: `eq.${rid()}`, status: 'in.(new,preparing)', select: '*', order: 'created_at.asc' });
       const ids = orders.map(o => o.id);
       const items = ids.length ? await L.api.sel('order_items', { order_id: `in.(${ids.join(',')})`, select: '*' }) : [];
+      lastOrders = orders; lastItems = items;
       const fresh = orders.filter(o => o.status === 'new');
       const audioLocked = !ctxAudio || ctxAudio.state === 'suspended';
       host.innerHTML = `
@@ -1021,12 +1039,13 @@ export function moreViews(ctx) {
             <button class="btn sm ${audioLocked ? 'primary' : ''}" data-sound>${ic('bell')} ${audioLocked ? tr('شغّل صوت التنبيه', 'Enable alert sound') : tr('الصوت شغال', 'Sound on')}</button>
             <button class="btn sm ${pushState === 'on' ? 'ghost' : 'primary'}" data-push>${ic('bell')} ${pushLabel()}</button>
             <button class="btn sm" data-again>${ic('refresh')} ${tr('تحديث', 'Refresh')}</button>
+            <button class="btn sm" data-keys title="${tr('اختصارات الكيبورد', 'Keyboard shortcuts')}">${ic('keyboard')}</button>
           </div>
         </div>
         ${orders.length ? `<div class="kds">${orders.map(o => {
           const its = items.filter(i => i.order_id === o.id);
           const isNew = o.status === 'new';
-          return `<article class="kds-card ${isNew ? 'is-new' : ''}">
+          return `<article class="kds-card ${isNew ? 'is-new' : ''}${selId === o.id ? ' sel' : ''}" data-card="${o.id}">
             <header>
               <b>#${esc(o.number || o.id.slice(0, 4))}</b>
               <span class="badge ${isNew ? 'bad' : 'info'} dot">${isNew ? tr('جديد', 'New') : tr('بيتحضر', 'Preparing')}</span>
@@ -1037,8 +1056,12 @@ export function moreViews(ctx) {
             ${o.notes ? `<p class="kds-note">${esc(o.notes)}</p>` : ''}
             <footer>
               <b>${money(o.total, state.cur)}</b>
-              ${isNew ? `<button class="btn primary" data-accept="${o.id}">${ic('check')} ${tr('استلمت الطلب', 'Accept order')}</button>`
-                      : `<button class="btn" data-done="${o.id}">${ic('check')} ${tr('خلص', 'Done')}</button>`}
+              <div class="row" style="gap:6px;flex-wrap:wrap">
+                <button class="btn sm" data-print="${o.id}" title="${tr('طباعة الفاتورة', 'Reprint invoice')}">${ic('printer')}</button>
+                <button class="btn sm danger" data-cancel="${o.id}">${tr('ملغي', 'Cancel')}</button>
+                ${isNew ? `<button class="btn primary" data-accept="${o.id}">${ic('check')} ${tr('استلمت الطلب', 'Accept order')}</button>`
+                        : `<button class="btn" data-done="${o.id}">${ic('check')} ${tr('خلص', 'Done')}</button>`}
+              </div>
             </footer>
           </article>`;
         }).join('')}</div>` : emptyBox(tr('مفيش أوردرات', 'No orders'), tr('أول ما ييجي أوردر هيظهر هنا وهيرن.', 'A new order shows up here and rings.'))}`;
@@ -1052,7 +1075,40 @@ export function moreViews(ctx) {
         await L.api.upd('orders', { id: `eq.${b.dataset.done}` }, { status: 'completed' });
         draw();
       });
+      host.querySelectorAll('[data-print]').forEach(b => b.onclick = () => {
+        const o = lastOrders.find(x => x.id === b.dataset.print);
+        if (o) L.printReceipt(o, lastItems.filter(i => i.order_id === o.id), state.rest);
+      });
+      host.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+        const o = lastOrders.find(x => x.id === b.dataset.cancel);
+        if (!o) return;
+        if (await L.cancelOrderWithReason(o)) { L.toast(t('saved')); draw(); }
+      });
+      host.querySelectorAll('[data-card]').forEach(c => c.onclick = e => {
+        if (e.target.closest('button')) return;
+        selId = c.dataset.card; paintSel();
+      });
+      /* the kitchen is where hands are busiest, so the keys live here first */
+      if (!unbindKeys) unbindKeys = L.bindKeys(async e => {
+        const k = e.key.toLowerCase();
+        const o = lastOrders.find(x => x.id === selId);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); moveSel(1); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); moveSel(-1); }
+        else if (k === '?' || e.key === '?') { e.preventDefault(); L.shortcutHelp(); }
+        else if (k === 'p' && o) { e.preventDefault(); L.printReceipt(o, lastItems.filter(i => i.order_id === o.id), state.rest); }
+        else if (k === 'c' && o) { e.preventDefault(); if (await L.cancelOrderWithReason(o)) { L.toast(t('saved')); draw(); } }
+        else if ((k === 'a' || e.key === 'Enter') && o && o.status === 'new') {
+          e.preventDefault();
+          await L.api.upd('orders', { id: `eq.${o.id}` }, { status: 'preparing' });
+          L.toast(tr('تم استلام الطلب', 'Order accepted')); draw();
+        } else if (k === 'r' && o && o.status === 'preparing') {
+          e.preventDefault();
+          await L.api.upd('orders', { id: `eq.${o.id}` }, { status: 'completed' });
+          L.toast(tr('تم', 'Done')); draw();
+        }
+      });
       host.querySelector('[data-again]').onclick = draw;
+      host.querySelector('[data-keys]').onclick = () => L.shortcutHelp();
       host.querySelector('[data-push]').onclick = enablePush;
       host.querySelector('[data-sound]').onclick = async () => {
         try {
@@ -1067,7 +1123,7 @@ export function moreViews(ctx) {
 
     await draw();
     const poll = setInterval(() => { if (document.body.contains(host)) draw(); else cleanup(); }, 12000);
-    const cleanup = () => { stopRing(); clearInterval(poll); window.removeEventListener('hashchange', cleanup); };
+    const cleanup = () => { stopRing(); clearInterval(poll); if (unbindKeys) { unbindKeys(); unbindKeys = null; } window.removeEventListener('hashchange', cleanup); };
     window.addEventListener('hashchange', cleanup);
   }
 

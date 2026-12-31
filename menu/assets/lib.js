@@ -488,7 +488,11 @@ const P = {
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M3 12h18"/>',
   alert: '<path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/>',
   sparkle: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
-  layers: '<path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>'
+  layers: '<path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+  printer: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 17h10v4H7z"/>',
+  box: '<path d="m3 7 9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/>',
+  keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>'
 };
 export function ic(name, cls = '') {
   const d = P[name] || P.grid;
@@ -799,4 +803,196 @@ export function publicSiteURL(slug) {
 }
 export function cardURL(token) {
   return `${siteBase()}card.html#/c/${token}`;
+}
+
+/* --------------------------------------------------- receipts and printing */
+/* One 80mm ticket path for the dashboard and the kitchen, the same shape the
+   demo kitchen screen prints: fill a hidden block, then window.print(). */
+export function printReceipt(order, items, rest) {
+  if (!order) return;
+  const nm = i => L(i, 'name') || i.name || '';
+  const optLine = i => (Array.isArray(i.options) && i.options.length)
+    ? `<div class="op">+ ${i.options.map(o => esc(typeof o === 'string' ? o : (L(o, 'name') || o.name || ''))).join(', ')}</div>` : '';
+  const rows = (items || []).map(i => `<div class="r"><span>${esc(nm(i))} ×${esc(i.qty)}${optLine(i)}${i.notes ? `<div class="op">${esc(i.notes)}</div>` : ''}</span><span>${nf2.format(Number(i.line_total || 0))}</span></div>`).join('');
+  const typeMap = { dine_in: tr('ترابيزة', 'Table'), takeaway: tr('استلام', 'Pickup'), delivery: tr('توصيل', 'Delivery') };
+  const payMap = { cash: tr('كاش', 'Cash'), card: tr('كارت', 'Card'), instapay: 'InstaPay', wallet: tr('محفظة', 'Wallet'), online: tr('أونلاين', 'Online') };
+  const line = (k, v) => `<div class="r"><span>${k}</span><span>${nf2.format(Number(v || 0))}</span></div>`;
+  let sheet = document.getElementById('print-ticket');
+  if (!sheet) { sheet = document.createElement('div'); sheet.id = 'print-ticket'; document.body.appendChild(sheet); }
+  sheet.innerHTML = `
+    <h3>${esc((rest && (rest.name_ar || rest.name_en)) || '')}</h3>
+    ${rest && rest.phone ? `<div class="c">${esc(rest.phone)}</div>` : ''}
+    <div class="big">#${esc(order.number || '')}</div>
+    <div class="c">${esc(dt(order.created_at))} ${esc(tm(order.created_at))}</div>
+    <hr>
+    <div class="r"><span>${typeMap[order.type] || ''}${order.table_label ? ' / ' + esc(order.table_label) : ''}</span><span>${payMap[order.payment_method] || ''}</span></div>
+    ${order.customer_name || order.customer_phone ? `<div>${esc(order.customer_name || '')}${order.customer_phone ? ' · ' + esc(order.customer_phone) : ''}</div>` : ''}
+    ${order.address ? `<div>${esc(order.address)}</div>` : ''}
+    <hr>
+    ${rows || `<div class="c">${tr('مفيش أصناف', 'No items')}</div>`}
+    <hr>
+    ${line(tr('المجموع', 'Subtotal'), order.subtotal)}
+    ${Number(order.delivery_fee || 0) ? line(tr('التوصيل', 'Delivery'), order.delivery_fee) : ''}
+    ${Number(order.tax || 0) ? line(tr('ضريبة', 'Tax'), order.tax) : ''}
+    <div class="r"><b>${tr('الإجمالي', 'Total')}</b><b>${nf2.format(Number(order.total || 0))}</b></div>
+    ${order.notes ? `<hr><div>${esc(order.notes)}</div>` : ''}
+    <hr>
+    <div class="c">${esc(tr('شكرًا لطلبك', 'Thank you'))}</div>`;
+  setTimeout(() => window.print(), 140);
+}
+
+/* reprint an order from a card: fetch the lines, then print the same ticket */
+export async function reprintOrder(order, rest) {
+  if (!order) return;
+  const items = await api.sel('order_items', { order_id: `eq.${order.id}`, select: '*' });
+  printReceipt(order, items, rest);
+}
+
+/* ----------------------------------------------------------- QR downloads */
+export function tableQRURL(slug, token) {
+  return token ? `${publicSiteURL(slug)}?t=${token}` : publicSiteURL(slug);
+}
+
+export async function qrCardBlob({ restName, tableLabel, url, note }) {
+  const W = 1240, H = 1754, qr = 820;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#111111'; ctx.lineWidth = 6; ctx.strokeRect(26, 26, W - 52, H - 52);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#111111';
+  ctx.font = '700 64px Cairo, system-ui, sans-serif';
+  ctx.fillText(String(restName || ''), W / 2, 158);
+  ctx.fillStyle = '#555555';
+  ctx.font = '400 34px Cairo, system-ui, sans-serif';
+  ctx.fillText(String(note || tr('امسح الكود واطلب من الموبايل', 'Scan to open the menu and order')), W / 2, 216);
+  const svg = qrSVG(url, qr);
+  if (svg) {
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+    ctx.drawImage(img, (W - qr) / 2, 280, qr, qr);
+  }
+  ctx.fillStyle = '#111111';
+  ctx.font = '800 100px Cairo, system-ui, sans-serif';
+  ctx.fillText(String(tableLabel || ''), W / 2, 1340);
+  ctx.fillStyle = '#777777';
+  ctx.font = '400 30px Manrope, monospace';
+  ctx.fillText(String(url).replace(/^https?:\/\//, ''), W / 2, 1660);
+  return await new Promise(res => cv.toBlob(res, 'image/png'));
+}
+
+export function saveBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+}
+
+export async function downloadTableQR({ restName, tableLabel, url, slug }) {
+  const blob = await qrCardBlob({ restName, tableLabel, url });
+  const safe = String(tableLabel || 'table').replace(/[^\w\u0600-\u06FF-]+/g, '-');
+  saveBlob(blob, `qr-${slug || 'menu'}-${safe}.png`);
+}
+
+/* every table on A4 sheets, four per page, for an office printer */
+export function printQRSheet(cards, restName) {
+  let sheet = document.getElementById('qr-sheet');
+  if (!sheet) { sheet = document.createElement('div'); sheet.id = 'qr-sheet'; document.body.appendChild(sheet); }
+  sheet.innerHTML = (cards || []).map(c => `<div class="qr-card">
+      <div class="qc-rest">${esc(restName || '')}</div>
+      <div class="qc-qr">${qrSVG(c.url, 420)}</div>
+      <div class="qc-table">${esc(c.label)}</div>
+      <div class="qc-url">${esc(String(c.url).replace(/^https?:\/\//, ''))}</div>
+    </div>`).join('');
+  setTimeout(() => window.print(), 220);
+}
+
+/* ------------------------------------------------------------- shortcuts */
+export function isTypingTarget(el) {
+  const n = el || document.activeElement;
+  if (!n) return false;
+  const tag = (n.tagName || '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || n.isContentEditable;
+}
+
+export function bindKeys(handler) {
+  const onKey = e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (isTypingTarget(e.target)) return;
+    if (document.querySelector('.scrim') && e.key !== '?') return;
+    handler(e);
+  };
+  document.addEventListener('keydown', onKey);
+  return () => document.removeEventListener('keydown', onKey);
+}
+
+export function keyRows() {
+  return [
+    ['A / Enter', tr('استلام الطلب', 'Accept order')],
+    ['R', tr('جاهز', 'Ready')],
+    ['C', tr('إلغاء الطلب', 'Cancel order')],
+    ['P', tr('طباعة الفاتورة', 'Reprint invoice')],
+    ['← →', tr('التنقل بين الطلبات', 'Move between orders')],
+    ['?', tr('لوحة الاختصارات', 'This panel')]
+  ];
+}
+
+export function shortcutHelp() {
+  const m = modal({
+    title: tr('اختصارات الكيبورد', 'Keyboard shortcuts'),
+    body: `<div class="keys">${keyRows().map(([k, d]) => `<div class="krow"><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`).join('')}</div>
+      <p class="hint" style="margin:12px 0 0">${tr('الاختصارات مش بتشتغل وانت بتكتب في خانة نص.', 'Shortcuts stay off while you are typing in a text field.')}</p>`,
+    footer: `<button class="btn" data-ok>${t('close')}</button>`
+  });
+  m.el.querySelector('[data-ok]').onclick = m.close;
+  return m;
+}
+
+/* ------------------------------------------------------------- cancelling */
+export const CANCEL_REASONS = [
+  { ar: 'العميل ألغى', en: 'Customer cancelled' },
+  { ar: 'الصنف خلص', en: 'Item ran out' },
+  { ar: 'المطعم مقفول', en: 'Restaurant closed' },
+  { ar: 'مشكلة في العنوان', en: 'Address problem' },
+  { ar: 'طلب مكرر', en: 'Duplicate order' }
+];
+
+/* cancelling always asks why, and the reason is stored on the order */
+export function askCancelReason(o) {
+  return new Promise(resolve => {
+    const m = modal({
+      title: tr('إلغاء الطلب #', 'Cancel order #') + (o.number || ''),
+      body: `<div class="stack" style="gap:16px">
+        <p class="small muted" style="margin:0">${tr('السبب بيتسجل على الطلب والعميل يشوفه. مينفعش تلغي من غير سبب.', 'The reason is saved on the order and shown to the customer. A cancel needs one.')}</p>
+        <div class="row wrap" style="gap:8px">${CANCEL_REASONS.map(c => `<button type="button" class="chip" data-r="${esc(tr(c.ar, c.en))}">${esc(tr(c.ar, c.en))}</button>`).join('')}</div>
+        <div class="field"><label>${tr('السبب', 'Reason')}</label>
+          <textarea id="cr_reason" rows="3" placeholder="${tr('اكتب سبب الإلغاء', 'Write why the order is cancelled')}"></textarea></div>
+      </div>`,
+      footer: `<button class="btn" data-no>${tr('رجوع', 'Back')}</button>
+        <button class="btn danger" data-yes>${tr('إلغاء الطلب', 'Cancel order')}</button>`
+    });
+    const ta = m.el.querySelector('#cr_reason');
+    m.el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+      ta.value = b.dataset.r;
+      m.el.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('sel', x === b));
+      ta.focus();
+    });
+    m.el.querySelector('[data-no]').onclick = () => { m.close(); resolve(null); };
+    m.el.querySelector('[data-yes]').onclick = () => {
+      const reason = (ta.value || '').trim();
+      if (reason.length < 3) { toast(tr('اكتب سبب الإلغاء الأول', 'Write the reason first'), 'bad'); ta.focus(); return; }
+      m.close(); resolve(reason);
+    };
+  });
+}
+
+export async function cancelOrderWithReason(o) {
+  const reason = await askCancelReason(o);
+  if (!reason) return false;
+  await api.upd('orders', { id: `eq.${o.id}` }, { status: 'cancelled', cancel_reason: reason });
+  return true;
 }

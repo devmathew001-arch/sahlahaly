@@ -902,3 +902,47 @@ body:has(.shell) .badge{border-radius:99px}
   body:has(.shell) .kpi,body:has(.shell) .stat{padding:16px 18px}
   body:has(.shell) .kpi b,body:has(.shell) .kpi .v,body:has(.shell) .stat b{font-size:24px}
 }
+
+/* ------------------------------------------------------------ 80mm receipt */
+/* the ticket is only ever shown to the printer, never on screen */
+#print-ticket{display:none}
+@media print{
+  body>*:not(#print-ticket):not(#qr-sheet){display:none!important}
+  #print-ticket{
+    display:block!important;width:80mm;color:#000;background:#fff;
+    font-family:"Courier New",monospace;font-size:11px;line-height:1.45;padding:2mm
+  }
+  #print-ticket h3{margin:0 0 2mm;font-size:14px;text-align:center}
+  #print-ticket .r{display:flex;justify-content:space-between;gap:4mm}
+  #print-ticket hr{border:0;border-top:1px dashed #000;margin:2mm 0}
+  #print-ticket .big{font-size:15px;font-weight:700;text-align:center}
+  #print-ticket .c{text-align:center;font-size:10px}
+  #print-ticket .op{font-size:10px;color:#333}
+}
+
+/* ------------------------------------------------------------ QR print sheet */
+#qr-sheet{display:none}
+@media print{
+  #qr-sheet{
+    display:grid!important;grid-template-columns:1fr 1fr;gap:8mm;padding:8mm;background:#fff
+  }
+  #qr-sheet .qr-card{
+    page-break-inside:avoid;break-inside:avoid;border:1.5px solid #000;border-radius:4mm;
+    padding:6mm;text-align:center;color:#000;font-family:Cairo,system-ui,sans-serif
+  }
+  #qr-sheet .qc-rest{font-size:11pt;font-weight:700;margin-bottom:4mm}
+  #qr-sheet .qc-qr svg{width:62mm;height:62mm;display:block;margin:0 auto}
+  #qr-sheet .qc-table{font-size:20pt;font-weight:800;margin-top:4mm}
+  #qr-sheet .qc-url{font-size:7.5pt;color:#555;margin-top:2mm;direction:ltr}
+}
+
+/* ------------------------------------------------------------ shortcuts */
+.keys{display:flex;flex-direction:column;gap:8px}
+.keys .krow{display:flex;align-items:center;gap:12px}
+.keys kbd{
+  min-width:64px;text-align:center;padding:5px 9px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card,#fff);font:inherit;font-size:12.5px;font-weight:800;direction:ltr
+}
+.keys span{font-size:13.5px}
+.kds-card.sel{outline:2px solid var(--accent);outline-offset:2px}
+table tbody tr.sel>td{background:var(--accent-soft,#f4eefc)}

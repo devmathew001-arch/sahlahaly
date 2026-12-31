@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=59';
-import { moreViews } from './views2.js?v=17';
+import * as L from './lib.js?v=60';
+import { moreViews } from './views2.js?v=18';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, tr, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -125,43 +125,6 @@ function tableChip(label) {
   return `<span class="badge" style="background:var(--accent-soft,#f4eefc);color:var(--accent);font-weight:700">${named ? esc(text) : t('table') + ' ' + esc(text)}</span>`;
 }
 
-const CANCEL_REASONS = [
-  { ar: 'العميل ألغى', en: 'Customer cancelled' },
-  { ar: 'الصنف خلص', en: 'Item ran out' },
-  { ar: 'المطعم مقفول', en: 'Restaurant closed' },
-  { ar: 'مشكلة في العنوان', en: 'Address problem' },
-  { ar: 'طلب مكرر', en: 'Duplicate order' }
-];
-
-/* cancelling always asks why, and the reason is stored on the order */
-function askCancelReason(o) {
-  return new Promise(resolve => {
-    const m = L.modal({
-      title: tr('إلغاء الطلب #', 'Cancel order #') + o.number,
-      body: `<div class="stack" style="gap:16px">
-        <p class="small muted" style="margin:0">${tr('السبب بيتسجل على الطلب والعميل يشوفه. مينفعش تلغي من غير سبب.', 'The reason is saved on the order and shown to the customer. A cancel needs one.')}</p>
-        <div class="row wrap" style="gap:8px">${CANCEL_REASONS.map(c => `<button type="button" class="chip" data-r="${esc(tr(c.ar, c.en))}">${esc(tr(c.ar, c.en))}</button>`).join('')}</div>
-        <div class="field"><label>${tr('السبب', 'Reason')}</label>
-          <textarea id="cr_reason" rows="3" placeholder="${tr('اكتب سبب الإلغاء', 'Write why the order is cancelled')}"></textarea></div>
-      </div>`,
-      footer: `<button class="btn" data-no>${tr('رجوع', 'Back')}</button>
-        <button class="btn danger" data-yes>${tr('إلغاء الطلب', 'Cancel order')}</button>`
-    });
-    const ta = m.el.querySelector('#cr_reason');
-    m.el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
-      ta.value = b.dataset.r;
-      m.el.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b));
-      ta.focus();
-    });
-    m.el.querySelector('[data-no]').onclick = () => { m.close(); resolve(null); };
-    m.el.querySelector('[data-yes]').onclick = () => {
-      const reason = (ta.value || '').trim();
-      if (reason.length < 3) { L.toast(tr('اكتب سبب الإلغاء الأول', 'Write the reason first'), 'bad'); ta.focus(); return; }
-      m.close(); resolve(reason);
-    };
-  });
-}
-
 /* changing status is a deliberate act, not a stray tap */
 function confirmStatus(o, next) {
   return new Promise(resolve => {
@@ -182,10 +145,15 @@ function confirmStatus(o, next) {
 /* ----------------------------------------------------------------- orders */
 async function orders(host) {
   let filter = 'all';
+  let sel = 0;
+  let rows = [];
+  let unbind = null;
+  const stop = () => { if (unbind) { unbind(); unbind = null; } };
+  window.addEventListener('hashchange', stop, { once: true });
   const draw = async () => {
     const q = { restaurant_id: `eq.${state.rid}`, select: '*', order: 'created_at.desc', limit: 120 };
     if (filter !== 'all') q.status = `eq.${filter}`;
-    const rows = await L.api.sel('orders', q);
+    rows = await L.api.sel('orders', q);
     const counts = {};
     for (const s of ['new', 'preparing', 'ready', 'completed', 'cancelled']) counts[s] = rows.filter(r => r.status === s).length;
     host.innerHTML = `
@@ -194,6 +162,7 @@ async function orders(host) {
           `<button class="chip ${filter === f ? 'on' : ''}" data-f="${f}">${f === 'all' ? t('all') : t('st_' + f)}${counts[f] !== undefined && filter === 'all' ? ` · ${counts[f]}` : ''}</button>`).join('')}
         <span class="grow"></span>
         <button class="btn sm" data-export>${t('export_excel')}</button>
+        <button class="btn sm" data-keys title="${tr('اختصارات الكيبورد', 'Keyboard shortcuts')}">${ic('keyboard')}</button>
         <button class="btn sm" data-refresh>${ic('refresh')}</button>
       </div>
       ${card('', `<div class="t-wrap">${ordersTable(rows)}</div>`)}`;
@@ -208,6 +177,50 @@ async function orders(host) {
       L.downloadCSV(`orders-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...body]);
     };
     host.querySelectorAll('[data-order]').forEach(tr => tr.onclick = () => openOrder(tr.dataset.order));
+    host.querySelector('[data-keys]').onclick = () => L.shortcutHelp();
+    paint();
+    /* one row is always picked, so the arrow keys have somewhere to start */
+    function paint() {
+      const trs = [...host.querySelectorAll('[data-order]')];
+      if (!trs.length) return;
+      if (sel > trs.length - 1) sel = trs.length - 1;
+      if (sel < 0) sel = 0;
+      trs.forEach((tr, i) => tr.classList.toggle('sel', i === sel));
+      trs[sel].scrollIntoView({ block: 'nearest' });
+    }
+    /* a key only does the step that fits the order in front of you */
+    const step = async (from, to) => {
+      const o = rows[sel];
+      if (!o) return;
+      if (o.status !== from) return L.toast(tr('الطلب ده مش في الخطوة دي', 'That order is not at this step'), 'info');
+      if (!await confirmStatus(o, to)) return;
+      await L.api.upd('orders', { id: `eq.${o.id}` }, { status: to });
+      L.toast(t('saved')); draw();
+    };
+    const act = async kind => {
+      const o = rows[sel];
+      if (!o) return;
+      if (kind === 'open') return openOrder(o.id);
+      if (kind === 'print') return L.reprintOrder(o, state.rest);
+      if (kind === 'accept') return step('new', 'preparing');
+      if (kind === 'ready') return step('preparing', 'ready');
+      if (kind === 'cancel') {
+        if (o.status === 'cancelled') return;
+        if (await L.cancelOrderWithReason(o)) { L.toast(t('saved')); draw(); }
+      }
+    };
+    stop();
+    unbind = L.bindKeys(e => {
+      const k = e.key.toLowerCase();
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel++; paint(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel--; paint(); }
+      else if (e.key === 'Enter') { e.preventDefault(); act('open'); }
+      else if (k === 'a') { e.preventDefault(); act('accept'); }
+      else if (k === 'r') { e.preventDefault(); act('ready'); }
+      else if (k === 'c') { e.preventDefault(); act('cancel'); }
+      else if (k === 'p') { e.preventDefault(); act('print'); }
+      else if (e.key === '?') { e.preventDefault(); L.shortcutHelp(); }
+    });
   };
   await draw();
 }
@@ -243,8 +256,10 @@ async function openOrder(id) {
         </div>
       </div></div>`,
     footer: `<button class="btn" data-close>${t('close')}</button>
+      <button class="btn" data-reprint>${ic('printer')} ${tr('طباعة الفاتورة', 'Reprint invoice')}</button>
       ${!mine || o.status === 'cancelled' ? '' : `<button class="btn danger" data-cancel>${t('st_cancelled')}</button>`}
-      ${mine ? `<button class="btn primary" data-next></button>` : ''}`
+      ${mine ? `<button class="btn primary" data-next></button>` : ''}`,
+    onClose: () => unbind()
   });
   const next = { new: 'preparing', preparing: 'ready', ready: 'completed', completed: null, cancelled: null }[o.status];
   const nextBtn = m.el.querySelector('[data-next]');
@@ -258,9 +273,19 @@ async function openOrder(id) {
     done();
   };
   m.el.querySelector('[data-close]').onclick = m.close;
+  const reprint = async () => L.printReceipt(o, items, state.rest);
+  m.el.querySelector('[data-reprint]').onclick = reprint;
+  /* the same keys as the kitchen, so one hand position works everywhere */
+  const unbind = L.bindKeys(async e => {
+    const k = e.key.toLowerCase();
+    if (k === 'p') { e.preventDefault(); reprint(); }
+    else if (k === 'c' && cancelBtn) { e.preventDefault(); cancelBtn.click(); }
+    else if ((k === 'a' || e.key === 'Enter') && nextBtn && next) { e.preventDefault(); nextBtn.click(); }
+    else if (e.key === '?') { e.preventDefault(); L.shortcutHelp(); }
+  });
   const cancelBtn = m.el.querySelector('[data-cancel]');
   if (cancelBtn) cancelBtn.onclick = async () => {
-    const reason = await askCancelReason(o);
+    const reason = await L.askCancelReason(o);
     if (!reason) return;
     await L.api.upd('orders', { id: `eq.${id}` }, { status: 'cancelled', cancel_reason: reason });
     done();
