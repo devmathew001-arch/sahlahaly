@@ -216,7 +216,7 @@ export function downloadCSV(filename, rows) {
 const DICT = {
   ar: {
     app: 'سهلهالي', menu_saas: 'منيو المطاعم',
-    overview: 'نظرة عامة', orders: 'الأوردرات', kitchen: 'المطبخ', tables: 'الترابيزات', menu: 'المنيو',
+    overview: 'نظرة عامة', orders: 'الأوردرات', kitchen: 'المطبخ', tables: 'الترابيزات', menu: 'المنيو', inventory: 'المخازن',
     loyalty: 'الكروت والولاء', customers: 'العملاء', analytics: 'التحليلات', offers: 'العروض',
     reviews: 'التقييمات', qrcodes: 'أكواد QR', notifications: 'الإشعارات', team: 'الفريق',
     settings: 'الإعدادات', audit: 'سجل النشاط', super: 'لوحة المنصة',
@@ -294,7 +294,7 @@ const DICT = {
   },
   en: {
     app: 'Sahlahaly', menu_saas: 'Restaurant Menu',
-    overview: 'Overview', orders: 'Orders', kitchen: 'Kitchen', tables: 'Tables', menu: 'Menu',
+    overview: 'Overview', orders: 'Orders', kitchen: 'Kitchen', tables: 'Tables', menu: 'Menu', inventory: 'Inventory',
     loyalty: 'Loyalty', customers: 'Customers', analytics: 'Analytics', offers: 'Offers',
     reviews: 'Reviews', qrcodes: 'QR codes', notifications: 'Notifications', team: 'Team',
     settings: 'Settings', audit: 'Activity log', super: 'Platform',

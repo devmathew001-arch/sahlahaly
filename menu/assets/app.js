@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=62';
-import { state, VIEWS } from './views.js?v=25';
+import * as L from './lib.js?v=63';
+import { state, VIEWS } from './views.js?v=26';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -13,7 +13,8 @@ const NAV = [
     { id: 'tables', icon: 'table', feature: 'menu' },
     { id: 'menu', icon: 'book', feature: 'menu' }, { id: 'offers', icon: 'tag', feature: 'offers' },
     { id: 'publishing', icon: 'globe', feature: 'menu' },
-    { id: 'qrcodes', icon: 'qr', feature: 'menu' } ] },
+    { id: 'qrcodes', icon: 'qr', feature: 'menu' },
+    { id: 'inventory', icon: 'box', feature: 'inventory' } ] },
   { group: 'grow', items: [
     { id: 'loyalty', icon: 'card', feature: 'loyalty_card' }, { id: 'customers', icon: 'users' },
     { id: 'analytics', icon: 'chart', feature: 'analytics' },

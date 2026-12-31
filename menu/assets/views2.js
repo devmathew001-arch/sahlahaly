@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=62';
+import * as L from './lib.js?v=63';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -519,6 +519,118 @@ export function moreViews(ctx) {
       if (!await L.confirmDialog()) return;
       await L.api.del('reviews', { id: `eq.${b.dataset.dd}` }); L.toast(t('deleted')); window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
+  }
+
+  /* ------------------------------------------------------------ inventory */
+  /* Premium only. A plan without the feature never sees this screen: the tab
+     is not drawn and the router refuses the link. */
+  async function inventory(host) {
+    const feats = await L.planFeatures(rid());
+    if (!feats.includes('inventory')) { host.innerHTML = ''; location.hash = '#/overview'; return; }
+    const UNIT = [tr('قطعة', 'piece'), tr('كجم', 'kg'), tr('لتر', 'litre'), tr('علبة', 'box'), tr('كرتونة', 'carton'), tr('كيس', 'bag')];
+    const load = async () => {
+      const items = await L.api.sel('inventory_items', { restaurant_id: `eq.${rid()}`, select: '*', order: 'name_ar' });
+      const moves = await L.api.sel('inventory_moves', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 40 });
+      const low = items.filter(i => Number(i.qty) <= Number(i.min_qty));
+      const nameOf = id => (items.find(i => i.id === id) || {}).name_ar || '—';
+      host.innerHTML = `
+        <div class="inv-wrap">
+          <div class="inv-kpis">
+            ${kpi(tr('أصناف المخزن', 'Items'), num(items.length), 'box')}
+            ${kpi(tr('قربت تخلص', 'Low stock'), num(low.length), 'alert')}
+            ${kpi(tr('آخر حركة', 'Last movement'), moves[0] ? ago(moves[0].created_at) : '—', 'history')}
+          </div>
+          ${card(tr('المخزن', 'Stock'), `<div class="t-wrap"><table class="inv-table">
+            <thead><tr><th>${tr('الصنف', 'Item')}</th><th>${tr('الكمية', 'Quantity')}</th><th>${tr('الحد الأدنى', 'Minimum')}</th><th>${tr('الحالة', 'Status')}</th><th></th></tr></thead>
+            <tbody>${items.map(i => `<tr>
+              <td class="cell-main">${esc(i.name_ar)}${i.note ? `<div class="cell-sub">${esc(i.note)}</div>` : ''}</td>
+              <td class="num"><b>${esc(i.qty)}</b> <span class="cell-sub">${esc(i.unit || '')}</span></td>
+              <td class="num cell-sub">${esc(i.min_qty)} ${esc(i.unit || '')}</td>
+              <td>${Number(i.qty) <= Number(i.min_qty)
+                ? `<span class="badge bad dot">${tr('قرب يخلص', 'Low')}</span>`
+                : `<span class="badge ok dot">${tr('متاح', 'In stock')}</span>`}</td>
+              <td class="inv-acts">
+                <button class="btn sm" data-in="${i.id}">${ic('upload')} ${tr('وارد', 'In')}</button>
+                <button class="btn sm" data-out="${i.id}">${ic('download')} ${tr('منصرف', 'Out')}</button>
+                <button class="btn sm ghost" data-edit="${i.id}">${ic('edit')}</button>
+                <button class="btn sm ghost" data-del="${i.id}">${ic('trash')}</button>
+              </td></tr>`).join('') || `<tr><td colspan="5">${emptyBox(tr('المخزن فاضي', 'The store is empty'), tr('ضيف أول صنف وابدأ تسجل الوارد والمنصرف.', 'Add the first item and start recording what comes in and goes out.'))}</td></tr>`}
+            </tbody></table></div>`,
+            `<button class="btn primary sm" data-add>${ic('plus')} ${tr('صنف جديد', 'New item')}</button>`)}
+          ${card(tr('آخر الحركات', 'Recent movements'), `<div class="t-wrap"><table>
+            <thead><tr><th>${tr('الصنف', 'Item')}</th><th>${tr('الحركة', 'Movement')}</th><th>${tr('الكمية', 'Quantity')}</th><th>${tr('ملاحظة', 'Note')}</th><th>${tr('الوقت', 'Time')}</th></tr></thead>
+            <tbody>${moves.map(m => `<tr>
+              <td class="cell-main">${esc(nameOf(m.item_id))}</td>
+              <td>${m.kind === 'in' ? `<span class="badge ok">${tr('وارد', 'In')}</span>` : `<span class="badge warn">${tr('منصرف', 'Out')}</span>`}</td>
+              <td class="num">${esc(m.qty)}</td>
+              <td class="cell-sub">${esc(m.note || '—')}</td>
+              <td class="cell-sub">${dt(m.created_at)} ${tm(m.created_at)}${m.actor_name ? ' · ' + esc(m.actor_name) : ''}</td>
+            </tr>`).join('') || `<tr><td colspan="5">${emptyBox(tr('مفيش حركات لسه', 'No movements yet'))}</td></tr>`}</tbody></table></div>`)}
+        </div>`;
+
+      const itemById = id => items.find(i => i.id === id);
+      host.querySelector('[data-add]').onclick = () => itemForm(null);
+      host.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => itemForm(itemById(b.dataset.edit)));
+      host.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+        if (!await L.confirmDialog(tr('تحذف الصنف ده من المخزن؟', 'Delete this item from the store?'))) return;
+        await L.api.del('inventory_items', { id: `eq.${b.dataset.del}` });
+        L.toast(t('deleted')); load();
+      });
+      host.querySelectorAll('[data-in]').forEach(b => b.onclick = () => moveForm(itemById(b.dataset.in), 'in'));
+      host.querySelectorAll('[data-out]').forEach(b => b.onclick = () => moveForm(itemById(b.dataset.out), 'out'));
+    };
+
+    const itemForm = row => {
+      const fields = [
+        { name: 'name_ar', label: tr('اسم الصنف', 'Item name') },
+        { name: 'unit', label: tr('الوحدة', 'Unit'), type: 'select', options: UNIT.map(u => ({ value: u, label: u })) },
+        { name: 'qty', label: tr('الكمية الحالية', 'Current quantity'), type: 'number' },
+        { name: 'min_qty', label: tr('الحد الأدنى', 'Minimum level'), type: 'number' },
+        { name: 'note', label: tr('ملاحظة', 'Note') }
+      ];
+      const m = L.modal({
+        title: row ? tr('تعديل صنف', 'Edit item') : tr('صنف جديد', 'New item'),
+        body: `<div class="f2">${L.buildForm(fields, row || { unit: UNIT[0], qty: 0, min_qty: 0 })}</div>`,
+        footer: `<button class="btn" data-x>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>`
+      });
+      m.el.querySelector('[data-x]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const v = L.readForm(m.body, fields);
+        if (!v.name_ar || !String(v.name_ar).trim()) return L.toast(tr('اكتب اسم الصنف', 'Enter the item name'), 'bad');
+        const patch = { name_ar: String(v.name_ar).trim(), unit: v.unit || UNIT[0], qty: Number(v.qty) || 0, min_qty: Number(v.min_qty) || 0, note: v.note || null };
+        if (row) await L.api.upd('inventory_items', { id: `eq.${row.id}` }, patch);
+        else await L.api.ins('inventory_items', [{ ...patch, restaurant_id: rid() }]);
+        m.close(); L.toast(t('saved')); load();
+      };
+    };
+
+    const moveForm = (item, kind) => {
+      if (!item) return;
+      const fields = [
+        { name: 'qty', label: tr('الكمية', 'Quantity'), type: 'number' },
+        { name: 'note', label: tr('ملاحظة', 'Note') }
+      ];
+      const m = L.modal({
+        title: (kind === 'in' ? tr('وارد', 'Stock in') : tr('منصرف', 'Stock out')) + ' · ' + item.name_ar,
+        body: `<div class="stack" style="gap:14px">
+          <p class="small muted" style="margin:0">${tr('الكمية الحالية', 'Now')}: <b>${esc(item.qty)} ${esc(item.unit || '')}</b></p>
+          <div class="f2">${L.buildForm(fields, {})}</div>
+        </div>`,
+        footer: `<button class="btn" data-x>${t('cancel')}</button><button class="btn primary" data-save>${kind === 'in' ? tr('ضيف للمخزن', 'Add') : tr('اسحب من المخزن', 'Take out')}</button>`
+      });
+      m.el.querySelector('[data-x]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const v = L.readForm(m.body, fields);
+        const q = Number(v.qty) || 0;
+        if (q <= 0) return L.toast(tr('اكتب كمية أكبر من صفر', 'Enter a quantity above zero'), 'bad');
+        if (kind === 'out' && q > Number(item.qty)) return L.toast(tr('الكمية أكبر من اللي في المخزن', 'More than you have in stock'), 'bad');
+        const r = await L.api.rpc('inventory_move', { p_item: item.id, p_kind: kind, p_qty: q, p_note: v.note || null });
+        if (!r.ok) return L.toast(tr('مقدرتش أسجل الحركة', 'Could not record the movement'), 'bad');
+        m.close(); L.toast(tr('اتسجلت الحركة', 'Movement recorded')); load();
+      };
+    };
+
+    await load();
   }
 
   /* ------------------------------------------------------------ qr codes */
@@ -1502,6 +1614,7 @@ export function moreViews(ctx) {
     offers: { group: 'manage', render: offers, feature: 'offers' },
     reviews: { group: 'grow', render: reviews },
     qrcodes: { group: 'manage', render: qrcodes },
+    inventory: { group: 'manage', render: inventory, feature: 'inventory' },
     publishing: { group: 'manage', render: publishing },
     notifications: { group: 'account', render: notifications },
     team: { group: 'account', render: team },

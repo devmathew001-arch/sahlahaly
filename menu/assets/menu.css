@@ -979,3 +979,11 @@ table tbody tr.sel>td{background:var(--accent-soft,#f4eefc)}
 }
 .kds-share-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media(max-width:700px){.kds-share{padding:14px}.kds-share-acts{width:100%}}
+
+/* --------------------------------------------------------------- inventory */
+.inv-wrap{display:flex;flex-direction:column;gap:20px}
+.inv-wrap>*{margin:0!important}
+.inv-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.inv-table td,.inv-table th{white-space:nowrap}
+.inv-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:900px){.inv-kpis{grid-template-columns:minmax(0,1fr)}}
