@@ -896,7 +896,7 @@ export async function qrCardBlob({ restName, tableLabel, url, note }) {
   }
   ctx.fillStyle = '#111111';
   ctx.font = '800 100px Cairo, system-ui, sans-serif';
-  ctx.fillText(String(tableLabel || ''), W / 2, 1340);
+  ctx.fillText(String(tableLabel || ''), W / 2, 1250);
   ctx.fillStyle = '#777777';
   ctx.font = '400 30px Manrope, monospace';
   ctx.fillText(String(url).replace(/^https?:\/\//, ''), W / 2, 1660);

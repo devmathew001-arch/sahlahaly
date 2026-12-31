@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=61';
+import * as L from './lib.js?v=62';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -381,6 +381,43 @@ export function moreViews(ctx) {
   /* ----------------------------------------------------------- analytics */
   async function analyticsView(host) {
     let days = 30;
+    /* the shared kitchen link: the dashboard only shows it, the database checks it */
+    const kdsURL = () => `${location.origin}/menu/kds.html?r=${encodeURIComponent((state.rest || {}).slug || '')}`;
+    const kdsInfo = async () => {
+      try {
+        const r = await L.api.rpc('kds_info', { p_restaurant: rid() });
+        if (r.ok && r.body) return r.body;
+      } catch (e) { /* demo or no permission */ }
+      return { has_pin: false, active_sessions: 0, unknown: true };
+    };
+    const setPin = () => {
+      const m = L.modal({
+        title: tr('كلمة سر المطبخ', 'Kitchen password'),
+        body: `<div class="stack" style="gap:14px">
+          <p class="small muted" style="margin:0">${tr('كلمة سر واحدة للمطبخ كله. اللي يعرفها يفتح شاشة المطبخ على أي جهاز، وبس. تغييرها بيخرج كل الأجهزة القديمة.',
+            'One password for the whole kitchen. Whoever knows it can open the kitchen board on any device, and nothing else. Changing it signs every old device out.')}</p>
+          <div class="field"><label>${tr('كلمة السر', 'Password')}</label><input id="kpin" type="password" autocomplete="new-password" placeholder="••••••"></div>
+          <div class="field"><label>${tr('تأكيد كلمة السر', 'Repeat password')}</label><input id="kpin2" type="password" autocomplete="new-password" placeholder="••••••"></div>
+          <p class="hint" style="margin:0">${tr('٤ حروف أو أرقام على الأقل.', 'At least 4 characters.')}</p>
+        </div>`,
+        footer: `<button class="btn" data-x>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>`
+      });
+      m.el.querySelector('[data-x]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const a = (m.el.querySelector('#kpin').value || '').trim();
+        const b = (m.el.querySelector('#kpin2').value || '').trim();
+        if (a.length < 4) return L.toast(tr('كلمة السر قصيرة', 'Too short'), 'bad');
+        if (a !== b) return L.toast(tr('الكلمتين مش زي بعض', 'The two passwords do not match'), 'bad');
+        const r = await L.api.rpc('kds_set_pin', { p_restaurant: rid(), p_pin: a });
+        if (!r.ok || (r.body && r.body.ok === false)) {
+          return L.toast(tr('مقدرتش أحفظ كلمة السر', 'Could not save the password'), 'bad');
+        }
+        m.close();
+        L.toast(tr('كلمة السر اتحفظت', 'Password saved'));
+        draw();
+      };
+    };
+
     const draw = async () => {
       const a = await analytics(days);
       const daily = (a.daily || []).map(d => ({ label: dt(d.day, { month: 'numeric', day: 'numeric' }), value: d.revenue }));
@@ -1038,7 +1075,22 @@ export function moreViews(ctx) {
       lastOrders = orders; lastItems = items;
       const fresh = orders.filter(o => o.status === 'new');
       const audioLocked = !ctxAudio || ctxAudio.state === 'suspended';
+      const kds = await kdsInfo();
       host.innerHTML = `
+        <div class="kds-share">
+          <div class="kds-share-main">
+            <b>${tr('شاشة المطبخ على جهاز تاني', 'The kitchen board on another device')}</b>
+            <span class="hint">${tr('افتح اللينك على تابلت أو شاشة في المطبخ. بيسأل كلمة سر المطبخ مرة واحدة على كل جهاز، وبيفتح المطبخ بس.',
+              'Open this on a tablet or a screen in the kitchen. It asks for the kitchen password once per device, and it opens the kitchen only.')}</span>
+            <code class="mono small" id="kdsLink"></code>
+          </div>
+          <div class="kds-share-acts">
+            <span class="badge ${kds.has_pin ? 'ok' : 'warn'} dot" id="kdsState">${kds.has_pin ? tr('كلمة السر متظبطة', 'Password set') : tr('مفيش كلمة سر', 'No password yet')}</span>
+            <button class="btn sm" data-copy-kds>${ic('copy')} ${tr('انسخ اللينك', 'Copy link')}</button>
+            <button class="btn sm primary" data-set-pin>${ic('shield')} ${tr(kds.has_pin ? 'تغيير كلمة السر' : 'حط كلمة سر', kds.has_pin ? 'Change password' : 'Set a password')}</button>
+            ${kds.active_sessions ? `<span class="hint" id="kdsSess">${tr(kds.active_sessions + ' جهاز مفتوح', kds.active_sessions + ' device(s) signed in')}</span>` : ''}
+          </div>
+        </div>
         <div class="spread" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
           <div class="row" style="gap:8px">
             <span class="badge ${fresh.length ? 'bad' : 'ok'} dot">${fresh.length ? tr('في ' + fresh.length + ' أوردر مستني', fresh.length + ' waiting') : tr('كله متستلم', 'All accepted')}</span>
@@ -1119,6 +1171,12 @@ export function moreViews(ctx) {
       host.querySelector('[data-again]').onclick = draw;
       host.querySelector('[data-keys]').onclick = () => L.shortcutHelp();
       host.querySelector('[data-push]').onclick = enablePush;
+      const cp = host.querySelector('[data-copy-kds]');
+      if (cp) cp.onclick = () => L.copyText(kdsURL());
+      const sp = host.querySelector('[data-set-pin]');
+      if (sp) sp.onclick = setPin;
+      const linkEl = host.querySelector('#kdsLink');
+      if (linkEl) linkEl.textContent = kdsURL();
       host.querySelector('[data-sound]').onclick = async () => {
         try {
           if (!ctxAudio) ctxAudio = new (window.AudioContext || window.webkitAudioContext)();

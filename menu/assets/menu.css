@@ -965,3 +965,17 @@ table tbody tr.sel>td{background:var(--accent-soft,#f4eefc)}
   .pub-qr-row{justify-content:center;text-align:center}
   .pub-qr-row .stack{align-items:center;text-align:center}
 }
+
+/* ---------------------------------------------------- kitchen share card */
+.kds-share{
+  display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:16px
+}
+.kds-share-main{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.kds-share-main b{font-size:15px}
+.kds-share-main code{
+  display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:var(--accent-soft,#f4eefc);color:var(--ink);border-radius:8px;padding:6px 10px;direction:ltr
+}
+.kds-share-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:700px){.kds-share{padding:14px}.kds-share-acts{width:100%}}
