@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شاشة المطبخ — سهلهالي</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="https://sahlahaly.com/assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+<style>
+  :root{--bg:#12100e;--card:#1d1a16;--line:rgba(255,255,255,.10);--ink:#f6efe4;--muted:#a2968a;--accent:#c1613a;--ok:#2f9e63;--warn:#e0a52b;--blue:#3f86c9;--bad:#d9534f}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:rgba(18,16,14,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand img{width:40px;height:40px;border-radius:12px;object-fit:cover;background:#2a241d}
+  .brand b{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+  .brand span{display:block;font-size:11px;color:var(--muted)}
+  .grow{flex:1}
+  .pill{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:11.5px;color:var(--muted)}
+  .pill.on{color:#8ee0b3;border-color:rgba(47,158,99,.45);background:rgba(47,158,99,.12)}
+  .pill.off{color:#e5a3a3;border-color:rgba(220,90,90,.35);background:rgba(220,90,90,.10)}
+  button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:#282219;color:var(--ink);padding:10px 14px}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent);border-color:transparent;color:#fff}
+  button.ok{background:var(--ok);border-color:transparent;color:#04170d}
+  button.blue{background:var(--blue);border-color:transparent;color:#031321}
+  button.ghost{background:transparent}
+  button.bad{background:transparent;border-color:rgba(217,83,79,.5);color:#e59a98}
+  button[disabled]{opacity:.5;cursor:not-allowed}
+  main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px;align-items:start}
+  section{min-width:0}
+  section h2{margin:0 0 10px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  section h2 b{background:#2a241d;border-radius:99px;padding:1px 9px;color:var(--ink);font-size:11.5px}
+  .col{display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .card.new{border-color:rgba(193,97,58,.55)}
+  .card.sel{outline:2px solid var(--accent);outline-offset:2px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .code{font-size:15px;font-weight:800}
+  .time{font-size:11.5px;color:var(--muted)}
+  .type{display:inline-block;font-size:10.5px;color:#e8bd63;background:rgba(224,165,43,.12);border-radius:6px;padding:2px 7px;margin-bottom:8px}
+  ul.items{margin:0;padding:0;list-style:none;font-size:13px}
+  ul.items li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+  ul.items li:last-child{border-bottom:0}
+  ul.items .q{color:#e8bd63;font-weight:700}
+  .op{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+  .who{margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.8;word-break:break-word}
+  .who b{color:var(--ink);font-size:12.5px}
+  .who a{color:#8ec5f0;text-decoration:none}
+  .note{font-size:11.5px;color:#f0c98a;margin:8px 0 0}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .tot{font-size:14px;font-weight:800}
+  .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .empty{font-size:12px;color:#6f6558;padding:14px 2px}
+  #gate{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#24201a,#100e0c 70%);z-index:30;padding:20px}
+  .box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+  .box h1{margin:0 0 6px;font-size:18px}
+  .box p{margin:0 0 16px;font-size:12px;color:var(--muted);line-height:1.8}
+  .box input{width:100%;margin-bottom:10px;border:1px solid var(--line);background:#151210;color:var(--ink);border-radius:12px;padding:13px;font:inherit;font-size:16px;letter-spacing:2px;text-align:center}
+  .box button{width:100%}
+  .box .msg{min-height:16px;margin-top:10px;font-size:12px;color:#e59a98;text-align:center}
+  #app{display:none}
+  #toast{position:fixed;inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:90vw;background:var(--ok);color:#04170d;font-weight:700;font-size:13px;padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .25s;z-index:40}
+  #toast.show{opacity:1}
+  #toast.bad{background:var(--bad);color:#fff}
+  /* 80mm ticket, same shape as the dashboard's */
+  #print-ticket{display:none}
+  @media print{
+    body>*:not(#print-ticket){display:none!important}
+    #print-ticket{display:block!important;width:80mm;color:#000;background:#fff;font-family:"Courier New",monospace;font-size:11px;line-height:1.45;padding:2mm}
+    #print-ticket h3{margin:0 0 2mm;font-size:14px;text-align:center}
+    #print-ticket .r{display:flex;justify-content:space-between;gap:4mm}
+    #print-ticket hr{border:0;border-top:1px dashed #000;margin:2mm 0}
+    #print-ticket .big{font-size:15px;font-weight:700;text-align:center}
+    #print-ticket .c{text-align:center;font-size:10px}
+  }
+  @media(max-width:900px){main{grid-template-columns:1fr}section h2{position:sticky;top:70px;background:var(--bg);padding:6px 0;z-index:4}}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="box" id="gateForm" autocomplete="on">
+    <h1>شاشة المطبخ</h1>
+    <p>اكتب كلمة سر المطبخ اللي صاحب المطعم عملها. الشاشة دي بتفتح المطبخ بس، وبتحتاج الكلمة مرة واحدة على كل جهاز.</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="كلمة سر المطبخ" required>
+    <button class="primary" type="submit" id="gateBtn">افتح الشاشة</button>
+    <div class="msg" id="gateMsg"></div>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <img id="logo" alt="" src="https://sahlahaly.com/assets/logo.png">
+      <div><b id="rname">المطبخ</b><span>شاشة المطبخ</span></div>
+    </div>
+    <span class="grow"></span>
+    <span id="conn" class="pill off">غير متصل</span>
+    <button class="ghost" id="soundBtn">تشغيل الصوت</button>
+    <button class="ghost" id="keysBtn" title="اختصارات الكيبورد">⌨</button>
+    <button class="ghost" id="outBtn">خروج</button>
+  </header>
+  <main>
+    <section><h2>جديد <b id="c-new">0</b></h2><div class="col" id="col-new"></div></section>
+    <section><h2>بيتحضر <b id="c-preparing">0</b></h2><div class="col" id="col-preparing"></div></section>
+    <section><h2>جاهز <b id="c-ready">0</b></h2><div class="col" id="col-ready"></div></section>
+  </main>
+</div>
+
+<div id="toast"></div>
+<div id="print-ticket"></div>
+
+<script>
+/* The kitchen board never reads a table directly. Every byte below comes from
+   menu.kds_feed, which answers only for a live session token that the database
+   issued after the password check. Without the token there is no data at all. */
+(function () {
+  var U = 'https://jnyyjbezwmmliosktxsa.supabase.co';
+  var K = 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J';
+  var H = { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json', 'Accept-Profile': 'menu', 'Content-Profile': 'menu' };
+  var slug = (new URLSearchParams(location.search).get('r') || '').trim().toLowerCase();
+  var STORE = 'shm:kds:' + slug;
+  var token = null, restaurant = null, orders = [], selId = null, timer = null, audio = null, ringing = false;
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n, cur) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + (cur === 'EGP' ? 'ج.م' : (cur || '')); }
+  function hhmm(ts) { return new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
+  function toast(msg, bad) {
+    var t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+    setTimeout(function () { t.className = ''; }, 3200);
+  }
+  function rpc(fn, body) {
+    return fetch(U + '/rest/v1/rpc/' + fn, { method: 'POST', headers: H, body: JSON.stringify(body) })
+      .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, body: t }; }); });
+  }
+  function saveToken(tok) { token = tok; try { localStorage.setItem(STORE, tok); } catch (e) {} }
+  function clearToken() { token = null; try { localStorage.removeItem(STORE); } catch (e) {} }
+  function getSaved() { try { return localStorage.getItem(STORE); } catch (e) { return null; } }
+
+  /* ------------------------------------------------------------- the gate */
+  var gateMsg = $('#gateMsg');
+  var ERR = {
+    no_restaurant: 'مفيش مطعم بالرابط ده.',
+    no_pin: 'المطعم ده لسه مظبطش كلمة سر المطبخ. اطلب من صاحب المطعم يظبطها من الإعدادات.',
+    bad_pin: 'كلمة السر غلط، جرب تاني.',
+    unauthorized: 'الجلسة انتهت، اكتب كلمة السر تاني.',
+    pin_too_short: 'كلمة السر قصيرة.'
+  };
+  function errText(txt) {
+    try { var j = JSON.parse(txt); return ERR[j.message] || j.message || 'حصلت مشكلة.'; } catch (e) { return 'حصلت مشكلة، جرب تاني.'; }
+  }
+
+  $('#gateForm').onsubmit = function (e) {
+    e.preventDefault();
+    var pin = $('#pin').value.trim();
+    if (!pin) return;
+    var btn = $('#gateBtn'); btn.disabled = true; gateMsg.textContent = '';
+    if (!slug) { gateMsg.textContent = 'الرابط ناقص اسم المطعم.'; btn.disabled = false; return; }
+    rpc('kds_login', { p_slug: slug, p_pin: pin }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) { gateMsg.textContent = errText(r.body); return; }
+      var j = JSON.parse(r.body);
+      saveToken(j.token);
+      restaurant = j.restaurant || {};
+      openBoard();
+    }).catch(function () { btn.disabled = false; gateMsg.textContent = 'مشكلة في الاتصال.'; });
+  };
+
+  function openBoard() {
+    $('#gate').style.display = 'none';
+    $('#app').style.display = 'block';
+    document.title = 'شاشة المطبخ — ' + (restaurant.name || '');
+    if (restaurant.name) $('#rname').textContent = restaurant.name;
+    if (restaurant.logo) $('#logo').src = restaurant.logo;
+    if (restaurant.accent) document.documentElement.style.setProperty('--accent', restaurant.accent);
+    refresh();
+    if (timer) clearInterval(timer);
+    timer = setInterval(refresh, 10000);
+  }
+
+  /* ------------------------------------------------------------- the board */
+  function refresh() {
+    if (!token) return Promise.resolve(false);
+    return rpc('kds_feed', { p_token: token }).then(function (r) {
+      if (!r.ok) {
+        $('#conn').className = 'pill off'; $('#conn').textContent = 'غير متصل';
+        if (/unauthorized/.test(r.body)) { clearToken(); stopRing(); location.reload(); }
+        return false;
+      }
+      var j = JSON.parse(r.body);
+      restaurant = j.restaurant || restaurant;
+      orders = j.orders || [];
+      $('#conn').className = 'pill on'; $('#conn').textContent = 'متصل';
+      render();
+      var fresh = orders.filter(function (o) { return o.status === 'new'; }).length;
+      document.title = fresh ? '(' + fresh + ') شاشة المطبخ' : 'شاشة المطبخ — ' + (restaurant.name || '');
+      if (fresh) startRing(); else stopRing();
+      return true;
+    }).catch(function () { $('#conn').className = 'pill off'; $('#conn').textContent = 'غير متصل'; return false; });
+  }
+
+  var TYPE = { dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'دليفري' };
+  var PAY = { cash: 'كاش', card: 'كارت', instapay: 'انستاباي', wallet: 'محفظة', online: 'أونلاين' };
+
+  function cardHtml(o) {
+    var items = (o.items || []).map(function (it) {
+      var opts = (it.options && it.options.length) ? '<span class="op">' + it.options.map(function (x) { return esc(typeof x === 'string' ? x : (x.name || '')); }).join(' · ') + '</span>' : '';
+      var note = it.notes ? '<span class="op">📝 ' + esc(it.notes) + '</span>' : '';
+      return '<li><span>' + esc(it.name) + ' <span class="q">×' + it.qty + '</span>' + opts + note + '</span><b>' + esc(it.line_total) + '</b></li>';
+    }).join('');
+    var next = o.status === 'new' ? '<button class="primary" data-next="preparing">استلمت الطلب</button>'
+      : o.status === 'preparing' ? '<button class="ok" data-next="ready">جاهز</button>'
+      : '<button class="blue" data-next="completed">تم التسليم</button>';
+    var typeLine = (TYPE[o.type] || '') + (o.table_label ? ' · ' + esc(o.table_label) : '') + ' · ' + (PAY[o.payment_method] || 'كاش');
+    return '<article class="card ' + o.status + (selId === o.id ? ' sel' : '') + '" data-card="' + o.id + '">'
+      + '<div class="top"><span class="code">#' + esc(o.number || '') + '</span><span class="time">' + hhmm(o.created_at) + '</span></div>'
+      + '<span class="type">' + typeLine + '</span>'
+      + '<ul class="items">' + (items || '<li class="op">مفيش أصناف</li>') + '</ul>'
+      + '<div class="who">' + (o.customer_name ? '<b>' + esc(o.customer_name) + '</b>' : '')
+      + (o.customer_phone ? ' · <a href="tel:' + esc(o.customer_phone) + '">' + esc(o.customer_phone) + '</a>' : '')
+      + (o.address ? '<br>' + esc(o.address) : '') + '</div>'
+      + (o.notes ? '<p class="note">📝 ' + esc(o.notes) + '</p>' : '')
+      + '<div class="foot"><span class="tot">' + money(o.total, restaurant.currency) + '</span>'
+      + '<span class="acts"><button class="ghost" data-print="' + o.id + '" title="طباعة الفاتورة">🖨</button>'
+      + '<button class="bad" data-cancel="' + o.id + '">ملغي</button>' + next + '</span></div>'
+      + '</article>';
+  }
+
+  function render() {
+    ['new', 'preparing', 'ready'].forEach(function (st) {
+      var list = orders.filter(function (o) { return o.status === st; });
+      $('#c-' + st).textContent = list.length;
+      $('#col-' + st).innerHTML = list.map(cardHtml).join('') || '<div class="empty">مفيش طلبات</div>';
+    });
+    document.querySelectorAll('[data-card]').forEach(function (c) {
+      c.onclick = function (e) { if (e.target.closest('button')) return; selId = c.dataset.card; render(); };
+    });
+    document.querySelectorAll('[data-next]').forEach(function (b) {
+      b.onclick = function () { var id = b.closest('[data-card]').dataset.card; setStatus(id, b.dataset.next); };
+    });
+    document.querySelectorAll('[data-print]').forEach(function (b) {
+      b.onclick = function () { printOrder(b.dataset.print); };
+    });
+    document.querySelectorAll('[data-cancel]').forEach(function (b) {
+      b.onclick = function () { cancelOrder(b.dataset.cancel); };
+    });
+  }
+
+  function setStatus(id, status, reason) {
+    var body = { p_token: token, p_order: id, p_status: status };
+    if (reason) body.p_reason = reason;
+    return rpc('kds_set_status', body).then(function (r) {
+      if (!r.ok) { toast(errText(r.body), true); return false; }
+      refresh();
+      return true;
+    });
+  }
+
+  function cancelOrder(id) {
+    var o = orders.filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    var reasons = ['العميل ألغى', 'الصنف خلص', 'المطعم مقفول', 'طلب مكرر'];
+    var pick = window.prompt('سبب الإلغاء (مطلوب، والعميل بيشوفه):\n' + reasons.map(function (r, i) { return (i + 1) + '. ' + r; }).join('\n'), reasons[0]);
+    if (pick === null) return;
+    var text = /^\d+$/.test(pick.trim()) ? (reasons[Number(pick.trim()) - 1] || pick.trim()) : pick.trim();
+    if (text.length < 3) { toast('اكتب سبب الإلغاء', true); return; }
+    setStatus(id, 'cancelled', text).then(function (ok) { if (ok) toast('اتلغى الطلب'); });
+  }
+
+  /* ------------------------------------------------------------ the ticket */
+  function printOrder(id) {
+    var o = orders.filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    var rows = (o.items || []).map(function (it) {
+      return '<div class="r"><span>' + esc(it.name) + ' ×' + it.qty + '</span><span>' + esc(it.line_total) + '</span></div>';
+    }).join('');
+    $('#print-ticket').innerHTML = '<h3>' + esc(restaurant.name || '') + '</h3>'
+      + '<div class="big">#' + esc(o.number || '') + '</div>'
+      + '<div class="c">' + new Date(o.created_at).toLocaleString('ar-EG') + '</div><hr>'
+      + '<div class="r"><span>' + (TYPE[o.type] || '') + (o.table_label ? ' / ' + esc(o.table_label) : '') + '</span><span>' + (PAY[o.payment_method] || '') + '</span></div>'
+      + (o.customer_name ? '<div>' + esc(o.customer_name) + (o.customer_phone ? ' · ' + esc(o.customer_phone) : '') + '</div>' : '')
+      + (o.address ? '<div>' + esc(o.address) + '</div>' : '')
+      + '<hr>' + rows + '<hr>'
+      + '<div class="r"><span>المجموع</span><span>' + esc(o.subtotal) + '</span></div>'
+      + (Number(o.delivery_fee || 0) ? '<div class="r"><span>التوصيل</span><span>' + esc(o.delivery_fee) + '</span></div>' : '')
+      + (Number(o.tax || 0) ? '<div class="r"><span>ضريبة</span><span>' + esc(o.tax) + '</span></div>' : '')
+      + '<div class="r"><b>الإجمالي</b><b>' + esc(o.total) + '</b></div>'
+      + (o.notes ? '<hr><div>ملاحظة: ' + esc(o.notes) + '</div>' : '')
+      + '<hr><div class="c">شكرًا لطلبك</div>';
+    setTimeout(function () { window.print(); }, 140);
+  }
+
+  /* --------------------------------------------------------------- sound */
+  function beep() {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      var t0 = audio.currentTime;
+      [880, 1320].forEach(function (f, i) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.18);
+        g.gain.exponentialRampToValueAtTime(0.3, t0 + i * 0.18 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.18 + 0.16);
+        o.connect(g).connect(audio.destination);
+        o.start(t0 + i * 0.18); o.stop(t0 + i * 0.18 + 0.18);
+      });
+    } catch (e) {}
+  }
+  var ringTimer = null;
+  function startRing() { if (ringing) return; ringing = true; beep(); ringTimer = setInterval(beep, 3500); }
+  function stopRing() { ringing = false; if (ringTimer) clearInterval(ringTimer); ringTimer = null; }
+  $('#soundBtn').onclick = function () {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume().then(function () { beep(); $('#soundBtn').textContent = 'الصوت شغال ✓'; });
+  };
+
+  /* ------------------------------------------------------------ shortcuts */
+  function typing(el) {
+    var n = el || document.activeElement; if (!n) return false;
+    var tag = (n.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || n.isContentEditable;
+  }
+  function selOrder() { return orders.filter(function (o) { return o.id === selId; })[0]; }
+  function move(d) {
+    if (!orders.length) return;
+    var i = Math.max(0, orders.map(function (o) { return o.id; }).indexOf(selId));
+    selId = orders[Math.min(orders.length - 1, Math.max(0, i + d))].id;
+    render();
+    var el = document.querySelector('[data-card="' + selId + '"]');
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    var o = selOrder();
+    var k = e.key.toLowerCase();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); move(-1); }
+    else if (k === '?' || e.key === '?') { e.preventDefault(); help(); }
+    else if (!o) return;
+    else if (k === 'a' || e.key === 'Enter') {
+      e.preventDefault();
+      if (o.status === 'new') setStatus(o.id, 'preparing');
+      else if (o.status === 'preparing') setStatus(o.id, 'ready');
+      else setStatus(o.id, 'completed');
+    }
+    else if (k === 'r' && o.status === 'preparing') { e.preventDefault(); setStatus(o.id, 'ready'); }
+    else if (k === 'c') { e.preventDefault(); cancelOrder(o.id); }
+    else if (k === 'p') { e.preventDefault(); printOrder(o.id); }
+  });
+  function help() {
+    var rows = [['A / Enter', 'استلام ثم جاهز ثم تم التسليم'], ['R', 'جاهز'], ['C', 'إلغاء بسبب'], ['P', 'طباعة الفاتورة'], ['← →', 'التنقل بين الطلبات'], ['?', 'لوحة الاختصارات']];
+    window.alert('اختصارات الكيبورد\n\n' + rows.map(function (r) { return r[0] + '  —  ' + r[1]; }).join('\n'));
+  }
+  $('#keysBtn').onclick = help;
+
+  $('#outBtn').onclick = function () {
+    if (!token) { location.reload(); return; }
+    rpc('kds_logout', { p_token: token }).then(function () { clearToken(); stopRing(); location.reload(); });
+  };
+
+  /* ---------------------------------------------------------------- start */
+  if (!slug) {
+    $('#gateMsg').textContent = 'الرابط ناقص اسم المطعم. افتحه من لوحة المطعم.';
+  } else {
+    var saved = getSaved();
+    if (saved) {
+      token = saved;
+      refresh().then(function (ok) { if (ok) openBoard(); else { clearToken(); token = null; } });
+    }
+  }
+})();
+</script>
+</body>
+</html>
