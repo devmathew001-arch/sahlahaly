@@ -668,46 +668,57 @@ end $$;
 -- invoice: a real document, numbered once, printable on A4
 create or replace function public.book_console_invoice(p_slug text, p_booking uuid, p_issue boolean default false)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_biz uuid; v_tz text; v_inv public.invoices; v_num text; v_prefix text; v_next int; v_b jsonb; v_k jsonb; v_s jsonb; v_c jsonb;
+declare v_biz uuid; v_tz text; v_prefix text; v_next int; v_num text;
+        v_inv_id uuid; v_inv_number text; v_inv_issued timestamptz; out jsonb;
 begin
   v_biz := public.book_ctx(p_slug);
   v_tz := public.book_tz(v_biz);
-  select * into v_inv from public.invoices where booking_id = p_booking and business_id = v_biz order by created_at desc limit 1;
-  select k.* into v_k from public.bookings k where k.id = p_booking and k.business_id = v_biz;
-  if v_k is null then return jsonb_build_object('ok', false, 'error', 'notfound'); end if;
+  select i.id, i.number, i.issued_at into v_inv_id, v_inv_number, v_inv_issued
+    from public.invoices i
+   where i.booking_id = p_booking and i.business_id = v_biz
+   order by i.created_at desc limit 1;
 
-  if v_inv.id is null and p_issue then
-    select coalesce(nullif(invoice_prefix,''), 'INV-') into v_prefix from public.business_settings where business_id = v_biz;
+  if v_inv_id is null and coalesce(p_issue, false) then
+    select coalesce(nullif(invoice_prefix,''), 'INV-') into v_prefix
+      from public.business_settings where business_id = v_biz;
     v_prefix := coalesce(v_prefix, 'INV-');
     update public.business_settings set invoice_next_number = coalesce(invoice_next_number, 1) + 1
      where business_id = v_biz returning invoice_next_number - 1 into v_next;
-    if v_next is null then v_next := 1; end if;
+    v_next := coalesce(v_next, 1);
     v_num := v_prefix || to_char(now() at time zone v_tz, 'YYYY') || '-' || lpad(v_next::text, 4, '0');
     insert into public.invoices (business_id, booking_id, number, issued_at, subtotal, tax_amount, total, currency)
-    values (v_biz, p_booking, v_num, now(), v_k.subtotal, v_k.tax_amount, v_k.total_amount, v_k.currency)
-    returning * into v_inv;
+    select v_biz, p_booking, v_num, now(), k.subtotal, k.tax_amount, k.total_amount, k.currency
+      from public.bookings k where k.id = p_booking and k.business_id = v_biz
+    returning id, number, issued_at into v_inv_id, v_inv_number, v_inv_issued;
   end if;
 
-  select jsonb_build_object('name', coalesce(nullif(b.name_ar,''), b.name), 'phone', b.phone, 'email', b.email,
-      'address', b.address_line, 'city', b.city, 'logo', b.logo_url, 'brand', b.brand_color, 'currency', b.currency)
-    into v_b from public.businesses b where b.id = v_biz;
-  select jsonb_build_object('name', c.name, 'phone', c.phone, 'email', c.email) into v_c
-    from public.customers c where c.id = v_k.customer_id;
-  select jsonb_build_object('name', coalesce(nullif(s.name_ar,''), s.name), 'min', s.duration_min, 'price', s.price) into v_s
-    from public.services s where s.id = v_k.service_id;
+  select jsonb_build_object('ok', true,
+    'number', coalesce(v_inv_number, 'مسودة'),
+    'issued_at', coalesce(v_inv_issued, now()),
+    'booking', jsonb_build_object(
+      'reference', k.reference, 'starts_at', k.starts_at, 'status', k.status::text,
+      'subtotal', k.subtotal, 'discount', k.discount_amount, 'tax', k.tax_amount,
+      'total', k.total_amount, 'paid', k.paid_amount,
+      'due', greatest(k.total_amount - k.paid_amount, 0),
+      'currency', k.currency, 'notes', k.customer_notes),
+    'business', jsonb_build_object(
+      'name', coalesce(nullif(b.name_ar,''), b.name), 'phone', b.phone, 'email', b.email,
+      'address', b.address_line, 'city', b.city, 'logo', b.logo_url, 'brand', b.brand_color, 'currency', b.currency),
+    'customer', jsonb_build_object('name', c.name, 'phone', c.phone, 'email', c.email),
+    'service', jsonb_build_object('name', coalesce(nullif(s.name_ar,''), s.name), 'min', s.duration_min, 'price', s.price),
+    'terms', coalesce(st.invoice_terms_ar, 'الإلغاء متاح قبل الموعد بـ ' || coalesce(st.cancellation_window_hours, 24) || ' ساعة.'),
+    'footer', st.invoice_footer_ar,
+    'settings', jsonb_build_object('window', st.cancellation_window_hours, 'show_tax', st.invoice_show_tax),
+    'timezone', v_tz)
+  into out
+  from public.bookings k
+  join public.businesses b on b.id = k.business_id
+  left join public.customers c on c.id = k.customer_id
+  left join public.services s on s.id = k.service_id
+  left join public.business_settings st on st.business_id = k.business_id
+  where k.id = p_booking and k.business_id = v_biz;
 
-  return jsonb_build_object('ok', true,
-    'number', coalesce(v_inv.number, 'مسودة'),
-    'issued_at', coalesce(v_inv.issued_at, now()),
-    'booking', jsonb_build_object('reference', v_k.reference, 'starts_at', v_k.starts_at, 'status', v_k.status::text,
-      'subtotal', v_k.subtotal, 'discount', v_k.discount_amount, 'tax', v_k.tax_amount, 'total', v_k.total_amount,
-      'paid', v_k.paid_amount, 'due', greatest(v_k.total_amount - v_k.paid_amount, 0), 'currency', v_k.currency,
-      'notes', v_k.customer_notes),
-    'business', v_b, 'customer', v_c, 'service', v_s,
-    'terms', (select coalesce(invoice_terms_ar, 'الإلغاء متاح قبل الموعد بـ ' || coalesce(cancellation_window_hours,24) || ' ساعة.') from public.business_settings where business_id = v_biz),
-    'footer', (select invoice_footer_ar from public.business_settings where business_id = v_biz),
-    'settings', (select jsonb_build_object('window', cancellation_window_hours, 'show_tax', invoice_show_tax) from public.business_settings where business_id = v_biz),
-    'timezone', v_tz);
+  return coalesce(out, jsonb_build_object('ok', false, 'error', 'notfound'));
 end $$;
 
 -- settings

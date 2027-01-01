@@ -273,15 +273,14 @@ async function viewBookings(v) {
           `<button class="chip ${bkFilter.status === s ? 'on' : ''}" data-st="${s}">${STATUS_AR[s]} (${counts[s] || 0})</button>`).join('')}
       </div>
       ${d.rows.length ? `<div class="table-wrap"><table><thead><tr>
-        <th>الكود</th><th>الموعد</th><th>العميل</th><th>الخدمة</th><th>الحالة</th><th>الدفع</th><th>الإجمالي</th><th>المدفوع</th><th></th>
+        <th>الكود</th><th>الموعد</th><th>العميل</th><th>الخدمة</th><th>الحالة</th><th>الإجمالي</th><th>المدفوع</th><th></th>
       </tr></thead><tbody>
       ${d.rows.map((k) => `<tr>
         <td class="num"><b>${esc(k.reference)}</b></td>
         <td class="num">${esc(fmtDate(k.starts_at))}</td>
         <td><b>${esc(k.customer || '—')}</b><br><small class="muted">${esc(k.phone || '')}</small></td>
         <td>${esc(k.service || '—')}</td>
-        <td>${statusTag(k.status)}</td>
-        <td>${k.proofs ? '<span class="tag brand">إثبات مرفوع</span>' : `<span class="tag neutral">${esc(PAY_AR[k.payment_status] || k.payment_status)}</span>`}</td>
+        <td>${statusTag(k.status)}<br><small class="muted">${k.proofs ? 'إثبات تحويل مرفوع' : esc(PAY_AR[k.payment_status] || k.payment_status)}</small></td>
         <td class="num">${money(k.total, cur())}</td>
         <td class="num">${money(k.paid, cur())}</td>
         <td><button class="btn sm" data-booking="${esc(k.id)}">افتح</button></td>
@@ -469,14 +468,13 @@ async function viewPayments(v) {
     <section class="card">
       <div class="head"><h2>إثباتات التحويل</h2><div class="spacer"></div><span class="label">${(d.proofs || []).length} إثبات</span></div>
       ${(d.proofs || []).length ? `<div class="table-wrap"><table><thead><tr>
-        <th>الحجز</th><th>العميل</th><th>المبلغ</th><th>الطريقة</th><th>المحوّل</th><th>وقت التحويل</th><th>الحالة</th><th></th>
+        <th>الحجز</th><th>العميل</th><th>المبلغ</th><th>المحوّل</th><th>وقت التحويل</th><th>الحالة</th><th></th>
       </tr></thead><tbody>
       ${d.proofs.map((p) => `<tr>
         <td class="num"><b>${esc(p.reference || '—')}</b><br><small class="muted">${esc(fmtDate(p.starts_at))}</small></td>
         <td>${esc(p.customer || '—')}<br><small class="muted">${esc(p.phone || '')}</small></td>
         <td class="num">${money(p.amount, cur())}</td>
-        <td>${esc(p.method || '—')}</td>
-        <td>${esc(p.from_name || '—')}<br><small class="muted">${esc(p.from_phone || '')}</small></td>
+        <td>${esc(p.from_name || '—')}<br><small class="muted">${esc(p.from_phone || '')} · ${esc(p.method || '—')}</small></td>
         <td class="num">${esc(fmtDate(p.transferred_at))}</td>
         <td><span class="tag ${p.state === 'pending' ? 'pending' : p.state === 'approved' ? 'confirmed' : 'cancelled'}">${p.state === 'pending' ? 'مستني' : p.state === 'approved' ? 'مقبول' : 'مرفوض'}</span></td>
         <td><button class="btn sm" data-proof="${esc(p.id)}">راجع</button></td>
