@@ -721,6 +721,13 @@ begin
     'terms', coalesce(st.invoice_terms_ar, 'الإلغاء متاح قبل الموعد بـ ' || coalesce(st.cancellation_window_hours, 24) || ' ساعة.'),
     'footer', st.invoice_footer_ar,
     'settings', jsonb_build_object('window', st.cancellation_window_hours, 'show_tax', st.invoice_show_tax),
+    'paid_via', (select p.method::text from public.payments p
+                  where p.booking_id = k.id and p.state = 'verified'
+                  order by coalesce(p.paid_at, p.created_at) desc limit 1),
+    'payments', coalesce((select jsonb_agg(jsonb_build_object(
+        'amount', p.amount, 'method', p.method::text, 'state', p.state::text,
+        'paid_at', coalesce(p.paid_at, p.created_at)) order by coalesce(p.paid_at, p.created_at))
+      from public.payments p where p.booking_id = k.id), '[]'::jsonb),
     'timezone', v_tz)
   into out
   from public.bookings k

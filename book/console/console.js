@@ -15,6 +15,7 @@ const money = (n, cur) => new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFrac
 const AR_DAYS = ['الأحد', 'الاتنين', 'التلاتا', 'الأربعا', 'الخميس', 'الجمعة', 'السبت'];
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const STATUS_AR = { pending: 'مستني تأكيد', confirmed: 'مؤكد', completed: 'خلص', cancelled: 'ملغي', no_show: 'ماحضرش', rejected: 'مرفوض' };
+const METHOD_AR = { cash: 'كاش', card: 'كارد', bank_transfer: 'تحويل بنكي', online: 'أونلاين', other: 'أخرى' };
 const PAY_AR = { unpaid: 'متدفعش', partial: 'مدفوع جزء', paid: 'مدفوع', refunded: 'مرتجع' };
 const KIND_AR = { instapay: 'إنستاباي', wallet: 'محفظة موبايل', fawry: 'فوري', bank_transfer: 'تحويل بنكي', cash: 'كاش عند الحضور', other: 'طريقة تانية', payment_link: 'لينك دفع' };
 
@@ -927,67 +928,91 @@ async function viewInvoice(v, bookingId) {
           <button class="btn" id="print">طباعة / PDF</button>
         </div>
 
-        <div class="sheet">
-          <div class="ihead">
-            <div class="who">
-              ${b.logo ? `<img src="${esc(b.logo)}" alt="" />` : ''}
-              <div>
-                <h2>${esc(b.name)}</h2>
-                <p class="muted" style="font-size:.95rem">${esc([b.address, b.city].filter(Boolean).join(' · ') || '—')}</p>
-                <p class="muted" style="font-size:.95rem num">${esc([b.phone, b.email].filter(Boolean).join(' · ') || '')}</p>
+        <div class="sheet inv2">
+          <div class="inv2-band">
+            <div class="inv2-who">
+              ${b.logo ? `<img class="inv2-logo" src="${esc(b.logo)}" alt="" />` : `<div class="inv2-logo inv2-logo-empty">${esc((b.name || '؟').trim().charAt(0))}</div>`}
+              <div class="inv2-names">
+                <h1>${esc(b.name)}</h1>
+                <p>${esc([b.address, b.city].filter(Boolean).join(' · ') || '')}</p>
+                <p class="num">${esc([b.phone, b.email].filter(Boolean).join(' · ') || '')}</p>
               </div>
             </div>
-            <div class="meta">
-              <span class="label">فاتورة</span>
-              <b class="num">${esc(d.number)}</b>
-              <div>تاريخ الإصدار: ${esc(fmtDate(d.issued_at, false))}</div>
-              <div>كود الحجز: <b class="num" style="display:inline;font-size:1rem">${esc(k.reference)}</b></div>
+            <div class="inv2-meta">
+              <span class="inv2-tag">فاتورة</span>
+              <b class="inv2-number num">${esc(d.number)}</b>
+              <div class="inv2-pair"><span>التاريخ</span><b class="num">${esc(fmtDate(d.issued_at, false))}</b></div>
+              <div class="inv2-pair"><span>كود الحجز</span><b class="num">${esc(k.reference)}</b></div>
             </div>
           </div>
 
-          <div class="blocks">
+          <div class="inv2-strip">
+            ${Number(k.due) <= 0
+              ? '<span class="inv2-stamp paid">مدفوع بالكامل</span>'
+              : `<span class="inv2-stamp due">متبقي ${money(k.due, curC)}</span>`}
+            <span class="inv2-chip">طريقة الدفع: ${esc(METHOD_AR[d.paid_via] || (Number(k.paid) > 0 ? 'تحويل' : 'لسه ماتدفعش'))}</span>
+            <span class="inv2-chip">${esc(STATUS_AR[k.status] || k.status)}</span>
+          </div>
+
+          <div class="inv2-blocks">
             <div>
               <h4>العميل</h4>
-              <p><b>${esc(c.name || '—')}</b><br>${esc(c.phone || '')}<br>${esc(c.email || '')}</p>
+              <p><b>${esc(c.name || '—')}</b></p>
+              <p class="num">${esc(c.phone || '')}</p>
+              <p>${esc(c.email || '')}</p>
             </div>
             <div>
               <h4>الموعد</h4>
-              <p>${esc(fmtDate(k.starts_at))}<br><span class="muted">حالة الحجز: ${esc(STATUS_AR[k.status] || k.status)}</span></p>
+              <p>${esc(fmtDate(k.starts_at))}</p>
+              <p class="muted">${esc(s.name || '')}</p>
             </div>
             <div>
               <h4>البيزنس</h4>
-              <p>${esc(b.name)}<br><span class="muted">${esc(b.phone || '')}</span><br><span class="muted">${esc(b.email || '')}</span></p>
+              <p>${esc(b.name)}</p>
+              <p class="num">${esc(b.phone || '')}</p>
+              <p>${esc(b.email || '')}</p>
             </div>
           </div>
 
-          <table>
-            <thead><tr><th style="width:44%">الخدمة</th><th>المدة</th><th>الكمية</th><th>سعر الوحدة</th><th style="text-align:end">الإجمالي</th></tr></thead>
+          <table class="inv2-table">
+            <thead><tr>
+              <th style="width:46%">الخدمة</th>
+              <th class="num">المدة</th>
+              <th class="num">الكمية</th>
+              <th class="num">سعر الوحدة</th>
+              <th class="num">الإجمالي</th>
+            </tr></thead>
             <tbody>
               <tr>
                 <td><b>${esc(s.name || 'خدمة')}</b>${k.notes ? `<br><small class="muted">${esc(k.notes)}</small>` : ''}</td>
                 <td class="num">${esc(s.min ? s.min + ' دقيقة' : '—')}</td>
                 <td class="num">1</td>
                 <td class="num">${money(unit, curC)}</td>
-                <td class="num" style="text-align:end">${money(k.subtotal, curC)}</td>
+                <td class="num"><b>${money(k.subtotal, curC)}</b></td>
               </tr>
             </tbody>
           </table>
 
-          <div class="totals">
-            <div><span>المجموع</span><b class="num">${money(k.subtotal, curC)}</b></div>
-            ${Number(k.discount) ? `<div><span>الخصم</span><b class="num">- ${money(k.discount, curC)}</b></div>` : ''}
-            ${Number(k.tax) ? `<div><span>الضريبة</span><b class="num">${money(k.tax, curC)}</b></div>` : ''}
-            <div class="grand"><span>الإجمالي</span><b class="num">${money(k.total, curC)}</b></div>
-            <div><span>المدفوع</span><b class="num">${money(k.paid, curC)}</b></div>
-            <div class="due"><span>الباقي</span><b class="num">${money(k.due, curC)}</b></div>
+          <div class="inv2-sum">
+            <div class="inv2-lines">
+              <div><span>المجموع</span><b class="num">${money(k.subtotal, curC)}</b></div>
+              ${Number(k.discount) ? `<div><span>الخصم</span><b class="num">- ${money(k.discount, curC)}</b></div>` : ''}
+              ${Number(k.tax) ? `<div><span>الضريبة</span><b class="num">${money(k.tax, curC)}</b></div>` : ''}
+            </div>
+            <div class="inv2-total">
+              <span>الإجمالي</span>
+              <div class="inv2-amount"><span class="num">${new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(Number(k.total || 0))}</span> <small>${esc(CUR_AR[curC] || curC)}</small></div>
+              <div class="inv2-sub"><span>المدفوع</span><b class="num">${money(k.paid, curC)}</b></div>
+              <div class="inv2-sub"><span>الباقي</span><b class="num">${money(k.due, curC)}</b></div>
+            </div>
           </div>
 
-          <div class="foot-note">
+          <div class="inv2-foot">
             ${d.terms ? `<p><b>شروط الإلغاء:</b> ${esc(d.terms)}</p>` : ''}
             ${d.footer ? `<p>${esc(d.footer)}</p>` : ''}
-            <p>الفاتورة صادرة من سهلهالي — نظام الحجوزات · sahlahaly.com</p>
+            <p class="inv2-thanks">شكرًا لتعاملك مع ${esc(b.name)}.</p>
+            <p class="inv2-by">فاتورة صادرة من سهلهالي — نظام الحجوزات · sahlahaly.com</p>
           </div>
-        </div>
       </div>`;
 
     const iss = $('issue');

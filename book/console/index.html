@@ -10,7 +10,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="console.css?v=5" />
+<script>
+  /* assets carry the load time as their version, so a change always reaches the
+     browser without anyone remembering to bump a number here */
+  (function () {
+    var v = String(Date.now());
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'console.css?v=' + v;
+    document.head.appendChild(l);
+    window.__bkAssetVersion = v;
+  })();
+</script>
 </head>
 <body>
 
@@ -71,6 +81,13 @@
 
 <div id="modal-root"></div>
 
-<script src="console.js?v=5" type="module"></script>
+<script>
+  (function () {
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'console.js?v=' + (window.__bkAssetVersion || String(Date.now()));
+    document.body.appendChild(s);
+  })();
+</script>
 </body>
 </html>
