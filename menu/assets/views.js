@@ -49,8 +49,25 @@ async function analytics(days = 30) {
 }
 
 /* --------------------------------------------------------------- overview */
+
+/* "customers" means people, not rows: anyone who ordered counts, card member or
+   not. Same rule the customers screen uses, so the two never disagree. */
+let _people = null;
+async function peopleCount() {
+  if (_people !== null) return _people;
+  const key = v => String(v || '').replace(/\D/g, '').slice(-9);
+  const [members, orders] = await Promise.all([
+    L.api.sel('customers', { restaurant_id: `eq.${state.rid}`, select: 'phone', limit: 2000 }).catch(() => []),
+    L.api.sel('orders', { restaurant_id: `eq.${state.rid}`, select: 'customer_phone', limit: 2000 }).catch(() => [])
+  ]);
+  const set = new Set();
+  (members || []).forEach(r => { const k = key(r.phone); if (k) set.add(k); });
+  (orders || []).forEach(r => { const k = key(r.customer_phone); if (k) set.add(k); });
+  _people = set.size;
+  return _people;
+}
 async function overview(host) {
-  const a = await analytics(30);
+  const [a, people] = await Promise.all([analytics(30), peopleCount()]);
   const cats = await L.api.sel('categories', { restaurant_id: `eq.${state.rid}`, select: 'id' });
   const setup = !cats || cats.length === 0;
   const daily = (a.daily || []).map(d => ({ label: dt(d.day, { month: 'numeric', day: 'numeric' }), value: d.revenue }));
@@ -79,7 +96,7 @@ async function overview(host) {
   <div class="grid g4">
     ${kpi(t('revenue'), money(a.period?.today || 0, state.cur), 'trend', `${t('month')}: ${money(a.period?.month || 0, state.cur)}`)}
     ${kpi(t('order_count'), num(a.period?.today_orders || 0), 'bag', `${L.getLang() === 'en' ? '30 days' : '٣٠ يوم'}: ${num(a.totals?.orders || 0)}`)}
-    ${kpi(t('customers_total'), num(a.customers?.total || 0), 'users', `${t('members')}: ${num(a.loyalty?.members || 0)}`)}
+    ${kpi(t('customers_total'), num(Math.max(people || 0, a.customers?.total || 0)), 'users', `${t('members')}: ${num(a.loyalty?.members || 0)}`)}
     ${kpi(t('menu_views'), num(a.traffic?.menu_views || 0), 'eye', `${t('qr_scans')}: ${num(a.traffic?.qr_scans || 0)}`)}
   </div>
   <div class="grid g2 mt">
