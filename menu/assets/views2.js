@@ -202,7 +202,7 @@ export function moreViews(ctx) {
   async function customers(host) {
     const [members, orders, levels] = await Promise.all([
       L.api.sel('customers', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 1000 }),
-      L.api.sel('orders', { restaurant_id: `eq.${rid()}`, select: 'customer_name,customer_phone,total,created_at,status', order: 'created_at.desc', limit: 500 }),
+      L.api.sel('orders', { restaurant_id: `eq.${rid()}`, select: 'customer_name,customer_phone,total,created_at,status', order: 'created_at.desc', limit: 500 }).catch(() => []),
       L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*' })
     ]);
     /* anyone who ordered is a customer of this restaurant, loyalty card or not */
