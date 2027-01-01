@@ -94,7 +94,9 @@ html, body {
 .bk-svc.on { border-color: color-mix(in oklab, var(--brand) 55%, #fff); background: color-mix(in oklab, var(--brand) 5%, #fff); }
 .bk-svc b { display: block; font-size: 1.02rem; margin-bottom: 6px; }
 .bk-svc small { color: var(--muted); font-size: .86rem; }
-.bk-svc .price { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: color-mix(in oklab, var(--brand) 9%, #fff); color: var(--brand); font-weight: 700; font-size: .9rem; }
+/* the price sits on its own line under the description, with a real gap, so it
+   never crowds the last line of text on a narrow screen */
+.bk-svc .price { display: block; width: fit-content; margin-top: 14px; padding: 4px 12px; border-radius: 999px; background: color-mix(in oklab, var(--brand) 9%, #fff); color: var(--brand); font-weight: 700; font-size: .9rem; }
 
 .bk-days { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 14px; }
 .bk-day { flex: 0 0 auto; min-width: 76px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; text-align: center; font-family: var(--font); }
@@ -163,7 +165,9 @@ html, body {
 /* a file field that speaks Arabic instead of the browser's english */
 .bk-grid .bk-file { position: relative; display: block; font-size: .85rem; color: var(--muted); }
 .bk-grid .bk-file input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.bk-file-btn { display: inline-flex; align-items: center; justify-content: center; margin-top: 6px; padding: 11px 18px; border-radius: 12px; border: 1px dashed color-mix(in oklab, var(--brand) 45%, #fff); background: color-mix(in oklab, var(--brand) 5%, #fff); color: var(--brand); font-weight: 600; font-size: .95rem; }
+/* block-level and pinned to the start edge (right in arabic) so the button lines
+   up with the fields above it instead of floating mid-row */
+.bk-file-btn { display: flex; width: fit-content; margin-inline-end: auto; align-items: center; justify-content: center; margin-top: 8px; padding: 11px 18px; border-radius: 12px; border: 1px dashed color-mix(in oklab, var(--brand) 45%, #fff); background: color-mix(in oklab, var(--brand) 5%, #fff); color: var(--brand); font-weight: 600; font-size: .95rem; }
 .bk-file-name { display: block; margin-top: 8px; font-size: .9rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-file-name.picked { color: var(--text); font-weight: 600; }
 .bk-grid select { width: 100%; margin-top: 6px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--text); font-family: var(--font); font-size: .98rem; }
