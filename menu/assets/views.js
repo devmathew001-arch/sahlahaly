@@ -225,6 +225,15 @@ async function orders(host) {
   await draw();
 }
 
+/* manual payment methods the owner can switch on in settings */
+const PAY_LABELS = { instapay: 'إنستاباي', vodafone_cash: 'فودافون كاش', fawry: 'فوري باي', cash: 'كاش' };
+const payLabel = k => PAY_LABELS[k] || k || '';
+const payBadge = st => {
+  const map = { pending: ['warn', tr('مستني التأكيد', 'Awaiting confirmation')], confirmed: ['ok', tr('متأكد', 'Confirmed')], rejected: ['bad', tr('مرفوض', 'Rejected')], cash: ['', tr('كاش', 'Cash')] };
+  const [cls, label] = map[st] || ['', tr('مش محدد', 'Not set')];
+  return `<span class="badge ${cls}">${label}</span>`;
+};
+
 async function openOrder(id) {
   const o = await L.api.one('orders', { id: `eq.${id}`, select: '*' });
   const items = await L.api.sel('order_items', { order_id: `eq.${id}`, select: '*' });
@@ -243,6 +252,12 @@ async function openOrder(id) {
         ${o.address ? fieldRow(t('address'), esc(o.address)) : ''}
         ${fieldRow(t('time'), dt(o.created_at) + ' ' + tm(o.created_at))}
         ${o.notes ? fieldRow(t('notes'), esc(o.notes)) : ''}
+        ${o.payment_method ? `<div class="field" style="margin-top:8px"><label>${tr('الدفع', 'Payment')}</label>
+          <div class="card flat card-pad stack" style="gap:8px">
+            <div class="spread"><b>${esc(payLabel(o.payment_method))}</b>${payBadge(o.payment_status)}</div>
+            ${o.payment_sender_name || o.payment_sender_phone ? `<div class="small muted">${tr('من', 'From')}: ${esc(o.payment_sender_name || '')}${o.payment_sender_phone ? ' · ' + esc(o.payment_sender_phone) : ''}</div>` : ''}
+            ${o.payment_proof ? `<a href="${esc(o.payment_proof)}" target="_blank" rel="noopener"><img src="${esc(o.payment_proof)}" alt="" style="max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--line)"></a>` : ''}
+          </div></div>` : ''}
         ${o.cancel_reason ? `<div class="field" style="margin-top:8px"><label>${t('cancel_reason')}</label>
           <div class="card flat card-pad" style="border-color:var(--bad,#f0c2bd);background:rgba(180,35,24,.06)">${esc(o.cancel_reason)}</div></div>` : ''}
       </div>
@@ -257,6 +272,8 @@ async function openOrder(id) {
       </div></div>`,
     footer: `<button class="btn" data-close>${t('close')}</button>
       <button class="btn" data-reprint>${ic('printer')} ${tr('طباعة الفاتورة', 'Reprint invoice')}</button>
+      ${o.payment_status === 'pending' ? `<button class="btn" data-payok>${ic('check')} ${tr('تأكيد التحويل', 'Confirm transfer')}</button>
+      <button class="btn ghost" data-payno>${ic('x')} ${tr('رفض التحويل', 'Reject transfer')}</button>` : ''}
       ${!mine || o.status === 'cancelled' ? '' : `<button class="btn danger" data-cancel>${t('st_cancelled')}</button>`}
       ${mine ? `<button class="btn primary" data-next></button>` : ''}`,
     onClose: () => unbind()
@@ -273,6 +290,15 @@ async function openOrder(id) {
     done();
   };
   m.el.querySelector('[data-close]').onclick = m.close;
+  const paySet = async action => {
+    const r = await L.api.rpc('order_confirm_payment', { p_order: id, p_action: action });
+    if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
+    done();
+  };
+  const payOk = m.el.querySelector('[data-payok]');
+  if (payOk) payOk.onclick = () => paySet('confirm');
+  const payNo = m.el.querySelector('[data-payno]');
+  if (payNo) payNo.onclick = () => paySet('reject');
   const reprint = async () => L.printReceipt(o, items, state.rest);
   m.el.querySelector('[data-reprint]').onclick = reprint;
   /* the same keys as the kitchen, so one hand position works everywhere */
