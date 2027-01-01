@@ -247,7 +247,7 @@ const DICT = {
     customize_url: 'تخصيص الرابط', publish_status: 'حالة النشر', live_now: 'منشور', paused: 'موقوف',
     pause_publish: 'إيقاف النشر', resume_publish: 'تشغيل النشر', visits: 'زيارات', scans: 'مسحات QR',
     product_views: 'مشاهدات الأصناف', visitors: 'زوار', popular: 'الأصناف الأكثر مشاهدة', table_scans: 'أكثر ترابيزات بتتمسح',
-    table_qr: 'أكواد الترابيزات', menu_preview: 'معاينة حية للمنيو', preview_menu: 'معاينة المنيو',
+    table_qr: 'أكواد الترابيزات', traffic: 'مصادر الزيارات', site_views: 'زيارات الموقع', menu_preview: 'معاينة حية للمنيو', preview_menu: 'معاينة المنيو',
     open_live: 'افتح المنيو', url_rules: 'الرابط: حروف إنجليزي صغيرة وأرقام وشُرَط، من ٣ لـ ٤٢ حرف.',
     url_taken: 'الرابط ده محجوز لمطعم تاني', url_bad: 'صيغة الرابط غير مسموحة', url_reserved: 'الرابط ده محجوز للنظام',
     url_saved: 'تم تحديث الرابط', copy_failed: 'مقدرتش أنسخ تلقائيًا، حدد الرابط وانسخه بإيدك', readiness: 'جاهزية المنيو', done: 'تم', missing: 'ناقص',
@@ -294,6 +294,7 @@ const DICT = {
   },
   en: {
     app: 'Sahlahaly', menu_saas: 'Restaurant Menu',
+    traffic: 'Traffic', site_views: 'Site views',
     overview: 'Overview', orders: 'Orders', kitchen: 'Kitchen', tables: 'Tables', menu: 'Menu', inventory: 'Inventory',
     loyalty: 'Loyalty', customers: 'Customers', analytics: 'Analytics', offers: 'Offers',
     reviews: 'Reviews', qrcodes: 'QR codes', notifications: 'Notifications', team: 'Team',

@@ -434,7 +434,7 @@ export function moreViews(ctx) {
           ${card(t('traffic'), `<div class="card-pad stack" style="gap:6px">
             ${fieldRow(t('menu_views'), num(a.traffic?.menu_views || 0))}
             ${fieldRow(t('qr_scans'), num(a.traffic?.qr_scans || 0))}
-            ${fieldRow('Site views', num(a.traffic?.site_views || 0))}
+            ${fieldRow(t('site_views'), num(a.traffic?.site_views || 0))}
           </div>`)}
           ${card(t('by_type'), `<div class="card-pad">${L.donutChart([
             { label: t('dine_in'), value: a.by_type?.dine_in || 0 },

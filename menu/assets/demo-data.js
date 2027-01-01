@@ -165,7 +165,7 @@ const totalOrders = daily.reduce((s, d) => s + d.orders, 0);
 export const analytics = {
   period: { today: daily[29].revenue, month: totalRev, today_orders: daily[29].orders, week: Math.round(totalRev / 4) },
   totals: { orders: totalOrders, revenue: totalRev, aov: Math.round(totalRev / totalOrders), avg_order: Math.round(totalRev / totalOrders) },
-  customers: { total: customers.length, new: 9, repeat_rate: 46 },
+  customers: { total: customers.length, active: 11, new: 9, repeat_rate: 46 },
   loyalty: { members: 18, active: 11 },
   traffic: { menu_views: 4820, qr_scans: 1360, site_views: 2210 },
   daily, by_type: { dine_in: 38, takeaway: 27, delivery: 35 },
