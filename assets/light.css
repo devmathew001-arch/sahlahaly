@@ -103,3 +103,21 @@ body.light-page .market {
   backdrop-filter: blur(10px);
 }
 body.light-page .promise { color: #5d6b81; }
+
+/* section headings, the faq list and the footer */
+body.light-page .grad {
+  background: none !important; -webkit-text-fill-color: #101826 !important; color: #101826 !important;
+}
+body.light-page .section-head h2, body.light-page .faq-item summary { color: #101826; }
+body.light-page .section-lead, body.light-page .faq-lead { color: #5d6b81; }
+body.light-page .faq-item {
+  background: rgba(255,255,255,.88); border: 1px solid rgba(20,28,40,.08);
+  box-shadow: 0 14px 34px -28px rgba(24,39,75,.30);
+}
+body.light-page .faq-item p { color: #5d6b81; }
+body.light-page .faq-item summary::after, body.light-page .faq-item summary::before { color: #3d5bb8; }
+/* the footer stays a dark band on purpose: it closes the page the way the header opens it */
+body.light-page .footer { background: #0a0d14; color: #c9d2e2; }
+body.light-page .footer h3 { color: #eef1f8; }
+body.light-page .footer a, body.light-page .footer p, body.light-page .footer .footer-note { color: #9aa4b9; }
+body.light-page .footer a:hover { color: #eef1f8; }
