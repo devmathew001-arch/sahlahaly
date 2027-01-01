@@ -78,7 +78,7 @@ async function overview(host) {
   ${onboard}
   <div class="grid g4">
     ${kpi(t('revenue'), money(a.period?.today || 0, state.cur), 'trend', `${t('month')}: ${money(a.period?.month || 0, state.cur)}`)}
-    ${kpi(t('order_count'), num(a.period?.today_orders || 0), 'bag', `${t('week')}: ${num(a.totals?.orders || 0)}`)}
+    ${kpi(t('order_count'), num(a.period?.today_orders || 0), 'bag', `${L.getLang() === 'en' ? '30 days' : '٣٠ يوم'}: ${num(a.totals?.orders || 0)}`)}
     ${kpi(t('customers_total'), num(a.customers?.total || 0), 'users', `${t('members')}: ${num(a.loyalty?.members || 0)}`)}
     ${kpi(t('menu_views'), num(a.traffic?.menu_views || 0), 'eye', `${t('qr_scans')}: ${num(a.traffic?.qr_scans || 0)}`)}
   </div>
