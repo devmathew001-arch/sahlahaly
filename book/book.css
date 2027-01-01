@@ -145,3 +145,10 @@ html, body {
   .bk-biz img { width: 52px; height: 52px; }
   .bk-btn { width: 100%; }
 }
+
+/* empty and loading lines inside the slot grid take the whole row */
+.bk-slots p { grid-column: 1 / -1; margin: 4px 0; }
+.bk-days { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+.bk-days::-webkit-scrollbar { height: 6px; }
+.bk-days::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 999px; }
+.bk-days::-webkit-scrollbar-track { background: transparent; }
