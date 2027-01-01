@@ -29,7 +29,9 @@ body.light-page .nav {
   background: rgba(6,8,14,.94); border-bottom: 1px solid rgba(255,255,255,.08);
   backdrop-filter: blur(14px);
 }
-body.light-page .nav a, body.light-page .brand-word { color: #eef1f8; }
+body.light-page .nav .nav-links a, body.light-page .brand-word { color: #eef1f8; }
+/* the glass button in the dark bar keeps dark type, otherwise it is white on white */
+body.light-page .nav .btn-glass { color: #16202e; }
 body.light-page .panel {
   background: rgba(255,255,255,.80);
   border: 1px solid rgba(20,28,40,.07);
