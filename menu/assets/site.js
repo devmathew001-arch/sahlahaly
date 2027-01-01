@@ -368,6 +368,28 @@ function openDish(id, groups, items) {
   refresh();
 }
 
+/* a phone photo is several megabytes; the receipt is resized before it is
+   stored, so the order row stays small and the owner still reads it */
+function shrinkShot(file, max = 1000, q = 0.62) {
+  return new Promise(res => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const sc = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc);
+        c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', q));
+      } catch (e) { res(null); }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    img.src = url;
+  });
+}
+
 function openCart() {
   const total = cartTotal();
   const s = st.data.restaurant.settings || {};
@@ -400,6 +422,29 @@ function openCart() {
   const notesInput = (mode) => fieldOn(mode, 'notes') ? `<div class="field"><label>${tr('ملاحظات', 'Notes')}</label><textarea id="onotes" placeholder="${tr('أي ملاحظات للمطبخ', 'Anything for the kitchen')}"></textarea></div>` : '';
   const promoInput = (mode) => fieldOn(mode, 'promo') ? `<div class="field"><label>${tr('كود خصم', 'Promo code')}</label><input id="ocode" placeholder="LUNCH15"></div>` : '';
 
+  /* manual transfer methods the owner switched on: the customer pays first,
+     uploads the receipt with their name and number, the owner confirms it */
+  const PAY_AR = { instapay: 'إنستاباي', vodafone_cash: 'فودافون كاش', fawry: 'فوري باي' };
+  const payCfg = (Array.isArray(s.payments) ? s.payments : []).filter(x => x && x.on && x.handle);
+  const payBlock = k => {
+    const m = payCfg.find(x => x.k === k);
+    if (!m) return '';
+    return `<div class="card flat card-pad stack" style="gap:10px;border-color:var(--accent-line,#e6dcf7)">
+      <div class="small">${tr('حوّل المبلغ على', 'Transfer the amount to')} <b class="mono" dir="ltr">${esc(m.handle)}</b> — ${tr('وبعدها ارفع صورة التحويل هنا.', 'then upload the receipt here.')}</div>
+      <div class="f2">
+        <div class="field"><label>${tr('اسم اللي حوّل', 'Sender name')}</label><input id="psend" placeholder="${tr('الاسم على الحساب', 'Name on the account')}"></div>
+        <div class="field"><label>${tr('رقم اللي حوّل', 'Sender number')}</label><input id="psnum" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+      </div>
+      <div class="field"><label>${tr('صورة التحويل', 'Transfer screenshot')}</label><input type="file" id="pproof" accept="image/*"></div>
+    </div>`;
+  };
+  const payHtml = payCfg.length ? `<div class="field"><label>${tr('طريقة الدفع', 'Payment')}</label>
+      <select id="opay">
+        <option value="cash">${tr('كاش', 'Cash')}</option>
+        ${payCfg.map(x => `<option value="${esc(x.k)}">${esc(PAY_AR[x.k] || x.k)}</option>`).join('')}
+      </select></div>
+    <div id="opayhost"></div>` : '';
+
   const fieldsHtml = (mode) => `<div class="f2" id="ofields">
       ${mode === 'delivery' ? addressInput(mode) + landmarkInput(mode) : ''}
       ${nameInput(mode)}${phoneInput(mode)}
@@ -430,7 +475,8 @@ function openCart() {
       <div class="spread small"><span class="muted">${tr('الإجمالي', 'Subtotal')}</span><b class="num">${money(total, st.cur)}</b></div>
       <div class="spread small"><span class="muted">${tr('ضريبة', 'Tax')} ${taxRate}%</span><b class="num">${money(total * taxRate / 100, st.cur)}</b></div>
       <div class="spread"><span>${tr('الإجمالي النهائي', 'Total')}</span><b class="num" style="font-size:18px">${money(total * (1 + taxRate / 100), st.cur)}</b></div>
-    </div></div>`;
+    </div>
+    ${payHtml}</div>`;
   const m = L.modal({
     title: tr('طلبك', 'Your order') + ' · ' + itemsLabel(st.cart.reduce((a, b) => a + b.qty, 0)), body,
     footer: `<button class="btn" data-x2>${tr('رجوع', 'Back')}</button>
@@ -444,6 +490,12 @@ function openCart() {
       st.lastType = otype;
       m.el.querySelector('#ofields-host').innerHTML = fieldsHtml(otype);
     };
+    const paySel = m.el.querySelector('#opay');
+    if (paySel) {
+      const host = m.el.querySelector('#opayhost');
+      host.innerHTML = payBlock(paySel.value);
+      paySel.onchange = () => { host.innerHTML = payBlock(paySel.value); };
+    }
   }
   m.el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { st.cart[+b.dataset.p].qty++; m.close(); openCart(); });
   m.el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
@@ -483,6 +535,18 @@ function openCart() {
     /* the demo keeps this order's token so the same browser may manage it later;
        nobody else's order can be moved from here */
     if (r.body && r.body.demo_token) { try { localStorage.setItem('shm:demo:token', r.body.demo_token); } catch (e) {} }
+    const method = (m.el.querySelector('#opay') || {}).value || null;
+    let payPending = false;
+    if (method && method !== 'cash' && r.body?.order_id) {
+      const file = ((m.el.querySelector('#pproof') || {}).files || [])[0];
+      const proof = file ? await shrinkShot(file) : null;
+      const pr = await L.api.rpc('order_set_payment', {
+        p_order: r.body.order_id, p_phone: cPhone, p_method: method,
+        p_sender_name: val('psend') || null, p_sender_phone: val('psnum') || null, p_proof: proof
+      });
+      payPending = !!(pr.ok && pr.body?.ok !== false);
+      if (!payPending) L.toast(tr('الطلب اتسجل، بس محتاجين نراجع التحويل معاك.', 'Your order is in, but we need to check the transfer with you.'), 'bad');
+    }
     st.cart = [];
     m.close();
     const gwCfg = (window.SZPay && st.data && st.data.restaurant)
@@ -496,6 +560,7 @@ function openCart() {
         <p class="muted">${tr('رقم الطلب', 'Order no.')} <b class="mono">#${r.body.number}</b></p>
         ${otype === 'dine_in' && (tableLabel || st.table) ? `<p class="badge" style="background:var(--accent-soft);color:var(--accent);font-weight:700">${tr('ترابيزة', 'Table')} ${esc(tableLabel || st.table)}</p>` : ''}
         <p class="small muted">${tr('هيتواصلوا معاك لو محتاجين حاجة.', 'We will reach out if anything is needed.')}</p>
+        ${payPending ? `<p class="small" style="color:var(--warn,#b26a00)">${tr('استلمنا صورة التحويل، والمطعم هيراجعها ويأكد الطلب.', 'We have your transfer receipt. The restaurant will check it and confirm.')}</p>` : ''}
         ${payNow ? `<p class="small muted">${tr('تقدر تدفع دلوقتي بالكارت على صفحة المطعم.', 'You can pay now by card on the restaurant page.')}</p>` : ''}
       </div>`,
       footer: `${payNow ? `<button class="btn primary block" data-pay>${ic('card')} ${tr('ادفع أونلاين', 'Pay online')} · ${money(r.body.total, st.cur)}</button>` : ''}
