@@ -200,8 +200,39 @@ export function moreViews(ctx) {
 
   /* ----------------------------------------------------------- customers */
   async function customers(host) {
-    const rows = await L.api.sel('customers', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 1000 });
-    const levels = await L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*' });
+    const [members, orders, levels] = await Promise.all([
+      L.api.sel('customers', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 1000 }),
+      L.api.sel('orders', { restaurant_id: `eq.${rid()}`, select: 'customer_name,customer_phone,total,created_at,status', order: 'created_at.desc', limit: 500 }),
+      L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*' })
+    ]);
+    /* anyone who ordered is a customer of this restaurant, loyalty card or not */
+    const key = v => String(v || '').replace(/\D/g, '').slice(-9);
+    const byPhone = new Map();
+    (orders || []).forEach(o => {
+      if (o.status === 'cancelled') return;
+      const k = key(o.customer_phone);
+      if (!k) return;
+      const cur = byPhone.get(k) || { name: '', phone: o.customer_phone, orders: 0, spent: 0, last: null };
+      cur.orders += 1;
+      cur.spent += Number(o.total || 0);
+      if (!cur.last || new Date(o.created_at) > new Date(cur.last)) cur.last = o.created_at;
+      if (!cur.name && o.customer_name) cur.name = o.customer_name;
+      byPhone.set(k, cur);
+    });
+    const fromOrders = [];
+    byPhone.forEach((v, k) => {
+      if (!(members || []).some(m => key(m.phone) === k)) {
+        fromOrders.push({
+          id: 'o-' + k, name: v.name || 'عميل', phone: v.phone, points: 0, stamps: 0,
+          level_id: null, visits: v.orders, total_spent: v.spent, last_visit_at: v.last,
+          membership_no: null, from_orders: true
+        });
+      }
+    });
+    const rows = [...(members || []).map(m => {
+      const k = key(m.phone), o = byPhone.get(k);
+      return { ...m, visits: o ? Math.max(Number(m.visits || 0), o.orders) : m.visits, total_spent: o ? Math.max(Number(m.total_spent || 0), o.spent) : m.total_spent, last_visit_at: m.last_visit_at || (o && o.last) || null };
+    }), ...fromOrders].sort((a, b) => new Date(b.last_visit_at || 0) - new Date(a.last_visit_at || 0));
     const booked = await L.api.sel('dining_tables', { restaurant_id: `eq.${rid()}`, status: 'eq.reserved', select: 'reserved_phone,reserved_name,reserved_at' });
     const lvl = id => levels.find(l => l.id === id);
     const digits = v => String(v || '').replace(/\D/g, '').slice(-9);
@@ -227,7 +258,7 @@ export function moreViews(ctx) {
         <th>${t('customer')}</th><th>${t('phone')}</th><th>${t('points')}</th><th>${t('stamps')}</th>
         <th>${t('level')}</th><th>${t('visits')}</th><th>${t('spent')}</th><th>${t('last_visit')}</th></tr></thead>
         <tbody>${rows.map(c => `<tr data-c="${c.id}" style="cursor:pointer">
-          <td><div class="cell-main">${esc(c.name)}</div><div class="cell-sub mono">${esc(c.membership_no)}</div></td>
+          <td><div class="cell-main">${esc(c.name)}</div><div class="cell-sub mono">${c.membership_no ? esc(c.membership_no) : tr('من الأوردرات', 'from orders')}</div></td>
           <td class="mono">${esc(c.phone)}</td>
           <td class="num">${num(c.points)}</td><td class="num">${num(c.stamps)}</td>
           <td>${lvl(c.level_id) ? `<span class="badge" style="border-color:${esc(lvl(c.level_id).color)};color:${esc(lvl(c.level_id).color)}">${esc(pick(lvl(c.level_id), 'name'))}</span>` : '—'}</td>
@@ -253,7 +284,7 @@ export function moreViews(ctx) {
     host.querySelector('[data-export]').onclick = () => {
       const list = rows.filter(match);
       const head = [t('customer'), t('phone'), 'Membership', t('points'), t('stamps'), t('level'), t('visits'), t('spent'), t('last_visit')];
-      const body = list.map(c => [c.name, c.phone, c.membership_no, c.points, c.stamps,
+      const body = list.map(c => [c.name, c.phone, c.membership_no || '', c.points, c.stamps,
         lvl(c.level_id) ? pick(lvl(c.level_id), 'name') : '', c.visits, c.total_spent,
         c.last_visit_at ? dt(c.last_visit_at) + ' ' + tm(c.last_visit_at) : '']);
       L.downloadCSV(`customers-${seg}-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...body]);
