@@ -50,9 +50,55 @@
   }
   .start-step .form-grid { margin-top: 12px; }
   .field-block select { width: 100%; }
+  /* the page fills the screen: brand gradient behind, panels stretched to the viewport */
+  .setup-page .buy-main {
+    min-height: calc(100vh - 76px);
+    display: flex;
+    align-items: stretch;
+    background:
+      radial-gradient(60% 50% at 85% 0%, rgba(255,150,190,.16), transparent 70%),
+      radial-gradient(55% 45% at 10% 100%, rgba(140,170,255,.14), transparent 72%);
+  }
+  .setup-page .wrap.setup-shell { width: 100%; align-items: stretch; }
+  .setup-page .panel { height: 100%; }
+  /* live invitation preview */
+  .inv-preview { display: none; }
+  @media (min-width: 1100px) {
+    .inv-preview { display: flex; flex-direction: column; gap: 14px; padding: 22px; position: sticky; top: 96px; }
+    .setup-page .setup-shell { grid-template-columns: 240px minmax(0, 1fr) 380px; }
+  }
+  @media (min-width: 1024px) and (max-width: 1099px) {
+    .setup-page .setup-shell { grid-template-columns: 260px minmax(0, 1fr); }
+  }
+  .invp-head { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); }
+  .invp-head i { width: 8px; height: 8px; border-radius: 50%; background: #7fe0a8; box-shadow: 0 0 10px #7fe0a8; }
+  .invp-stage { flex: 1; display: grid; place-items: center; }
+  .invp-card {
+    position: relative; width: 100%; max-width: 320px; aspect-ratio: 9 / 15.5; border-radius: 26px;
+    padding: 26px 22px; overflow: hidden; text-align: center; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    background: radial-gradient(120% 80% at 50% 0%, #2a1230 0%, #120a1c 55%, #08060f 100%);
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 24px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.04);
+  }
+  .invp-card::before {
+    content: ""; position: absolute; inset: 10px; border-radius: 20px;
+    border: 1px solid rgba(243,217,164,.22); pointer-events: none;
+  }
+  .invp-glow { position: absolute; width: 220px; height: 220px; border-radius: 50%; top: -70px; filter: blur(40px);
+    background: radial-gradient(circle, rgba(255,140,190,.55), transparent 70%); }
+  .invp-kind { position: relative; margin: 0; font-size: .72rem; letter-spacing: .18em; color: #f3d9a4; }
+  .invp-names { position: relative; margin: 0; font-family: var(--ar-head); font-size: 1.5rem; line-height: 1.5; color: #fff6fb; }
+  .invp-bride { position: relative; margin: 0; font-size: .82rem; color: #ffd9e6; }
+  .invp-date { position: relative; margin: 0; font-size: .84rem; color: #e9dcff; }
+  .invp-sep { position: relative; width: 46px; height: 1px; background: linear-gradient(90deg, transparent, rgba(243,217,164,.75), transparent); }
+  .invp-place { position: relative; margin: 0; font-size: .82rem; color: #d9cff0; line-height: 1.7; }
+  .invp-cta { position: relative; margin-top: 8px; font-size: .74rem; color: #1a1024; background: #f3d9a4;
+    border-radius: 999px; padding: 7px 16px; font-weight: 700; }
+  .invp-note { margin: 0; font-size: .74rem; line-height: 1.8; color: var(--muted); }
   /* desktop: the steps sit in a rail beside a wide panel, like setup.html */
   @media (min-width: 1024px) {
-    .setup-page .setup-shell { grid-template-columns: 320px minmax(0, 1fr); max-width: none; width: 100%; align-items: start; }
+    .setup-page .setup-shell { max-width: none; width: 100%; align-items: stretch; }
     .setup-page .setup-rail { position: sticky; top: 96px; padding: 26px 22px; }
     .setup-page #setup-dots { flex-direction: column; align-items: stretch; gap: 7px; margin-top: 4px; }
     .setup-page #setup-dots span { justify-content: flex-start; padding: 9px 12px; font-size: 0.82rem; }
@@ -255,11 +301,28 @@
       </div>
 
     </div>
+
+    <aside class="panel inv-preview" id="invPreview" aria-label="معاينة الدعوة">
+      <div class="invp-head"><i></i><span class="i18n-ar">معاينة مباشرة</span><span class="i18n-en">Live preview</span></div>
+      <div class="invp-stage">
+        <div class="invp-card">
+          <span class="invp-glow"></span>
+          <p class="invp-kind" id="invp-kind">دعوة</p>
+          <h3 class="invp-names" id="invp-names">الأسماء هتظهر هنا</h3>
+          <p class="invp-bride" id="invp-bride" hidden></p>
+          <p class="invp-date" id="invp-date">التاريخ والوقت</p>
+          <span class="invp-sep"></span>
+          <p class="invp-place" id="invp-place">المكان</p>
+          <span class="invp-cta">تأكيد الحضور</span>
+        </div>
+      </div>
+      <p class="invp-note"><span class="i18n-ar">دي معاينة سريعة. الدعوة النهائية بتطلع بلينك يفتح على موبايل الضيف.</span><span class="i18n-en">A quick preview. The finished invitation opens as one link on the guest's phone.</span></p>
+    </aside>
   </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="invite-setup.js?v=3"></script>
+<script src="invite-setup.js?v=4"></script>
 <script src="footer.js?v=5" defer></script>
 <script src="assets/lang.js?v=1" defer></script>
 </body>

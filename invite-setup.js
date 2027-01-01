@@ -94,7 +94,35 @@
     createBtn.hidden = n !== all.length - 1;
     prog.style.width = Math.round(((n + 1) / all.length) * 100) + '%';
     if (n === all.length - 1) renderReview();
+    paintPreview();
     warn('');
+  }
+
+  /* the preview beside the form: same fields, no extra state */
+  var KIND_LABEL = { wedding: 'دعوة زفاف', engagement: 'دعوة خطوبة', birthday: 'عيد ميلاد', greeting: 'كارت معايدة', other: 'دعوة' };
+  function paintPreview() {
+    var names = el('invp-names');
+    if (!names) return;
+    var val = function (id) { return el(id) ? String(el(id).value || '').trim() : ''; };
+    var kind = el('invp-kind'), brideEl = el('invp-bride'), dateEl = el('invp-date'), placeEl = el('invp-place');
+    if (kind) kind.textContent = KIND_LABEL[val('i-kind')] || 'دعوة';
+    names.textContent = val('i-names') || 'الأسماء هتظهر هنا';
+    if (brideEl) {
+      var bride = val('i-bride');
+      brideEl.hidden = !bride;
+      brideEl.textContent = bride;
+    }
+    if (dateEl) {
+      var d = val('i-date'), when = '';
+      if (d) {
+        var dt = new Date(d + 'T00:00:00');
+        if (!isNaN(dt)) when = dt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+      }
+      var tSel = el('i-time');
+      var tTxt = tSel && tSel.selectedOptions && tSel.selectedOptions[0] ? tSel.selectedOptions[0].textContent : '';
+      dateEl.textContent = (when || 'التاريخ') + (tTxt ? ' · ' + tTxt : '');
+    }
+    if (placeEl) placeEl.textContent = val('i-venue') || 'المكان';
   }
 
   function timeOptions() {
@@ -210,6 +238,11 @@
 
   async function boot() {
     el('i-time').innerHTML = timeOptions();
+    paintPreview();
+    if (form) {
+      form.addEventListener('input', paintPreview);
+      form.addEventListener('change', paintPreview);
+    }
     el('i-date').min = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     el('i-date').addEventListener('change', function () {
       var d = eventDate();
