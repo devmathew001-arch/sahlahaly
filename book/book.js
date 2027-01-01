@@ -150,7 +150,10 @@ function openForm() {
     const cardOn = !!(state.card && state.card.available);
     $('pays').innerHTML =
       (cardOn ? `<button class="bk-pay bk-pay-card" data-card="1"><b>الدفع بالكارد</b><small>فيزا / ماستر · عن طريق ${esc(state.card.label)}</small></button>` : '')
-      + pays.map((p) => `<button class="bk-pay" data-id="${p.id}"><b>${esc(p.label)}</b><small>${esc(p.account || '')}${p.handle ? ' · ' + esc(p.handle) : ''}</small></button>`).join('');
+      + pays.map((p) => {
+        const line = `${p.account || ''}${p.handle ? ' · ' + p.handle : ''}`;
+        return `<button class="bk-pay" data-id="${p.id}" title="${esc(line)}"><b>${esc(p.label)}</b><small>${esc(line)}</small></button>`;
+      }).join('');
     $('pays').querySelectorAll('.bk-pay').forEach((el) => el.addEventListener('click', () => {
       state.payCard = el.dataset.card === '1';
       state.method = state.payCard ? null : pays.find((p) => p.id === el.dataset.id);

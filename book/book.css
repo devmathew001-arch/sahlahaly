@@ -120,9 +120,10 @@ html, body {
 .bk-grid input[type=file] { padding: 9px 10px; }
 
 .bk-pays { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.bk-pay { text-align: start; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; font-family: var(--font); }
+.bk-pay { text-align: start; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; font-family: var(--font); min-width: 0; overflow: hidden; }
 .bk-pay.on { border-color: var(--brand); background: color-mix(in oklab, var(--brand) 6%, #fff); }
-.bk-pay small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.bk-pay small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: start; }
+.bk-pay b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-pay-card { border-color: color-mix(in oklab, var(--brand) 45%, #fff); background: color-mix(in oklab, var(--brand) 4%, #fff); }
 .bk-pay-card b { color: var(--brand); }
 .bk-ret-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
