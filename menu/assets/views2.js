@@ -423,7 +423,7 @@ export function moreViews(ctx) {
           ${kpi(t('revenue'), money(a.totals?.revenue || 0, cur()), 'trend')}
           ${kpi(t('order_count'), num(a.totals?.orders || 0), 'bag')}
           ${kpi(t('aov'), money(a.totals?.aov || 0, cur()), 'percent')}
-          ${kpi(t('customers_total'), num(a.customers?.total || 0), 'users', `${t('active_members')}: ${num(a.customers?.active || 0)}`)}
+          ${kpi(t('customers_total'), num(a.customers?.total || 0), 'users', `${t('members')}: ${num(a.loyalty?.members || 0)}`)}
         </div>
         <div class="mt">${card(t('daily_revenue'), `<div class="card-pad">${L.areaChart(daily, { height: 260 })}</div>`)}</div>
         <div class="grid g2 mt">
