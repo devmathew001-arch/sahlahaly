@@ -11,7 +11,7 @@ const SKEY = 'bk_console_session';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CUR_AR = { EGP: 'ج.م', SAR: 'ر.س', AED: 'د.إ', USD: 'دولار', KWD: 'د.ك', QAR: 'ر.ق' };
-const money = (n, cur) => new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(Number(n || 0)) + ' ' + (CUR_AR[cur] || cur || 'ج.م');
+const money = (n, cur) => new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 2 }).format(Number(n || 0)) + '\u00A0' + (CUR_AR[cur] || cur || 'ج.م');
 const AR_DAYS = ['الأحد', 'الاتنين', 'التلاتا', 'الأربعا', 'الخميس', 'الجمعة', 'السبت'];
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const STATUS_AR = { pending: 'مستني تأكيد', confirmed: 'مؤكد', completed: 'خلص', cancelled: 'ملغي', no_show: 'ماحضرش', rejected: 'مرفوض' };
@@ -131,7 +131,7 @@ function showNoBusiness() {
 async function loadBoot() {
   state.boot = await api('book_console_boot', { p_slug: state.slug });
   $('biz-name').textContent = state.boot.business.name;
-  $('page-sub').textContent = `${state.boot.business.name} · ${money(0, state.boot.business.currency).replace(/[\d.,\s]/g, '')} · ${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  $('page-sub').textContent = `${state.boot.business.name} · ${new Date().toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })}`;
   badges();
 }
 
@@ -143,7 +143,7 @@ function fmtDate(iso, withTime = true) {
   const d = new Date(iso);
   const day = AR_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
   if (!withTime) return day;
-  return day + ' · ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  return day + ' · ' + d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
 }
 
 function toast(msg) {
@@ -774,6 +774,7 @@ const PLANS = [
 
 async function viewSubscription(v) {
   const sub = state.boot.subscription;
+  const SUB_AR = { active: 'نشط', trialing: 'تجربة', trial: 'تجربة', expired: 'منتهي', cancelled: 'ملغي', pending: 'مستني الدفع' };
   const ends = sub && sub.ends_at ? new Date(sub.ends_at) : null;
   const daysLeft = ends ? Math.max(0, Math.ceil((ends - Date.now()) / 86400000)) : null;
   v.innerHTML = `
@@ -783,8 +784,8 @@ async function viewSubscription(v) {
         <div class="v">${sub ? 'Basic' : 'مفيش اشتراك مسجّل'}</div>
         <div class="d">${sub ? (daysLeft !== null ? 'فاضل ' + daysLeft + ' يوم على التجديد' : 'التجديد: ' + (sub.status || '—')) : 'أول أسبوع مجاني لكل حساب جديد'}</div>
       </div>
-      <div class="tile"><div class="k">السعر الشهري</div><div class="v">${sub ? money(sub.price, sub.currency || cur()) : money(249, cur())}</div><div class="d">بيتجدّد كل شهر</div></div>
-      <div class="tile"><div class="k">الحالة</div><div class="v" style="font-size:1.35rem">${sub ? esc(sub.status || '—') : 'لسه مفيش'}</div><div class="d">${sub && sub.paid_at ? 'مدفوع في ' + fmtDate(sub.paid_at, false) : 'الدفع بيتسجّل من لوحة سهلهالي'}</div></div>
+      <div class="tile"><div class="k">السعر الشهري</div><div class="v">${sub && Number(sub.price) > 0 ? money(sub.price, sub.currency || cur()) : money(249, cur())}</div><div class="d">${sub && Number(sub.price) > 0 ? 'بيتجدّد كل شهر' : 'أول أسبوع مجاني، وبعدها ٢٤٩ ج.م في الشهر'}</div></div>
+      <div class="tile"><div class="k">الحالة</div><div class="v" style="font-size:1.35rem">${sub ? esc(SUB_AR[sub.status] || sub.status || '—') : 'لسه مفيش'}</div><div class="d">${sub && sub.paid_at ? 'مدفوع في ' + fmtDate(sub.paid_at, false) : 'الدفع بيتسجّل من لوحة سهلهالي'}</div></div>
     </div>
 
     <section class="card">

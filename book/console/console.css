@@ -47,7 +47,9 @@ p { margin: 0; }
 b, strong { font-weight: 600; }
 small { font-size: .9rem; }
 
-.num { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .tag, .pill { white-space: nowrap; }
+input[type=color] { max-width: 140px; height: 46px; padding: 4px; }
 .muted { color: var(--muted); }
 .label { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--label); font-weight: 600; }
 
