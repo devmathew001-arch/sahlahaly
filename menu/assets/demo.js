@@ -6,7 +6,7 @@
    an anonymous visitor read and drive DEMO restaurants only (menu.is_demo_restaurant):
    an order's status and cancel reason, and marking a notification read. Everything
    else is echoed locally and never leaves the page. */
-import { TABLES, RPCS } from './demo-data.js?v=2';
+import { TABLES, RPCS } from './demo-data.js?v=3';
 
 export const isDemo = () => /(^|[?&])demo=1(&|$)/.test(location.search) || /\/menu\/demo\/?$/.test(location.pathname);
 
