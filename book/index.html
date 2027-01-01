@@ -10,7 +10,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="book.css?v=6" />
+<script>
+  (function () {
+    var v = String(Date.now());
+    window.__bkAssetVersion = v;
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'book.css?v=' + v;
+    document.head.appendChild(l);
+  })();
+</script>
 <script src="/assets/fresh.js?v=1" defer></script>
 </head>
 <body class="bk-page">
@@ -84,8 +92,13 @@
       <div class="bk-grid">
         <label>اسم المحوّل <input id="p-name" placeholder="الاسم على الحساب" /></label>
         <label>موبايل المحوّل <input id="p-phone" inputmode="tel" placeholder="01xxxxxxxxx" /></label>
-        <label>وقت التحويل <input id="p-time" type="datetime-local" /></label>
-        <label>صورة التحويل <input id="p-file" type="file" accept="image/*" /></label>
+        <label>تاريخ التحويل <input id="p-date" inputmode="numeric" dir="ltr" placeholder="يوم/شهر/سنة" /></label>
+        <label>ساعة التحويل <select id="p-time" dir="ltr"></select></label>
+        <label class="bk-file">صورة التحويل
+          <input id="p-file" type="file" accept="image/*" />
+          <span class="bk-file-btn">اختار صورة</span>
+          <span class="bk-file-name" id="p-file-name">مفيش صورة مختارة</span>
+        </label>
       </div>
       <p class="bk-err" id="proof-err" hidden></p>
       <button class="bk-btn bk-primary" id="proof-send">ارفع الإثبات</button>
@@ -112,6 +125,13 @@
   <a href="/privacy">الخصوصية</a>
 </footer>
 
-<script src="book.js?v=8" type="module"></script>
+<script>
+  (function () {
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'book.js?v=' + (window.__bkAssetVersion || String(Date.now()));
+    document.body.appendChild(s);
+  })();
+</script>
 </body>
 </html>

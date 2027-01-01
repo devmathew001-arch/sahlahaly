@@ -6,7 +6,7 @@ const KEY = 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J';
 
 const $ = (id) => document.getElementById(id);
 const CUR_AR = { EGP: 'ج.م', SAR: 'ر.س', AED: 'د.إ', USD: 'دولار', KWD: 'د.ك', QAR: 'ر.ق' };
-const money = (n, cur) => new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(Number(n || 0)) + ' ' + (CUR_AR[cur] || cur || 'ج.م');
+const money = (n, cur) => new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 2 }).format(Number(n || 0)) + ' ' + (CUR_AR[cur] || cur || 'ج.م');
 const AR_DAYS = ['الأحد', 'الاتنين', 'التلاتا', 'الأربعا', 'الخميس', 'الجمعة', 'السبت'];
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
@@ -50,6 +50,8 @@ function slugFromUrl() {
 }
 
 async function boot() {
+  fillTimes();
+  const pf = $('p-file'); if (pf) pf.addEventListener('change', fileChosen);
   state.slug = slugFromUrl();
   drawGlow();
   if (!state.slug) { $('biz-name').textContent = 'مفيش صفحة حجز هنا'; $('biz-meta').textContent = 'افتح لينك الحجز اللي البيزنس باعته لك.'; $('services').innerHTML = ''; return; }
@@ -256,7 +258,7 @@ function renderDone(res, due, name, phone) {
   const d = new Date(res.starts_at);
   $('done-rows').innerHTML = `
     <div><span>الخدمة</span><b>${esc(res.service)}</b></div>
-    <div><span>الموعد</span><b>${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} · ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</b></div>
+    <div><span>الموعد</span><b>${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} · ${d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}</b></div>
     <div><span>الإجمالي</span><b>${money(res.total, res.currency)}</b></div>
     ${Number(res.due_now) > 0 ? `<div><span>المقدم المطلوب</span><b>${money(res.due_now, res.currency)}</b></div>` : '<div><span>الدفع</span><b>عند الحضور</b></div>'}`;
   if (Number(res.due_now) > 0 && state.method) {
@@ -264,12 +266,59 @@ function renderDone(res, due, name, phone) {
     $('proof-lead').textContent = `حوّل ${money(res.due_now, res.currency)} على ${state.method.label}${state.method.handle ? ' — ' + state.method.handle : ''}${state.method.account ? ' (' + state.method.account + ')' : ''}، وبعدها ارفع صورة التحويل.`;
     $('p-name').value = name;
     $('p-phone').value = phone;
-    $('p-time').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    fillTransferTime();
   } else {
     $('proof-box').hidden = true;
   }
   $('done-note').textContent = `الإلغاء متاح قبل الموعد بـ ${res.window_hours} ساعة من صفحة حجوزاتي.`;
   $('panel-done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+
+/* the transfer time is typed the way people here write it: a date and a clock
+   time, latin figures, no browser-locale english anywhere */
+function fillTransferTime() {
+  const now = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  $('p-date').value = `${p(now.getDate())}/${p(now.getMonth() + 1)}/${now.getFullYear()}`;
+  const slot = `${p(now.getHours())}:${p(Math.floor(now.getMinutes() / 15) * 15)}`;
+  const sel = $('p-time');
+  if (![...sel.options].some((o) => o.value === slot)) {
+    const o = document.createElement('option'); o.value = slot; o.textContent = slot; sel.appendChild(o);
+  }
+  sel.value = slot;
+}
+
+function readTransferTime() {
+  const raw = ($('p-date').value || '').trim().replace(/[-.]/g, '/');
+  const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (!m) return null;
+  const day = Number(m[1]), month = Number(m[2]);
+  let year = Number(m[3]);
+  if (year < 100) year += 2000;
+  const t = ($('p-time').value || '00:00').split(':');
+  const d = new Date(year, month - 1, day, Number(t[0] || 0), Number(t[1] || 0));
+  if (Number.isNaN(d.getTime()) || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return d.toISOString();
+}
+
+function fillTimes() {
+  const sel = $('p-time');
+  if (!sel || sel.options.length) return;
+  for (let h = 0; h < 24; h++) {
+    for (const mm of ['00', '15', '30', '45']) {
+      const v = `${String(h).padStart(2, '0')}:${mm}`;
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      sel.appendChild(o);
+    }
+  }
+}
+
+function fileChosen() {
+  const f = $('p-file').files[0];
+  $('p-file-name').textContent = f ? f.name : 'مفيش صورة مختارة';
+  $('p-file-name').classList.toggle('picked', !!f);
 }
 
 async function sendProof() {
@@ -286,7 +335,7 @@ async function sendProof() {
       p_slug: state.slug, p_code: state.booking.reference, p_phone: $('f-phone').value.trim(),
       p_from_name: $('p-name').value.trim() || null,
       p_from_phone: $('p-phone').value.trim() || null,
-      p_transferred_at: $('p-time').value ? new Date($('p-time').value).toISOString() : null,
+      p_transferred_at: readTransferTime(),
       p_mime: f.type || 'image/jpeg', p_b64: b64,
       p_method: state.method ? state.method.id : null
     });
@@ -332,7 +381,7 @@ async function lookupMine() {
       <div class="bk-done-rows" style="margin-top:20px">
         <div><span>الحجز</span><b>${esc(res.reference)}</b></div>
         <div><span>الخدمة</span><b>${esc(res.service || '')}</b></div>
-        <div><span>الموعد</span><b>${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} · ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</b></div>
+        <div><span>الموعد</span><b>${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} · ${d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}</b></div>
         <div><span>الحالة</span><b>${statusAr[res.status] || res.status}</b></div>
         <div><span>الإجمالي</span><b>${money(res.total, res.currency)}</b></div>
       </div>
