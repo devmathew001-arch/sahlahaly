@@ -146,6 +146,17 @@ function fmtDate(iso, withTime = true) {
   return day + ' · ' + d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
 }
 
+
+/* a second click confirms; the browser's own confirm() box blocks some browsers */
+function armed(btn, label) {
+  if (btn.dataset.armed === '1') { btn.dataset.armed = ''; return true; }
+  btn.dataset.armed = '1';
+  const was = btn.textContent;
+  btn.textContent = label;
+  setTimeout(() => { if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = was; } }, 5000);
+  return false;
+}
+
 function toast(msg) {
   const t = document.createElement('div');
   t.className = 'pill';
@@ -364,7 +375,7 @@ async function openBooking(id) {
 
   root.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
     const act = b.dataset.act;
-    if (act === 'cancel' && !confirm('تأكيد إلغاء الحجز؟')) return;
+    if (act === 'cancel' && !armed(b, 'اضغط تاني عشان تلغي')) return;
     b.disabled = true;
     try {
       await api('book_console_booking_set', { p_slug: state.slug, p_id: id, p_action: act, p_reason: act === 'cancel' ? 'إلغاء من الكونسول' : null });
@@ -507,8 +518,8 @@ async function viewPayments(v) {
 
   v.querySelectorAll('[data-proof]').forEach((b) => b.addEventListener('click', () => openProof(b.dataset.proof)));
   v.querySelectorAll('[data-gw-save]').forEach((b) => b.addEventListener('click', () => saveGateway(b.dataset.gwSave)));
-  v.querySelectorAll('[data-gw-off]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm('تقفل البوابة دي؟ المفاتيح هتتشال.')) return;
+  v.querySelectorAll('[data-gw-off]').forEach((b) => b.addEventListener('click', async (ev) => {
+    if (!armed(ev.currentTarget, 'اضغط تاني عشان تفصل')) return;
     await api('book_console_gateway_off', { p_slug: state.slug, p_provider: b.dataset.gwOff });
     await loadBoot(); render();
   }));
@@ -571,8 +582,8 @@ async function openMethod(m) {
       close(); await loadBoot(); render();
     } catch (e) { toast('مش زبط: ' + e.message); }
   });
-  if (m) $('m-del').addEventListener('click', async () => {
-    if (!confirm('تحذف الطريقة دي؟')) return;
+  if (m) $('m-del').addEventListener('click', async (ev) => {
+    if (!armed(ev.currentTarget, 'اضغط تاني للتأكيد')) return;
     await api('book_console_method_del', { p_slug: state.slug, p_id: m.id });
     close(); render();
   });
@@ -634,7 +645,7 @@ async function viewServices(v) {
   }));
   v.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (!confirm('تحذف الصورة دي؟')) return;
+    if (!armed(b, 'تأكيد الحذف')) return;
     await api('book_console_photo_del', { p_slug: state.slug, p_id: b.dataset.del });
     render();
   }));
@@ -693,8 +704,8 @@ function openService(s) {
       close(); render();
     } catch (e) { toast('مش زبط: ' + e.message); }
   });
-  if (s) $('s-del').addEventListener('click', async () => {
-    if (!confirm('تحذف الخدمة؟ لو عليها حجوزات هتتقفل بدل ما تتمسح.')) return;
+  if (s) $('s-del').addEventListener('click', async (ev) => {
+    if (!armed(ev.currentTarget, 'اضغط تاني للتأكيد')) return;
     const r = await api('book_console_service_del', { p_slug: state.slug, p_id: s.id });
     toast(r.archived ? 'الخدمة اتقفلت (عليها حجوزات)' : 'الخدمة اتمسحت');
     close(); render();
