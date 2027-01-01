@@ -194,9 +194,9 @@ async function viewOverview(v) {
   v.innerHTML = `
     <div class="tiles">
       <div class="tile accent">
-        <div class="k">إيراد الشهر</div>
-        <div class="v">${money(t.revenue_month, cur())}</div>
-        <div class="d">${t.revenue_prev_month ? (up ? '▲' : '▼') + ' ' + money(Math.abs(diff), cur()) + ' عن الشهر اللي فات' : 'أول شهر ليك في النظام'}</div>
+        <div class="k">قيمة حجوزات الشهر</div>
+        <div class="v">${money(t.booked_month, cur())}</div>
+        <div class="d">المحصّل ${money(t.revenue_month, cur())}${t.revenue_prev_month ? ' · ' + (up ? '▲' : '▼') + ' ' + money(Math.abs(diff), cur()) + ' عن الشهر اللي فات' : ''}</div>
       </div>
       <div class="tile">
         <div class="k">حجوزات النهاردة</div>
@@ -708,7 +708,7 @@ let anDays = 30;
 async function viewAnalytics(v) {
   const d = await api('book_console_analytics', { p_slug: state.slug, p_days: anDays });
   const k = d.kpis;
-  const moneyMax = Math.max(1, ...d.series.map((s) => Number(s.money)));
+  const moneyMax = Math.max(1, ...d.series.map((s) => Number(s.booked || 0)));
   const statusMax = Math.max(1, ...d.status_split.map((s) => Number(s.count)));
   v.innerHTML = `
     <div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -717,17 +717,17 @@ async function viewAnalytics(v) {
     </div>
 
     <div class="tiles">
-      <div class="tile accent"><div class="k">الإيراد</div><div class="v">${money(k.revenue, cur())}</div><div class="d">${k.bookings} حجز في الفترة</div></div>
-      <div class="tile"><div class="k">متوسط الحجز</div><div class="v">${money(k.avg_ticket, cur())}</div><div class="d">على الحجوزات المؤكدة</div></div>
+      <div class="tile accent"><div class="k">قيمة الحجوزات</div><div class="v">${money(k.booked, cur())}</div><div class="d">${k.bookings} حجز في الفترة · المحصّل منها ${money(k.revenue, cur())}</div></div>
+      <div class="tile"><div class="k">متوسط الحجز</div><div class="v">${money(k.avg_ticket, cur())}</div><div class="d">على قيمة الحجوزات</div></div>
       <div class="tile"><div class="k">إلغاءات</div><div class="v">${k.cancelled}</div><div class="d">${k.no_show} عدم حضور</div></div>
       <div class="tile"><div class="k">العملاء</div><div class="v">${k.customers}</div><div class="d">${k.new_customers} جديد · ${k.repeat_customers} بيكرروا</div></div>
     </div>
 
     <section class="card">
-      <div class="head"><h2>الإيراد اليومي</h2><div class="spacer"></div><span class="label">أعلى يوم ${money(moneyMax, cur())}</span></div>
+      <div class="head"><h2>قيمة الحجوزات اليومية</h2><div class="spacer"></div><span class="label">أعلى يوم ${money(moneyMax, cur())}</span></div>
       <div class="bars" style="height:220px">
-        ${d.series.map((s) => `<div class="bar" title="${esc(s.d)} · ${money(s.money, cur())}">
-          <i style="height:${Math.max(Number(s.money) ? 6 : 2, Math.round((Number(s.money) / moneyMax) * 100))}%;background:${Number(s.money) ? 'var(--brand)' : '#e9e9ee'}"></i>
+        ${d.series.map((s) => `<div class="bar" title="${esc(s.d)} · ${money(s.booked, cur())} قيمة · ${money(s.money, cur())} محصّل">
+          <i style="height:${Math.max(Number(s.booked) ? 6 : 2, Math.round((Number(s.booked) / moneyMax) * 100))}%;background:${Number(s.booked) ? 'var(--brand)' : '#e9e9ee'}"></i>
           <b>${new Date(s.d).getDate()}</b></div>`).join('')}
       </div>
     </section>

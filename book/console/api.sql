@@ -127,6 +127,7 @@ begin
       'pending', (select count(*) from public.bookings k where k.business_id = v_biz and k.status = 'pending'),
       'proofs', (select count(*) from public.booking_payment_proofs p where p.business_id = v_biz and p.state = 'pending'),
       'revenue_month', (select coalesce(sum(k.paid_amount),0) from public.bookings k where k.business_id = v_biz and k.status::text in ('confirmed','completed') and date_trunc('month', k.starts_at at time zone v_tz) = date_trunc('month', now() at time zone v_tz)),
+      'booked_month', (select coalesce(sum(k.total_amount),0) from public.bookings k where k.business_id = v_biz and k.status::text <> 'cancelled' and date_trunc('month', k.starts_at at time zone v_tz) = date_trunc('month', now() at time zone v_tz)),
       'revenue_prev_month', (select coalesce(sum(k.paid_amount),0) from public.bookings k where k.business_id = v_biz and k.status::text in ('confirmed','completed') and date_trunc('month', k.starts_at at time zone v_tz) = date_trunc('month', now() at time zone v_tz) - interval '1 month'),
       'due', (select coalesce(sum(k.total_amount - k.paid_amount),0) from public.bookings k where k.business_id = v_biz and k.status::text in ('pending','confirmed') and k.starts_at >= now() - interval '1 day'),
       'customers', (select count(*) from public.customers c where c.business_id = v_biz),
@@ -633,16 +634,18 @@ begin
     'kpis', jsonb_build_object(
       'bookings', (select count(*) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date >= v_from and k.status::text <> 'cancelled'),
       'revenue', (select coalesce(sum(k.paid_amount),0) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date >= v_from and k.status::text in ('confirmed','completed')),
+      'booked', (select coalesce(sum(k.total_amount),0) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date >= v_from and k.status::text <> 'cancelled'),
       'avg_ticket', (select coalesce(round(avg(k.total_amount)),0) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date >= v_from and k.status::text in ('confirmed','completed')),
       'cancelled', (select count(*) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date >= v_from and k.status::text in ('cancelled','rejected')),
       'no_show', (select count(*) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date >= v_from and k.status = 'no_show'),
       'new_customers', (select count(*) from public.customers c where c.business_id = v_biz and (c.created_at at time zone v_tz)::date >= v_from),
       'repeat_customers', (select count(*) from public.customers c where c.business_id = v_biz and c.bookings_count > 1),
       'customers', (select count(*) from public.customers c where c.business_id = v_biz)),
-    'series', coalesce((select jsonb_agg(jsonb_build_object('d', d::text, 'count', c, 'money', m, 'cancelled', x) order by d) from (
+    'series', coalesce((select jsonb_agg(jsonb_build_object('d', d::text, 'count', c, 'money', m, 'booked', bm, 'cancelled', x) order by d) from (
         select g.d::date as d,
           (select count(*) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date = g.d::date and k.status::text <> 'cancelled') as c,
           (select coalesce(sum(k.paid_amount),0) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date = g.d::date and k.status::text in ('confirmed','completed')) as m,
+          (select coalesce(sum(k.total_amount),0) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date = g.d::date and k.status::text <> 'cancelled') as bm,
           (select count(*) from public.bookings k where k.business_id = v_biz and (k.starts_at at time zone v_tz)::date = g.d::date and k.status::text in ('cancelled','rejected')) as x
         from generate_series(v_from, (now() at time zone v_tz)::date, interval '1 day') g(d)) t), '[]'::jsonb),
     'status_split', coalesce((select jsonb_agg(jsonb_build_object('status', s, 'count', n) order by n desc) from (
