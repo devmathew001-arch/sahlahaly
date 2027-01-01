@@ -147,3 +147,14 @@ body.light-page.start-page { --muted: #5d6b81; }
 body.light-page.start-page label, body.light-page.start-page .field-hint, body.light-page.start-page .start-hint { color: #3d4b60 !important; }
 body.light-page.start-page .field-block input::placeholder, body.light-page.start-page .field-block select::placeholder { color: rgba(60,74,94,.5) !important; }
 body.light-page.start-page .start-step h2 { color: #101826 !important; }
+
+/* the setup and teacher-join rails and the setup summary strip */
+body.light-page .setup-rail-title { color: #101826 !important; }
+body.light-page .setup-rail-sub, body.light-page .setup-rail-note { color: #5d6b81 !important; }
+body.light-page .setup-summary { border-top-color: rgba(20,28,40,.10); }
+body.light-page .setup-summary-title { color: #5d6b81; }
+body.light-page .setup-summary-grid div { border-bottom-color: rgba(20,28,40,.08); }
+body.light-page .setup-summary-grid span { color: #5d6b81; }
+body.light-page .setup-summary-grid b { color: #101826; }
+body.light-page .start-dots span { background: rgba(255,255,255,.75); border-color: rgba(20,28,40,.10); color: #5d6b81; }
+body.light-page .start-dots span.on { background: linear-gradient(135deg,#fff3e7,#ffe6ec); border-color: rgba(255,170,120,.55); color: #8a3f1e; }
