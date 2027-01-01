@@ -779,3 +779,79 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------- plans
+-- The three plans a business can buy. Prices live in a table, not in the page,
+-- so changing a price later is one row and no code.
+create table if not exists public.book_plans (
+  code text primary key,
+  name_ar text not null,
+  tagline_ar text,
+  price_egp numeric(10,2) not null check (price_egp >= 0),
+  period_ar text not null default 'شهر',
+  features_ar jsonb not null default '[]'::jsonb,
+  recommended boolean not null default false,
+  available boolean not null default true,
+  sort int not null default 0,
+  updated_at timestamptz not null default now()
+);
+revoke all on public.book_plans from public, anon, authenticated;
+
+insert into public.book_plans (code, name_ar, tagline_ar, price_egp, features_ar, recommended, available, sort) values
+  ('basic', 'البداية', 'لبيزنس لسه بيبدأ يستقبل حجوزات', 249,
+   '["صفحة حجز باسم بيزنسك ولينك تبعته للعملاء","كود حجز لكل عميل","إثباتات تحويل ومراجعتها","فاتورة مطبوعة لكل حجز"]'::jsonb,
+   false, true, 1),
+  ('growth', 'النمو', 'لبيزنس بيشتغل كل يوم وعايز يشوف أرقامه', 449,
+   '["كل حاجة في البداية","صور للخدمات (لغاية ٦ صور لكل خدمة)","تحليلات: الإيراد والحجوزات وأكثر الخدمات وأوقات الذروة","مقدم على الحجز","أكتر من طريقة دفع (إنستاباي، فودافون كاش، تحويل بنكي، كاش)"]'::jsonb,
+   true, true, 2),
+  ('pro', 'البرو', 'لبيزنس عايز يقبض أونلاين', 799,
+   '["كل حاجة في النمو","الدفع بالكارد أونلاين عن طريق كاشير أو بايموب","تحصيل المبلغ من الكونسول","تقارير ٩٠ يوم"]'::jsonb,
+   false, true, 3)
+on conflict (code) do nothing;
+
+create or replace function public.book_console_plans(p_slug text)
+returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_biz uuid; v_cur text;
+begin
+  v_biz := public.book_ctx(p_slug);
+  select coalesce((select p.code from public.book_plans p
+                    where p.price_egp = s.price order by p.sort limit 1), 'basic')
+    into v_cur
+    from public.subscriptions s
+   where s.business_id = v_biz and s.closed_at is null
+   order by s.created_at desc limit 1;
+  return jsonb_build_object(
+    'ok', true,
+    'current', coalesce(v_cur, 'basic'),
+    'plans', coalesce((select jsonb_agg(jsonb_build_object(
+        'code', p.code, 'name', p.name_ar, 'tagline', p.tagline_ar,
+        'price', p.price_egp, 'period', p.period_ar, 'features', p.features_ar,
+        'recommended', p.recommended, 'available', p.available) order by p.sort)
+      from public.book_plans p), '[]'::jsonb));
+end $$;
+grant execute on function public.book_console_plans(text) to authenticated;
+
+-- a business asking for a plan; the request lands here, nothing is charged
+create table if not exists public.book_plan_requests (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  plan_code text not null references public.book_plans(code),
+  requested_by uuid,
+  note text,
+  created_at timestamptz not null default now()
+);
+revoke all on public.book_plan_requests from public, anon, authenticated;
+
+create or replace function public.book_console_plan_request(p_slug text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_biz uuid; v_uid uuid; v_name text;
+begin
+  v_biz := public.book_ctx(p_slug);
+  v_uid := public.book_me();
+  select name_ar into v_name from public.book_plans where code = p_code and available;
+  if v_name is null then return jsonb_build_object('ok', false, 'error', 'plan'); end if;
+  insert into public.book_plan_requests (business_id, plan_code, requested_by)
+  values (v_biz, p_code, v_uid);
+  return jsonb_build_object('ok', true, 'plan', v_name);
+end $$;
+grant execute on function public.book_console_plan_request(text, text) to authenticated;

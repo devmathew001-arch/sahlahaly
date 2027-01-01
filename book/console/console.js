@@ -779,49 +779,66 @@ async function viewAnalytics(v) {
 
 /* ---------- subscription ---------- */
 
-const PLANS = [
-  { code: 'basic', name: 'Basic', price: 249, on: true, feats: ['صفحة حجز باسم بيزنسك', 'حجوزات وكود حجز لكل عميل', 'إثباتات تحويل ومراجعتها', 'فواتير مطبوعة', 'خدمات بصور'] },
-  { code: 'pro', name: 'Pro', price: 449, on: false, feats: ['كل حاجة في Basic', 'تذكيرات للعملاء', 'قايمة عملاء كاملة'] }
-];
 
 async function viewSubscription(v) {
   const sub = state.boot.subscription;
   const SUB_AR = { active: 'نشط', trialing: 'تجربة', trial: 'تجربة', expired: 'منتهي', cancelled: 'ملغي', pending: 'مستني الدفع' };
   const ends = sub && sub.ends_at ? new Date(sub.ends_at) : null;
   const daysLeft = ends ? Math.max(0, Math.ceil((ends - Date.now()) / 86400000)) : null;
+  let data;
+  try { data = await api('book_console_plans', { p_slug: state.slug }); } catch (e) { data = { plans: [], current: 'basic' }; }
+  const plans = data.plans || [];
+  const currentCode = data.current || 'basic';
+  const current = plans.find((p) => p.code === currentCode) || plans[0] || null;
   v.innerHTML = `
     <div class="tiles">
       <div class="tile accent">
         <div class="k">الباقة الحالية</div>
-        <div class="v">${sub ? 'Basic' : 'مفيش اشتراك مسجّل'}</div>
-        <div class="d">${sub ? (daysLeft !== null ? 'فاضل ' + daysLeft + ' يوم على التجديد' : 'التجديد: ' + (sub.status || '—')) : 'أول أسبوع مجاني لكل حساب جديد'}</div>
+        <div class="v">${current ? esc(current.name) : 'مفيش باقة'}</div>
+        <div class="d">${current ? money(current.price, cur()) + ' في الشهر' : 'اختار باقة من تحت'}</div>
       </div>
-      <div class="tile"><div class="k">السعر الشهري</div><div class="v">${sub && Number(sub.price) > 0 ? money(sub.price, sub.currency || cur()) : money(249, cur())}</div><div class="d">${sub && Number(sub.price) > 0 ? 'بيتجدّد كل شهر' : 'أول أسبوع مجاني، وبعدها ٢٤٩ ج.م في الشهر'}</div></div>
-      <div class="tile"><div class="k">الحالة</div><div class="v" style="font-size:1.35rem">${sub ? esc(SUB_AR[sub.status] || sub.status || '—') : 'لسه مفيش'}</div><div class="d">${sub && sub.paid_at ? 'مدفوع في ' + fmtDate(sub.paid_at, false) : 'الدفع بيتسجّل من لوحة سهلهالي'}</div></div>
+      <div class="tile"><div class="k">السعر الشهري</div><div class="v">${current ? money(current.price, cur()) : '—'}</div><div class="d">${sub && sub.paid_at ? 'آخر دفعة ' + fmtDate(sub.paid_at, false) : 'أول أسبوع مجاني، وبعدها السعر الشهري'}</div></div>
+      <div class="tile"><div class="k">الحالة</div><div class="v" style="font-size:1.35rem">${sub ? esc(SUB_AR[sub.status] || sub.status || '—') : 'لسه مفيش'}</div><div class="d">${daysLeft !== null ? 'فاضل ' + daysLeft + ' يوم على التجديد' : 'الدفع بيتسجّل من لوحة سهلهالي'}</div></div>
     </div>
 
     <section class="card">
-      <div class="head"><h2>الباقات</h2><div class="spacer"></div><span class="label">الأسعار شهريًا</span></div>
+      <div class="head"><h2>الباقات</h2><div class="spacer"></div><span class="label">الأسعار شهريًا بالجنيه</span></div>
       <div class="plans">
-        ${PLANS.map((p) => `<div class="plan ${p.on ? '' : 'off'} ${sub && p.code === 'basic' ? 'current' : ''}">
-          <div style="display:flex;align-items:center;gap:10px">
+        ${plans.map((p) => `<div class="plan ${p.available ? '' : 'off'} ${p.code === currentCode ? 'current' : ''}">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <h3>${esc(p.name)}</h3>
-            ${p.on ? '<span class="tag confirmed">متاحة</span>' : '<span class="tag neutral">مش متاحة دلوقتي</span>'}
+            ${p.recommended ? '<span class="tag confirmed">الأنسب ليك</span>' : ''}
+            ${p.code === currentCode ? '<span class="tag neutral">باقتك الحالية</span>' : ''}
           </div>
-          <div class="price num">${money(p.price, cur())} <small>/ شهر</small></div>
-          <ul>${p.feats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-          ${p.on
-            ? `<button class="btn ${sub && p.code === 'basic' ? '' : 'primary'}" disabled>${sub && p.code === 'basic' ? 'باقتك الحالية' : 'اطلب الترقية'}</button>`
-            : '<p class="muted" style="font-size:.9rem">مش بنبيع باقة فيها حاجات لسه مش موجودة. هتظهر لما تكون جاهزة.</p>'}
+          <p class="muted" style="font-size:.9rem;margin:4px 0 0">${esc(p.tagline || '')}</p>
+          <div class="price num">${money(p.price, cur())} <small>/ ${esc(p.period || 'شهر')}</small></div>
+          <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+          ${p.code === currentCode
+            ? '<button class="btn" disabled>باقتك الحالية</button>'
+            : `<button class="btn primary" data-plan="${esc(p.code)}">اطلب الباقة دي</button>`}
         </div>`).join('')}
       </div>
     </section>
 
     <section class="card">
       <div class="head"><h2>إيه اللي في اشتراكك</h2></div>
-      <p class="muted">أول أسبوع مجاني، وبعدها السعر الشهري. تقدر تلغي في أي وقت، والبيانات بتاعتك بتفضل محفوظة.</p>
-      <p class="muted" style="margin-top:10px">لو محتاج ترقية أو تغيّر الباقة، كلّم سهلهالي وهنظبطها من لوحة الإدارة.</p>
+      <p class="muted">أول أسبوع مجاني، وبعدها السعر الشهري. تقدر تلغي في أي وقت، وبياناتك بتفضل محفوظة.</p>
+      <p class="muted" style="margin-top:10px">الترقية بتتظبط من سهلهالي: اضغط «اطلب الباقة دي» وهنكلمك، أو كلّمنا على واتساب. مفيش خصم تلقائي من الكارت.</p>
     </section>`;
+  v.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.sent === '1') return;
+    b.dataset.sent = '1'; b.disabled = true;
+    const p = plans.find((x) => x.code === b.dataset.plan);
+    try {
+      const r = await api('book_console_plan_request', { p_slug: state.slug, p_code: b.dataset.plan });
+      if (!r || !r.ok) throw new Error('plan');
+      b.textContent = 'الطلب اتسجل';
+      toast(`طلبك اتسجل: باقة ${p ? p.name : ''}. سهلهالي هتكلمك لتأكيد الترقية.`);
+    } catch (e) {
+      b.dataset.sent = ''; b.disabled = false;
+      toast('الطلب مامشيش، جرّب تاني.');
+    }
+  }));
 }
 
 /* ---------- settings ---------- */
