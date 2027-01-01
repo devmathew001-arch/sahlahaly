@@ -84,3 +84,20 @@ body.light-page .doc-brand {
 body.light-page .doc-brand .brand-word { color: #eef1f8; }
 body.light-page .doc-brand .brand-mark { filter: none; }
 body.light-page .pg-back:hover { color: #101826; }
+
+/* the landing page hero: the dark vignette and the white gradient text were
+   built for a black page, so on light they get a light halo and dark type */
+body.light-page .hero::before {
+  background: radial-gradient(58% 52% at 50% 52%, rgba(255,255,255,.94) 0, rgba(255,255,255,.80) 46%, rgba(255,255,255,.40) 72%, transparent 88%);
+}
+body.light-page .hero::after { opacity: .45; }
+body.light-page .hero-title .grad {
+  background: linear-gradient(100deg,#0e1726 0,#1e2f4d 24%,#3f63a8 48%,#101826 72%,#2a3f63 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+body.light-page .hero-sub { color: #3d4b60; text-shadow: none; }
+body.light-page .market {
+  border: 1px solid rgba(20,28,40,.12); background: rgba(255,255,255,.72); color: #5d6b81;
+  backdrop-filter: blur(10px);
+}
+body.light-page .promise { color: #5d6b81; }
