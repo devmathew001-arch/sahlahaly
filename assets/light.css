@@ -22,7 +22,7 @@ body.light-page::before {
     linear-gradient(180deg, #fdfdff, #eef2f9 70%, #f7f9fd);
 }
 /* the dark liquid canvas belongs to the dark site */
-body.light-page #liquid, body.light-page .veil { display: none !important; }
+body.light-page #liquid, body.light-page #gl, body.light-page .veil { display: none !important; }
 /* the header keeps the site's dark bar: the logo is a white mark and reads the
    same everywhere, so it is never recoloured on a light page */
 body.light-page .nav {
