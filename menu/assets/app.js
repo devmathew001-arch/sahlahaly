@@ -3,6 +3,11 @@ import * as L from './lib.js?v=63';
 import { state, VIEWS } from './views.js?v=31';
 
 const $ = s => document.querySelector(s);
+
+/* owner-only screens: a staff login gets the operational screens, not the
+   money, the people list or the account settings */
+const OWNER_ONLY = new Set(['team', 'settings', 'analytics', 'audit', 'publishing']);
+const isOwner = () => (state.role || 'owner') === 'owner';
 const nav = $('#nav');
 
 /* feature: a nav entry only exists when the plan carries that feature */
@@ -27,7 +32,7 @@ const NAV = [
 function renderNav() {
   const feats = state.features || [];
   nav.innerHTML = NAV.map(g => {
-    const items = g.items.filter(i => L.hasFeature(feats, i.feature));
+    const items = g.items.filter(i => L.hasFeature(feats, i.feature) && !(OWNER_ONLY.has(i.id) && !isOwner()));
     if (!items.length) return '';
     return `
     <div class="nav-label">${L.t(g.group)}</div>
@@ -52,6 +57,7 @@ async function route() {
   const id = currentRoute();
   /* a view whose feature is not in the plan is not reachable, even by link */
   const v0 = VIEWS[id];
+  if (OWNER_ONLY.has(id) && !isOwner()) { location.hash = '#/overview'; return; }
   if (v0 && v0.feature && !L.hasFeature(state.features || [], v0.feature)) {
     if (id !== 'overview') { location.hash = '#/overview'; return; }
   }
