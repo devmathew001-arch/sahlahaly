@@ -75,6 +75,12 @@ body.light-page .pg-mail {
   border: 1px solid rgba(90,120,210,.30); color: #3d5bb8; background: rgba(255,255,255,.7);
 }
 body.light-page .pg-mail:hover { background: rgba(140,170,255,.16); }
-body.light-page .doc-brand .brand-word { color: #101826; }
+/* the mark is white artwork: on a light page it needs a dark pill behind it,
+   the same way the site header keeps its dark bar */
+body.light-page .doc-brand {
+  background: rgba(6,8,14,.93); padding: 7px 14px 7px 10px; border-radius: 999px;
+  box-shadow: 0 12px 28px -18px rgba(0,0,0,.55); margin-bottom: 22px;
+}
+body.light-page .doc-brand .brand-word { color: #eef1f8; }
 body.light-page .doc-brand .brand-mark { filter: none; }
 body.light-page .pg-back:hover { color: #101826; }
