@@ -163,6 +163,6 @@ body.light-page .start-dots span.on { background: linear-gradient(135deg,#fff3e7
    into white, so a 100svh hero holding a fixed-size block read as a white void
    above and below the headline. Scale the block with the viewport instead. */
 body.light-page .hero { padding-block: clamp(88px, 11vh, 124px) clamp(56px, 8vh, 88px); }
-body.light-page .hero-inner { max-width: min(1000px, 84vw); }
-body.light-page .hero-title { font-size: clamp(2.3rem, min(6.4vw, 11.5vh), 6.6rem); }
+body.light-page .hero-inner { max-width: min(1200px, 90vw); }
+body.light-page .hero-title { font-size: clamp(2.3rem, min(6.2vw, 10.5vh), 6.1rem); }
 body.light-page .hero-sub { font-size: clamp(1rem, min(1.3vw, 2.1vh), 1.45rem); max-width: 58ch; }
