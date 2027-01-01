@@ -1001,7 +1001,7 @@ async function viewInvoice(v, bookingId) {
             </div>
             <div class="inv2-total">
               <span>الإجمالي</span>
-              <div class="inv2-amount"><span class="num">${new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(Number(k.total || 0))}</span> <small>${esc(CUR_AR[curC] || curC)}</small></div>
+              <div class="inv2-amount"><span class="num">${new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 2 }).format(Number(k.total || 0))}</span> <small>${esc(CUR_AR[curC] || curC)}</small></div>
               <div class="inv2-sub"><span>المدفوع</span><b class="num">${money(k.paid, curC)}</b></div>
               <div class="inv2-sub"><span>الباقي</span><b class="num">${money(k.due, curC)}</b></div>
             </div>
