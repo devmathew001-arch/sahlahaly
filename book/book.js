@@ -57,6 +57,8 @@ async function boot() {
     const b = await call('api_booking_business', { p_slug: state.slug });
     if (!b) throw new Error('404');
     state.biz = b;
+    const brand = String(b.business.brand || '').trim();
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(brand)) document.documentElement.style.setProperty('--brand', brand);
     document.title = `احجز عند ${b.business.name} — سهلها لي`;
     $('biz-name').textContent = b.business.name;
     const bits = [b.business.city, b.business.address, b.business.phone].filter(Boolean);
