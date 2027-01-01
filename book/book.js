@@ -101,7 +101,7 @@ function renderDays() {
     state.days.push(d);
   }
   wrap.innerHTML = state.days.map((d, i) => {
-    const iso = d.toISOString().slice(0, 10);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const label = i === 0 ? 'النهاردة' : i === 1 ? 'بكرة' : AR_DAYS[d.getDay()];
     return `<button class="bk-day" data-iso="${iso}"><small>${label}</small><b>${d.getDate()}</b><small>${AR_MONTHS[d.getMonth()]}</small></button>`;
   }).join('');
