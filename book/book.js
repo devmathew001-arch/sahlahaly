@@ -58,7 +58,9 @@ async function boot() {
     if (!b) throw new Error('404');
     state.biz = b;
     const brand = String(b.business.brand || '').trim();
-    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(brand)) document.documentElement.style.setProperty('--brand', brand);
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(brand) && !tooLight(brand)) {
+      document.documentElement.style.setProperty('--brand', brand);
+    }
     document.title = `احجز عند ${b.business.name} — سهلها لي`;
     $('biz-name').textContent = b.business.name;
     const bits = [b.business.city, b.business.address, b.business.phone].filter(Boolean);
@@ -298,6 +300,17 @@ async function lookupMine() {
 }
 
 /* ---------- helpers ---------- */
+
+
+/* a brand colour that disappears on white (a pale cyan, a yellow) would make the
+   buttons and price pills unreadable, so those fall back to the site's purple */
+function tooLight(hex) {
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return lum > 0.72;
+}
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
