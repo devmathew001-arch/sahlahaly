@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-build="2027-01-01-1730">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04050a" />
+<meta name="robots" content="noindex" />
+<title>احجز موعدك — سهلها لي</title>
+<link rel="icon" href="/assets/logo-256.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="book.css?v=1" />
+<script src="/assets/fresh.js?v=1" defer></script>
+</head>
+<body class="bk-page">
+<canvas id="bk-glow" aria-hidden="true"></canvas>
+
+<header class="bk-top">
+  <a class="bk-brand" href="/"><img src="/assets/logo-256.png" alt="" /><span>سهلها لي</span></a>
+  <nav class="bk-top-links">
+    <a href="#" id="mine-link">حجوزاتي</a>
+    <a href="/">الموقع</a>
+  </nav>
+</header>
+
+<main class="bk-main">
+  <section class="bk-head">
+    <p class="bk-kicker"><span></span>حجز موعد</p>
+    <div class="bk-biz">
+      <img id="biz-logo" alt="" hidden />
+      <div>
+        <h1 id="biz-name">…</h1>
+        <p id="biz-meta" class="bk-muted"></p>
+      </div>
+    </div>
+  </section>
+
+  <ol class="bk-steps" id="steps">
+    <li data-step="1" class="on"><b>1</b><span>الخدمة</span></li>
+    <li data-step="2"><b>2</b><span>الموعد</span></li>
+    <li data-step="3"><b>3</b><span>بياناتك</span></li>
+    <li data-step="4"><b>4</b><span>التأكيد</span></li>
+  </ol>
+
+  <section class="bk-card" id="panel-service">
+    <h2>اختار الخدمة</h2>
+    <div class="bk-services" id="services"></div>
+  </section>
+
+  <section class="bk-card" id="panel-time" hidden>
+    <h2>اختار اليوم والوقت</h2>
+    <div class="bk-days" id="days"></div>
+    <div class="bk-slots" id="slots"><p class="bk-muted">اختار اليوم الأول.</p></div>
+  </section>
+
+  <section class="bk-card" id="panel-form" hidden>
+    <h2>بياناتك</h2>
+    <div class="bk-summary" id="pick-summary"></div>
+    <div class="bk-grid">
+      <label>الاسم <input id="f-name" autocomplete="name" placeholder="اسمك" /></label>
+      <label>الموبايل <input id="f-phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" /></label>
+      <label id="wrap-email" hidden>الإيميل <input id="f-email" inputmode="email" autocomplete="email" placeholder="you@example.com" /></label>
+      <label id="wrap-notes">ملاحظات <input id="f-notes" placeholder="أي حاجة تحب تقولها (اختياري)" /></label>
+    </div>
+    <div id="pay-box" hidden>
+      <h3>طريقة الدفع</h3>
+      <p class="bk-muted" id="pay-lead"></p>
+      <div class="bk-pays" id="pays"></div>
+    </div>
+    <p class="bk-err" id="form-err" hidden></p>
+    <button class="bk-btn bk-primary" id="submit">تأكيد الحجز</button>
+  </section>
+
+  <section class="bk-card" id="panel-done" hidden>
+    <div class="bk-done-ic">✓</div>
+    <h2 id="done-title">تم الحجز</h2>
+    <p class="bk-muted" id="done-sub"></p>
+    <div class="bk-code" id="done-code"></div>
+    <div class="bk-done-rows" id="done-rows"></div>
+    <div id="proof-box" hidden>
+      <h3>ارفع صورة التحويل</h3>
+      <p class="bk-muted" id="proof-lead"></p>
+      <div class="bk-grid">
+        <label>اسم المحوّل <input id="p-name" placeholder="الاسم على الحساب" /></label>
+        <label>موبايل المحوّل <input id="p-phone" inputmode="tel" placeholder="01xxxxxxxxx" /></label>
+        <label>وقت التحويل <input id="p-time" type="datetime-local" /></label>
+        <label>صورة التحويل <input id="p-file" type="file" accept="image/*" /></label>
+      </div>
+      <p class="bk-err" id="proof-err" hidden></p>
+      <button class="bk-btn bk-primary" id="proof-send">ارفع الإثبات</button>
+    </div>
+    <p class="bk-note" id="done-note"></p>
+    <a class="bk-btn bk-ghost" href="#" id="done-mine">حجوزاتي</a>
+  </section>
+
+  <section class="bk-card" id="panel-mine" hidden>
+    <h2>حجوزاتي</h2>
+    <p class="bk-muted">اكتب كود الحجز والموبايل اللي حجزت بيه.</p>
+    <div class="bk-grid">
+      <label>كود الحجز <input id="m-code" placeholder="BK-XXXXXXXXX" /></label>
+      <label>الموبايل <input id="m-phone" inputmode="tel" placeholder="01xxxxxxxxx" /></label>
+    </div>
+    <p class="bk-err" id="mine-err" hidden></p>
+    <button class="bk-btn bk-primary" id="mine-go">اعرض الحجز</button>
+    <div id="mine-out"></div>
+  </section>
+</main>
+
+<footer class="bk-foot">
+  <span>نظام الحجوزات من <a href="/">سهلها لي</a></span>
+  <a href="/privacy">الخصوصية</a>
+</footer>
+
+<script src="book.js?v=1" type="module"></script>
+</body>
+</html>

@@ -39,6 +39,14 @@
     .catch(function () {});
 })();
 </script>
+<script>
+  /* a business's public booking page lives at /book/<slug>; GitHub Pages has no
+     rewrite, so the 404 hands the slug to the booking page */
+  (function () {
+    var m = location.pathname.match(/^\/book\/([^\/]+)\/?$/);
+    if (m) location.replace('/book/?b=' + encodeURIComponent(decodeURIComponent(m[1])));
+  })();
+</script>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#0b0d12;color:#e9edf5;padding:48px;text-align:center">
 <h1 style="font-size:1.4rem">الصفحة مش موجودة</h1>
