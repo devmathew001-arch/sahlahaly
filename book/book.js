@@ -432,7 +432,7 @@ function drawGlow() {
   blob(w * 0.55, h * 0.95, Math.max(w, h) * 0.30, 'rgba(34,197,94,.10)');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function start() {
   boot();
   $('submit')?.addEventListener('click', submitBooking);
   $('proof-send')?.addEventListener('click', sendProof);
@@ -440,4 +440,9 @@ document.addEventListener('DOMContentLoaded', () => {
   $('mine-link')?.addEventListener('click', openMine);
   $('done-mine')?.addEventListener('click', openMine);
   window.addEventListener('resize', drawGlow);
-});
+}
+
+/* this file is loaded after the page is parsed, so DOMContentLoaded may have
+   already fired; wait for it only when the document is still loading */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+else start();
