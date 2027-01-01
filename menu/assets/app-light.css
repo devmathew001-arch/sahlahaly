@@ -27,6 +27,10 @@
   --r-md:18px; --r-lg:24px; --r-xl:30px;
 }
 
+/* the dashboard is one light system (tokens above ignore the toggle), so the
+   sun/moon button in the top bar would be a dead control: hide it */
+#btnTheme{display:none!important}
+
 body{
   background:
     radial-gradient(120% 60% at 100% -10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%),
