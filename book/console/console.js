@@ -207,7 +207,7 @@ async function viewOverview(v) {
       <div class="tile accent">
         <div class="k">قيمة حجوزات الشهر</div>
         <div class="v">${money(t.booked_month, cur())}</div>
-        <div class="d">المحصّل ${money(t.revenue_month, cur())}${t.revenue_prev_month ? ' · ' + (up ? '▲' : '▼') + ' ' + money(Math.abs(diff), cur()) + ' عن الشهر اللي فات' : ''}</div>
+        <div class="d">محصّل منها ${money(t.revenue_month, cur())}${t.revenue_prev_month ? ' · ' + (up ? '▲' : '▼') + ' ' + money(Math.abs(diff), cur()) + ' عن الشهر اللي فات' : ''}</div>
       </div>
       <div class="tile">
         <div class="k">حجوزات النهاردة</div>
@@ -229,7 +229,9 @@ async function viewOverview(v) {
     <div class="grid2">
       <section class="card">
         <div class="head"><h2>حجوزات آخر ١٤ يوم</h2><div class="spacer"></div><span class="label">العدد في اليوم</span></div>
-        ${bars(d.series, 'count', (s) => new Date(s.d).getDate())}
+        ${d.series.some((s) => Number(s.count) > 0)
+          ? bars(d.series, 'count', (s) => new Date(s.d).getDate())
+          : '<p class="empty">مفيش حجوزات في آخر ١٤ يوم. أول ما يجيلك حجز هتلاقيه هنا.</p>'}
       </section>
       <section class="card">
         <div class="head"><h2>أكثر الخدمات</h2></div>
@@ -603,6 +605,7 @@ async function viewServices(v) {
       ${d.services.length ? `<div class="svc-grid">${d.services.map((s) => `
         <article class="svc" data-svc="${esc(s.id)}">
           <div class="shots">
+            ${(s.photos || []).length ? '' : '<span class="shots-empty">مفيش صور للخدمة دي — اضغط + وارفع من جهازك</span>'}
             ${(s.photos || []).map((p) => `<div class="shot" data-photo="${esc(p.id)}">
               <img alt="" data-src="${esc(p.id)}" />
               ${p.cover ? '<span class="cover">الغلاف</span>' : ''}
@@ -736,7 +739,8 @@ async function viewAnalytics(v) {
 
     <section class="card">
       <div class="head"><h2>قيمة الحجوزات اليومية</h2><div class="spacer"></div><span class="label">أعلى يوم ${money(moneyMax, cur())}</span></div>
-      <div class="bars" style="height:220px">
+      ${d.series.some((s) => Number(s.booked) > 0) ? '' : '<p class="empty">مفيش حجوزات في الفترة دي.</p>'}
+      <div class="bars" style="height:220px;display:${d.series.some((s) => Number(s.booked) > 0) ? 'flex' : 'none'}">
         ${d.series.map((s) => `<div class="bar" title="${esc(s.d)} · ${money(s.booked, cur())} قيمة · ${money(s.money, cur())} محصّل">
           <i style="height:${Math.max(Number(s.booked) ? 6 : 2, Math.round((Number(s.booked) / moneyMax) * 100))}%;background:${Number(s.booked) ? 'var(--brand)' : '#e9e9ee'}"></i>
           <b>${new Date(s.d).getDate()}</b></div>`).join('')}
@@ -834,7 +838,12 @@ async function viewSettings(v) {
         <label class="field"><span>الإيميل</span><input id="b-email" value="${esc(b.email || '')}" /></label>
         <label class="field"><span>العنوان</span><input id="b-address" value="${esc(b.address || '')}" /></label>
         <label class="field"><span>المدينة</span><input id="b-city" value="${esc(b.city || '')}" /></label>
-        <label class="field"><span>لون البيزنس</span><input id="b-brand" type="color" value="${esc(b.brand || '#6d28d9')}" style="height:48px;padding:4px" /></label>
+        <label class="field"><span>لون البيزنس</span>
+          <div style="display:flex;gap:10px;align-items:center">
+            <input id="b-brand" type="color" value="${esc(b.brand || '#6d28d9')}" />
+            <input id="b-brand-hex" value="${esc(b.brand || '#6d28d9')}" style="flex:1" />
+          </div>
+        </label>
       </div>
     </section>
 
@@ -862,10 +871,12 @@ async function viewSettings(v) {
       <button class="btn primary" id="save-all">حفظ الإعدادات</button>
     </section>`;
 
+  $('b-brand').addEventListener('input', () => { $('b-brand-hex').value = $('b-brand').value; });
+  $('b-brand-hex').addEventListener('input', () => { const v = $('b-brand-hex').value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) $('b-brand').value = v; });
   $('save-all').addEventListener('click', async () => {
     const body = {
       name: $('b-name').value.trim(), phone: $('b-phone').value.trim(), email: $('b-email').value.trim(),
-      address: $('b-address').value.trim(), city: $('b-city').value.trim(), brand: $('b-brand').value,
+      address: $('b-address').value.trim(), city: $('b-city').value.trim(), brand: $('b-brand-hex').value.trim() || $('b-brand').value,
       min_notice: $('s-notice').value, max_advance: $('s-advance').value, interval: $('s-interval').value,
       window: $('s-window').value, deposit: $('s-deposit').value, max_per_day: $('s-maxday').value,
       approval: $('s-approval').checked, invoice_prefix: $('i-prefix').value.trim(),
