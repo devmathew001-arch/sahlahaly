@@ -158,3 +158,11 @@ body.light-page .setup-summary-grid span { color: #5d6b81; }
 body.light-page .setup-summary-grid b { color: #101826; }
 body.light-page .start-dots span { background: rgba(255,255,255,.75); border-color: rgba(20,28,40,.10); color: #5d6b81; }
 body.light-page .start-dots span.on { background: linear-gradient(135deg,#fff3e7,#ffe6ec); border-color: rgba(255,170,120,.55); color: #8a3f1e; }
+
+/* The landing hero on a large screen. The light layer turned the dark vignette
+   into white, so a 100svh hero holding a fixed-size block read as a white void
+   above and below the headline. Scale the block with the viewport instead. */
+body.light-page .hero { padding-block: clamp(88px, 11vh, 124px) clamp(56px, 8vh, 88px); }
+body.light-page .hero-inner { max-width: min(1000px, 84vw); }
+body.light-page .hero-title { font-size: clamp(2.3rem, min(6.4vw, 11.5vh), 6.6rem); }
+body.light-page .hero-sub { font-size: clamp(1rem, min(1.3vw, 2.1vh), 1.45rem); max-width: 58ch; }
