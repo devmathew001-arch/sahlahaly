@@ -5,7 +5,8 @@ const API = 'https://jnyyjbezwmmliosktxsa.supabase.co/rest/v1/rpc';
 const KEY = 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J';
 
 const $ = (id) => document.getElementById(id);
-const money = (n, cur) => new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(Number(n || 0)) + ' ' + (cur || 'ج.م');
+const CUR_AR = { EGP: 'ج.م', SAR: 'ر.س', AED: 'د.إ', USD: 'دولار', KWD: 'د.ك', QAR: 'ر.ق' };
+const money = (n, cur) => new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(Number(n || 0)) + ' ' + (CUR_AR[cur] || cur || 'ج.م');
 const AR_DAYS = ['الأحد', 'الاتنين', 'التلاتا', 'الأربعا', 'الخميس', 'الجمعة', 'السبت'];
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
