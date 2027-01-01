@@ -121,3 +121,4 @@ body.light-page .footer { background: #0a0d14; color: #c9d2e2; }
 body.light-page .footer h3 { color: #eef1f8; }
 body.light-page .footer a, body.light-page .footer p, body.light-page .footer .footer-note { color: #9aa4b9; }
 body.light-page .footer a:hover { color: #eef1f8; }
+body.light-page .device-line { background: none !important; -webkit-text-fill-color: #101826 !important; color: #101826 !important; }
