@@ -4,7 +4,7 @@
    menu.restaurants.settings.tap
    ========================================================================= */
 
-import * as L from './lib.js?v=54';
+import * as L from './lib.js?v=66';
 import { BRAND, SOCIAL_ORDER, socialURL } from './brand-icons.js?v=6';
 
 const $ = (s) => document.querySelector(s);
