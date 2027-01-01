@@ -12,7 +12,7 @@ const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ما
 
 const state = {
   slug: '', biz: null, service: null, date: null, slot: null,
-  method: null, booking: null, days: []
+  method: null, booking: null, days: [], card: null, payCard: false
 };
 
 async function call(fn, body) {
@@ -66,6 +66,8 @@ async function boot() {
     const bits = [b.business.city, b.business.address, b.business.phone].filter(Boolean);
     $('biz-meta').textContent = bits.join(' · ');
     if (b.business.logo) { const img = $('biz-logo'); img.src = b.business.logo; img.hidden = false; }
+    try { state.card = await call('api_booking_card_available', { p_slug: state.slug }); }
+    catch (e) { state.card = { available: false }; }
     renderServices();
     if (b.settings.require_email) $('wrap-email').hidden = false;
     if (!b.settings.allow_notes) $('wrap-notes').hidden = true;
@@ -145,14 +147,22 @@ function openForm() {
     $('pay-box').hidden = false;
     $('pay-lead').textContent = `الحجز ده عليه ${money(due, state.biz.business.currency)} مقدم. اختار طريقة الدفع وهنبعتلك بيانات التحويل بعد الحجز.`;
     const pays = state.biz.pay || [];
-    $('pays').innerHTML = pays.map((p) => `<button class="bk-pay" data-id="${p.id}"><b>${esc(p.label)}</b><small>${esc(p.account || '')}${p.handle ? ' · ' + esc(p.handle) : ''}</small></button>`).join('');
+    const cardOn = !!(state.card && state.card.available);
+    $('pays').innerHTML =
+      (cardOn ? `<button class="bk-pay bk-pay-card" data-card="1"><b>الدفع بالكارد</b><small>فيزا / ماستر · عن طريق ${esc(state.card.label)}</small></button>` : '')
+      + pays.map((p) => `<button class="bk-pay" data-id="${p.id}"><b>${esc(p.label)}</b><small>${esc(p.account || '')}${p.handle ? ' · ' + esc(p.handle) : ''}</small></button>`).join('');
     $('pays').querySelectorAll('.bk-pay').forEach((el) => el.addEventListener('click', () => {
-      state.method = pays.find((p) => p.id === el.dataset.id);
+      state.payCard = el.dataset.card === '1';
+      state.method = state.payCard ? null : pays.find((p) => p.id === el.dataset.id);
       $('pays').querySelectorAll('.bk-pay').forEach((x) => x.classList.toggle('on', x === el));
+      $('pay-lead').textContent = state.payCard
+        ? `هتتحول لصفحة ${state.card.label} الآمنة وتدفع ${money(due, state.biz.business.currency)} هناك.`
+        : `الحجز ده عليه ${money(due, state.biz.business.currency)} مقدم. اختار طريقة الدفع وهنبعتلك بيانات التحويل بعد الحجز.`;
     }));
   } else {
     $('pay-box').hidden = true;
     state.method = null;
+    state.payCard = false;
   }
   show('panel-form');
   step(3);
@@ -173,7 +183,7 @@ async function submitBooking() {
   if (name.length < 2) return fail('اكتب اسمك.');
   if (phone.replace(/\D/g, '').length < 8) return fail('اكتب رقم موبايل صح.');
   const due = dueFor(state.service);
-  if (due > 0 && !state.method) return fail('اختار طريقة الدفع.');
+  if (due > 0 && !state.method && !state.payCard) return fail('اختار طريقة الدفع.');
   const btn = $('submit');
   btn.disabled = true; btn.textContent = 'بنحجز…';
   try {
@@ -188,11 +198,48 @@ async function submitBooking() {
       return fail(map[res.error] || 'حصلت مشكلة. جرّب تاني.');
     }
     state.booking = res;
+    if (state.payCard && Number(res.due_now) > 0) { await startCard(res, name, phone, due); return; }
     renderDone(res, due, name, phone);
   } catch (e) {
     btn.disabled = false; btn.textContent = 'تأكيد الحجز';
     fail('مشكلة في الاتصال. جرّب تاني.');
   }
+}
+
+/* card: the provider's hosted page does the collecting, we only pass the customer there */
+async function startCard(res, name, phone, due) {
+  const btn = $('submit');
+  btn.textContent = 'بنفتح صفحة الدفع…';
+  try {
+    const st = await call('api_booking_card_start', { p_slug: state.slug, p_reference: res.reference, p_phone: phone });
+    if (!st || !st.ok) { return cardFallback(res, name, phone, due, st && st.error); }
+    try { localStorage.setItem('bk_card', JSON.stringify({ ref: res.reference, t: st.token, slug: state.slug })); } catch (e) {}
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 800));
+      let p;
+      try { p = await call('api_booking_card_poll', { p_slug: state.slug, p_token: st.token }); } catch (e) { continue; }
+      if (p && p.url) { location.href = p.url; return; }
+      if (p && p.ok === false) { return cardFallback(res, name, phone, due, p.error); }
+    }
+    cardFallback(res, name, phone, due, 'timeout');
+  } catch (e) {
+    cardFallback(res, name, phone, due, 'net');
+  }
+}
+
+function cardFallback(res, name, phone, due, why) {
+  state.payCard = false;
+  const pays = state.biz.pay || [];
+  state.method = state.method || pays[0] || null;
+  renderDone(res, due, name, phone);
+  const note = $('done-note');
+  note.textContent = (why === 'no_gateway'
+    ? 'الدفع بالكارد مش متاح دلوقتي. '
+    : why === 'provider' || why === 'timeout'
+      ? 'صفحة الدفع مش راضية تفتح. '
+      : 'حصلت مشكلة في الدفع بالكارد. ')
+    + 'الحجز محفوظ بكود ' + res.reference + '، وتقدر تحوّل المقدم وتحدّث الإثبات تحت.';
+  note.style.color = 'var(--danger, #b91c1c)';
 }
 
 function renderDone(res, due, name, phone) {

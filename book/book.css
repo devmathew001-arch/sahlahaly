@@ -123,6 +123,9 @@ html, body {
 .bk-pay { text-align: start; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; font-family: var(--font); }
 .bk-pay.on { border-color: var(--brand); background: color-mix(in oklab, var(--brand) 6%, #fff); }
 .bk-pay small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.bk-pay-card { border-color: color-mix(in oklab, var(--brand) 45%, #fff); background: color-mix(in oklab, var(--brand) 4%, #fff); }
+.bk-pay-card b { color: var(--brand); }
+.bk-ret-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 
 .bk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--text); font-family: var(--font); font-size: .96rem; font-weight: 600; cursor: pointer; text-decoration: none; }
 .bk-btn.bk-primary { margin-top: 18px; border: 0; background: var(--brand); color: #fff; box-shadow: 0 12px 26px -16px color-mix(in oklab, var(--brand) 80%, #000); }

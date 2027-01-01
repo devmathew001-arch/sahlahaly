@@ -101,7 +101,7 @@ begin
           'provider', g.provider, 'status', g.status, 'mode', g.mode, 'label', g.merchant_label,
           'checked_at', g.checked_at, 'error', g.last_error,
           'fields', (select jsonb_object_agg(kv.key, case when kv.key in ('merchant_id','integration_id','iframe_id') then kv.value else '••••' end)
-                       from jsonb_each_text(g.config) kv where kv.key not in ('api_key','secret','hmac','payment_key'))) as x
+                       from jsonb_each_text(g.config) kv where kv.key not in ('api_key','secret','secret_key','hmac','payment_key'))) as x
           from public.book_gateways g where g.business_id = v_biz) q), '[]'::jsonb),
     'badges', jsonb_build_object(
       'pending', (select count(*) from public.bookings k where k.business_id = v_biz and k.status = 'pending'),
@@ -302,7 +302,7 @@ begin
           'provider', g.provider, 'status', g.status, 'mode', g.mode, 'label', g.merchant_label,
           'checked_at', g.checked_at, 'error', g.last_error,
           'fields', (select jsonb_object_agg(kv.key, case when kv.key in ('merchant_id','integration_id','iframe_id') then kv.value else '••••' end)
-                       from jsonb_each_text(g.config) kv where kv.key not in ('api_key','secret','hmac','payment_key'))) as x
+                       from jsonb_each_text(g.config) kv where kv.key not in ('api_key','secret','secret_key','hmac','payment_key'))) as x
           from public.book_gateways g where g.business_id = v_biz) q), '[]'::jsonb),
     'by_method', coalesce((select jsonb_agg(jsonb_build_object('method', n, 'count', c, 'money', m) order by m desc) from (
         select coalesce(p.method::text, 'other') as n, count(*) as c, coalesce(sum(p.amount),0) as m
@@ -552,10 +552,19 @@ begin
   v_clean := coalesce(v_old, '{}'::jsonb) || v_clean;
 
   if p_provider = 'paymob' then
-    if coalesce(v_clean->>'api_key','') = '' then return jsonb_build_object('ok', false, 'error', 'missing', 'need', jsonb_build_array('api_key')); end if;
-    v_url := 'https://accept.paymob.com/api/auth/tokens';
-    v_body := jsonb_build_object('api_key', v_clean->>'api_key');
-    v_headers := jsonb_build_object('Content-Type','application/json');
+    if coalesce(v_clean->>'secret_key','') = '' or coalesce(v_clean->>'public_key','') = '' or coalesce(v_clean->>'integration_id','') = '' then
+      return jsonb_build_object('ok', false, 'error', 'missing', 'need', jsonb_build_array('secret_key','public_key','integration_id'));
+    end if;
+    v_url := 'https://accept.paymob.com/v1/intention/';
+    v_body := jsonb_build_object(
+      'amount', 100,
+      'currency', 'EGP',
+      'payment_methods', jsonb_build_array((v_clean->>'integration_id')::int),
+      'items', jsonb_build_array(jsonb_build_object('name','تحقق من المفاتيح','amount',100,'quantity',1)),
+      'billing_data', jsonb_build_object('first_name','Check','last_name','-','phone_number','01000000000','email','check@sahlahaly.com','country','EG'),
+      'special_reference', 'verify-' || replace(gen_random_uuid()::text,'-',''),
+      'expiration', 600);
+    v_headers := jsonb_build_object('Content-Type','application/json','Authorization', 'Token ' || (v_clean->>'secret_key'));
   else
     if coalesce(v_clean->>'merchant_id','') = '' or coalesce(v_clean->>'api_key','') = '' or coalesce(v_clean->>'secret','') = '' then
       return jsonb_build_object('ok', false, 'error', 'missing', 'need', jsonb_build_array('merchant_id','api_key','secret'));
@@ -602,7 +611,7 @@ begin
     v_status := 'verified'; v_msg := null;
   elsif v_code in (400,401,403) then
     v_status := 'error';
-    v_msg := case when p_provider = 'kashier' then 'كاشير رفضت المفاتيح دي. راجع الـ merchant ID والـ API key والـ secret.' else 'بايموب رفضت الـ API key ده.' end;
+    v_msg := case when p_provider = 'kashier' then 'كاشير رفضت المفاتيح دي. راجع الـ merchant ID والـ API key والـ secret.' else 'بايموب رفضت الـ secret key أو الـ integration ID.' end;
   else
     v_status := 'error'; v_msg := 'الرد من ' || p_provider || ' كان ' || v_code;
   end if;

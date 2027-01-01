@@ -408,12 +408,11 @@ const GATEWAYS = {
     ]
   },
   paymob: {
-    name: 'بايموب', help: 'من لوحة بايموب: الـ API key، والـ Integration ID، والـ Iframe ID، والـ HMAC secret.',
+    name: 'بايموب', help: 'من لوحة بايموب: Secret key و Public key من Developers ← API keys، والـ Integration ID من Payment Integrations.',
     fields: [
-      { k: 'api_key', label: 'API key', secret: true },
-      { k: 'integration_id', label: 'Integration ID', ph: '123456' },
-      { k: 'iframe_id', label: 'Iframe ID', ph: '123456' },
-      { k: 'hmac', label: 'HMAC secret', secret: true }
+      { k: 'secret_key', label: 'Secret key', secret: true },
+      { k: 'public_key', label: 'Public key', ph: 'pk_test_…' },
+      { k: 'integration_id', label: 'Integration ID', ph: '123456' }
     ]
   }
 };
