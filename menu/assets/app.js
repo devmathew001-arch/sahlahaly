@@ -118,7 +118,6 @@ async function boot() {
     const host = document.querySelector('.main');
     if (host) host.prepend(bar);
   }
-  $('#btnTheme').innerHTML = L.getTheme() === 'dark' ? L.ic('sun') : L.ic('moon');
   $('#btnLang').innerHTML = `<span class="tiny" style="font-weight:800">${L.getLang() === 'ar' ? 'EN' : 'ع'}</span>`;
   $('#btnLogout').innerHTML = L.ic('logout');
   $('#btnScan').innerHTML = L.ic('scan');
@@ -196,11 +195,6 @@ export async function refreshCounts() {
   } catch {}
 }
 
-$('#btnTheme').onclick = () => {
-  const next = L.getTheme() === 'dark' ? 'light' : 'dark';
-  L.setTheme(next);
-  $('#btnTheme').innerHTML = next === 'dark' ? L.ic('sun') : L.ic('moon');
-};
 $('#btnLang').onclick = () => { L.setLang(L.getLang() === 'ar' ? 'en' : 'ar'); location.reload(); };
 $('#btnLogout').onclick = () => L.signOut();
 $('#menuBtn').onclick = () => {
