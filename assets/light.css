@@ -62,3 +62,19 @@ body.light-page .card, body.light-page .tile, body.light-page .price-card {
 body.light-page table th { color: #5d6b81; }
 body.light-page table td { color: #16202e; }
 body.light-page footer { color: #5d6b81; }
+
+/* the legal and info pages (.pg-*) */
+body.light-page .pg-kicker { color: #a2653a; }
+body.light-page .pg-head p, body.light-page .pg-card ul, body.light-page .pg-card p, body.light-page .pg-back { color: #5d6b81; }
+body.light-page .pg-card {
+  background: rgba(255,255,255,.86); border: 1px solid rgba(20,28,40,.08);
+  box-shadow: 0 18px 44px -30px rgba(24,39,75,.28);
+}
+body.light-page .pg-card b { color: #101826; }
+body.light-page .pg-mail {
+  border: 1px solid rgba(90,120,210,.30); color: #3d5bb8; background: rgba(255,255,255,.7);
+}
+body.light-page .pg-mail:hover { background: rgba(140,170,255,.16); }
+body.light-page .doc-brand .brand-word { color: #101826; }
+body.light-page .doc-brand .brand-mark { filter: none; }
+body.light-page .pg-back:hover { color: #101826; }
