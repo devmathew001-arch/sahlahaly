@@ -207,7 +207,7 @@ async function viewOverview(v) {
       <div class="tile accent">
         <div class="k">قيمة حجوزات الشهر</div>
         <div class="v">${money(t.booked_month, cur())}</div>
-        <div class="d">محصّل منها ${money(t.revenue_month, cur())}${t.revenue_prev_month ? ' · ' + (up ? '▲' : '▼') + ' ' + money(Math.abs(diff), cur()) + ' عن الشهر اللي فات' : ''}</div>
+        <div class="d">محصّل الشهر ده ${money(t.revenue_month, cur())}${t.revenue_prev_month ? ' · ' + (up ? '▲' : '▼') + ' ' + money(Math.abs(diff), cur()) + ' عن الشهر اللي فات' : ''}</div>
       </div>
       <div class="tile">
         <div class="k">حجوزات النهاردة</div>
@@ -731,7 +731,7 @@ async function viewAnalytics(v) {
     </div>
 
     <div class="tiles">
-      <div class="tile accent"><div class="k">قيمة الحجوزات</div><div class="v">${money(k.booked, cur())}</div><div class="d">${k.bookings} حجز في الفترة · المحصّل منها ${money(k.revenue, cur())}</div></div>
+      <div class="tile accent"><div class="k">قيمة الحجوزات</div><div class="v">${money(k.booked, cur())}</div><div class="d">${k.bookings} حجز في الفترة · محصّل ${money(k.revenue, cur())}</div></div>
       <div class="tile"><div class="k">متوسط الحجز</div><div class="v">${money(k.avg_ticket, cur())}</div><div class="d">على قيمة الحجوزات</div></div>
       <div class="tile"><div class="k">إلغاءات</div><div class="v">${k.cancelled}</div><div class="d">${k.no_show} عدم حضور</div></div>
       <div class="tile"><div class="k">العملاء</div><div class="v">${k.customers}</div><div class="d">${k.new_customers} جديد · ${k.repeat_customers} بيكرروا</div></div>
