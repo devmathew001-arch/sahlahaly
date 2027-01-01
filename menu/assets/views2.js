@@ -918,26 +918,37 @@ export function moreViews(ctx) {
         </div>
       </section>
 
-      <section class="card" id="gw_card">
-        <div class="card-head"><h3>${tr('بوابة الدفع', 'Payment gateway')}</h3>
-          <span class="badge ${gw.enabled ? 'ok' : 'warn'} dot">${gw.enabled
-            ? tr('مفعّلة', 'On') : tr('مقفولة', 'Off')}</span></div>
-        <div class="card-pad stack" style="gap:12px">
-          <p class="hint" style="margin:0">${tr('اربط حسابك إنت عند البوابة، والعميل يدفع بالكارت على صفحتهم. الفلوس بتوصل لحسابك إنت، وبيانات الكارت مش بتوصل لسهلهالي.', 'Connect your own gateway account. The customer pays on their hosted page, the money lands in your account, and card data never reaches Sahlahaly.')}</p>
-          <div class="gw-list">
-            ${(window.SZPay ? SZPay.PROVIDERS : []).map(p => {
-              const isOn = gw.enabled && gw.provider === p.id;
-              const picked = isOn;
-              return `<button type="button" class="gw-row${picked ? ' on' : ''}" data-gwpick="${p.id}">
-                ${p.logo ? `<img class="gw-logo" src="${esc(p.logo)}" alt="" loading="lazy">` : `<span class="gw-logo gw-logo-txt">${tr('تجربة', 'Test')}</span>`}
-                <span class="gw-txt"><b>${esc(p.ar || p.name)}</b><i>${esc(p.where || '')}</i></span>
-                <span class="badge ${isOn ? 'ok' : (p.ready ? 'warn' : '')} dot">${isOn ? tr('متصل', 'Connected') : (p.ready ? tr('مش متصل', 'Not connected') : tr('قريباً', 'Soon'))}</span>
-                <span class="gw-go">${isOn ? tr('إدارة', 'Manage') : (p.ready ? tr('اربط', 'Connect') : tr('مش متاح', 'Unavailable'))}</span>
-              </button>`;
+      <section class="card" id="pay_card">
+        <div class="card-head"><h3>${tr('طرق الدفع', 'Payment methods')}</h3>
+          <span class="badge">${tr('تحويل يدوي', 'Manual transfer')}</span></div>
+        <div class="card-pad stack" style="gap:14px">
+          <p class="hint" style="margin:0">${tr('العميل بيحوّل على الرقم اللي تكتبه هنا، وبيبعث صورة التحويل مع اسمه ورقمه، وانت بتأكد التحويل من الأوردر. مفيش كارت أونلاين ومفيش مفاتيح بوابة.',
+            'The customer transfers to the number you put here, sends a screenshot of the transfer with their name and number, and you confirm it from the order. No online card, no gateway keys.')}</p>
+          <div class="pay-list">
+            ${[
+              { k: 'instapay', ar: 'إنستاباي', en: 'InstaPay', logo: '/assets/paylogos/instapay.png', ph: 'example@instapay', phAr: 'عنوان إنستاباي' },
+              { k: 'wallet', ar: 'فودافون كاش', en: 'Vodafone Cash', logo: '/assets/paylogos/wallet.png', ph: '010xxxxxxxx', phAr: 'رقم المحفظة' },
+              { k: 'fawry', ar: 'فوري باي', en: 'Fawry Pay', logo: '/assets/paylogos/fawry.png', ph: '01xxxxxxxxx', phAr: 'رقم فوري' }
+            ].map(m => {
+              const cur = (s.payments || {})[m.k] || {};
+              const on = cur.on !== false;
+              return `<div class="pay-row" data-pay="${m.k}">
+                <img class="pay-logo" src="${m.logo}" alt="">
+                <div class="pay-main">
+                  <label class="switch"><input type="checkbox" data-pay-on="${m.k}" ${on ? 'checked' : ''}><i></i>
+                    <b style="margin-inline-start:8px">${esc(tr(m.ar, m.en))}</b></label>
+                  <div class="field" style="margin-top:8px">
+                    <label>${esc(tr(m.phAr, 'Number or handle'))}</label>
+                    <input data-pay-val="${m.k}" value="${esc(cur.handle || '')}" placeholder="${esc(m.ph)}" dir="ltr">
+                  </div>
+                </div>
+              </div>`;
             }).join('')}
           </div>
-          <div id="gw_form"></div>
-          <p class="hint" style="margin:0" id="gw_msg">${tr('لو البوابة مقفولة، الطلب بيمشي زي دلوقتي من غير دفع أونلاين.', 'With the gateway off, orders keep working exactly as they do now.')}</p>
+          <div class="row" style="gap:10px;justify-content:flex-end">
+            <span class="hint grow" id="pay_msg"></span>
+            <button class="btn primary" id="pay_save">${ic('check')} ${tr('احفظ طرق الدفع', 'Save payment methods')}</button>
+          </div>
         </div>
       </section>
 
@@ -988,68 +999,26 @@ export function moreViews(ctx) {
       L.toast(t('saved')); dirty.textContent = ''; setTimeout(() => location.reload(), 600);
     };
 
-    /* ------------------------------------------------ payment gateway */
-    const gwMsg = host.querySelector('#gw_msg');
-    const gwForm = host.querySelector('#gw_form');
-    const gwBox = host.querySelector('#gw_card');
-    let gwPicked = (gw && gw.enabled) ? gw.provider : '';
-    const renderGwForm = () => {
-      if (!gwPicked || !window.SZPay) { gwForm.innerHTML = ''; return; }
-      const p = SZPay.provider(gwPicked);
-      const val = f => f.k === 'merchant_id' ? (gw.merchant_id || '')
-        : f.k === 'integration_id' ? (gw.integration_id || '')
-        : f.k === 'iframe_id' ? (gw.iframe_id || '')
-        : ((gw.config || {})[f.k] || '');
-      const saved = f => f.k === 'api_key' ? !!gw.has_api_key
-        : f.k === 'hmac_secret' ? !!gw.has_hmac_secret
-        : !!gw.has_secret_key;
-      const fields = (p.fields || []).map(f => `<div class="field"><label>${esc(f.label)}</label>
-        <input id="gw_${f.k}" ${f.secret ? 'type="password"' : `value="${esc(val(f))}"`} dir="${f.dir || 'ltr'}"
-          placeholder="${f.secret ? (saved(f) ? tr('محفوظ ✓ — سيبه فاضي', 'saved ✓') : '••••••') : esc(f.ph || '')}"></div>`).join('');
-      gwForm.innerHTML = `<div class="gw-form">
-        <div class="spread"><b>${esc(p.ar || p.name)}</b>${p.ready ? '' : `<span class="badge warn">${tr('محتاجة حساب ومراجعة KYC', 'Needs an account and KYC')}</span>`}</div>
-        ${fields ? `<div class="frow" style="margin-top:10px">${fields}</div>` : ''}
-        ${p.id === 'sandbox' ? `<p class="hint">${tr('وضع التجربة بيمشي على نفس المسار الحقيقي من غير أي حساب.', 'Sandbox runs the real path with no account.')}</p>` : `
-        <div class="frow" style="margin-top:10px">
-          <div class="field"><label>${tr('الوضع', 'Mode')}</label><select id="gw_mode">
-            <option value="test" ${gw.mode !== 'live' ? 'selected' : ''}>${tr('تجربة', 'Test')}</option>
-            <option value="live" ${gw.mode === 'live' ? 'selected' : ''}>${tr('حقيقي', 'Live')}</option></select></div>
-        </div>`}
-        <label class="switch" style="margin-top:12px"><input type="checkbox" id="gw_on" ${gw.enabled && gw.provider === p.id ? 'checked' : ''}><i></i>
-          <span class="hint" style="margin-inline-start:8px">${tr('فعّل الدفع بالكارت للعملاء', 'Take card payments')}</span></label>
-        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
-          <button class="btn primary sm" id="gw_save" ${p.ready ? '' : 'disabled'}>${ic('check')} ${tr('احفظ', 'Save')}</button>
-          ${p.ready ? `<button class="btn sm" id="gw_test">${tr('اختبر الاتصال', 'Test')}</button>` : ''}
-        </div>
-      </div>`;
-      const saveBtn = gwForm.querySelector('#gw_save');
-      if (saveBtn) saveBtn.onclick = async () => {
-        const vals = {};
-        (p.fields || []).forEach(f => { const el = gwForm.querySelector('#gw_' + f.k); if (el) vals[f.k] = el.value; });
-        const modeEl = gwForm.querySelector('#gw_mode');
-        const onEl = gwForm.querySelector('#gw_on');
-        const cfg = SZPay.toPayload(p.id, vals, !!(onEl && onEl.checked), modeEl ? modeEl.value : 'test');
-        if (p.id === 'kashier' && !cfg.merchantId) return L.toast(tr('حط الـ Merchant ID', 'Add the merchant id'), 'bad');
-        if (p.id === 'paymob' && (!cfg.integrationId || !cfg.iframeId)) return L.toast(tr('ناقص Integration ID أو iFrame ID', 'Integration or iframe id is missing'), 'bad');
-        const res = await SZPay.save('restaurant', rid(), cfg, gwTok);
-        if (res.ok) { L.toast(tr('البوابة اتحفظت', 'Gateway saved')); setTimeout(() => location.reload(), 700); }
-        else L.toast(tr('ماحصلش حفظ', 'Could not save'), 'bad');
-      };
-      const testBtn = gwForm.querySelector('#gw_test');
-      if (testBtn) testBtn.onclick = async () => {
-        gwMsg.textContent = tr('بنجرب المفاتيح…', 'Testing…');
-        const res = await SZPay.verify('restaurant', rid(), gwTok);
-        gwMsg.textContent = res.ok ? (res.note || tr('المفاتيح شغالة.', 'Keys work.'))
-          : (SZPay.say(res.error) || tr('المفاتيح مش شغالة.', 'Keys did not work.'));
-        if (res.checkout_url) window.open(res.checkout_url, '_blank', 'noopener');
-      };
+    /* --------------------------------------------- manual payment methods */
+    const paySave = host.querySelector('#pay_save');
+    if (paySave) paySave.onclick = async () => {
+      const payments = {};
+      ['instapay', 'wallet', 'fawry'].forEach(k => {
+        const on = host.querySelector(`[data-pay-on="${k}"]`);
+        const val = host.querySelector(`[data-pay-val="${k}"]`);
+        payments[k] = { on: !!(on && on.checked), handle: (val && val.value || '').trim() };
+      });
+      paySave.disabled = true;
+      try {
+        await L.api.upd('restaurants', { id: `eq.${rid()}` }, { settings: { ...(r.settings || {}), payments } });
+        const msg = host.querySelector('#pay_msg');
+        if (msg) msg.textContent = tr('اتحفظت طرق الدفع', 'Payment methods saved');
+        L.toast(t('saved'));
+      } catch (e) {
+        L.toast(tr('مقدرتش أحفظ', 'Could not save'), 'bad');
+      }
+      paySave.disabled = false;
     };
-    gwBox.querySelectorAll('[data-gwpick]').forEach(b => b.onclick = () => {
-      gwPicked = b.getAttribute('data-gwpick');
-      gwBox.querySelectorAll('.gw-row').forEach(r => r.classList.toggle('on', r === b));
-      renderGwForm();
-    });
-    renderGwForm();
   }
 
 

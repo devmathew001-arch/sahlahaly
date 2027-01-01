@@ -987,3 +987,15 @@ table tbody tr.sel>td{background:var(--accent-soft,#f4eefc)}
 .inv-table td,.inv-table th{white-space:nowrap}
 .inv-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:900px){.inv-kpis{grid-template-columns:minmax(0,1fr)}}
+
+/* -------------------------------------------------- manual payment methods */
+.pay-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pay-row{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:14px}
+.pay-logo{width:44px;height:44px;border-radius:12px;object-fit:contain;background:#fff;padding:6px;flex:none}
+.pay-main{flex:1;min-width:0}
+.pay-main .field{margin:0}
+@media(max-width:900px){.pay-list{grid-template-columns:minmax(0,1fr)}}
+
+/* notifications live in the top bar now */
+.btn.icon.bell{position:relative}
+.btn.icon.bell .pill{position:absolute;top:-6px;inset-inline-end:-6px;margin:0}

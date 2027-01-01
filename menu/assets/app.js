@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
 import * as L from './lib.js?v=63';
-import { state, VIEWS } from './views.js?v=28';
+import { state, VIEWS } from './views.js?v=29';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -163,7 +163,8 @@ async function boot() {
   $('#brandSub').textContent = rest.tagline || (document.documentElement.lang === 'en' ? (rest.address_note_en || rest.address_note) : rest.address_note) || L.t('menu_saas');
   $('#viewSite').innerHTML = L.ic('globe') + `<span>${L.t('view_site')}</span>`;
   $('#viewSite').onclick = () => window.open(L.publicSiteURL(rest.slug), '_blank');
-  if (rest.is_demo) { const d = $('#demoBadge'); d.textContent = L.t('demo_tenant'); d.classList.remove('hide'); }
+  /* the trial-mode chip is gone: nothing on screen advertises a demo state */
+  $('#btnBell').onclick = () => { location.hash = '#/notifications'; };
   document.title = `${rest.name_ar} — ${L.t('menu_saas')}`;
 
   await refreshCounts();
@@ -179,7 +180,13 @@ export async function refreshCounts() {
       L.api.sel('notifications', { restaurant_id: `eq.${state.rid}`, is_read: 'eq.false', select: 'id' })
     ]);
     setBadge('orders', (o || []).length);
-    setBadge('notifications', (n || []).length);
+    /* notifications moved out of the sidebar: the bell in the top bar carries the count */
+    const bell = document.querySelector('#bellCount');
+    if (bell) {
+      const c = (n || []).length;
+      bell.textContent = c > 99 ? '99+' : c;
+      bell.classList.toggle('hide', !c);
+    }
   } catch {}
 }
 
