@@ -120,7 +120,7 @@
       }
       var tSel = el('i-time');
       var tTxt = tSel && tSel.selectedOptions && tSel.selectedOptions[0] ? tSel.selectedOptions[0].textContent : '';
-      dateEl.textContent = (when || 'التاريخ') + (tTxt ? ' · ' + tTxt : '');
+      dateEl.textContent = when ? (when + (tTxt ? ' · ' + tTxt : '')) : 'التاريخ والوقت';
     }
     if (placeEl) placeEl.textContent = val('i-venue') || 'المكان';
   }
