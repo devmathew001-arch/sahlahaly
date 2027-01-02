@@ -86,7 +86,7 @@ function setRoute() {
   state.route = TITLES[name] ? name : 'today';
   state.arg = arg || '';
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === state.route));
-  $('page-title').textContent = TITLES[state.route];
+  const pt = $('page-title'); if (pt) pt.textContent = TITLES[state.route];
   render();
 }
 
@@ -132,8 +132,9 @@ function showNoBusiness() {
 
 async function loadBoot() {
   state.boot = await api('book_console_boot', { p_slug: state.slug });
-  $('biz-name').textContent = state.boot.business.name;
-  $('page-sub').textContent = `${state.boot.business.name} · ${new Date().toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  const bn = $('biz-name'); if (bn) bn.textContent = state.boot.business.name;
+  const ps = $('page-sub');
+  if (ps) ps.textContent = `${state.boot.business.name} · ${new Date().toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })}`;
   badges();
 }
 
