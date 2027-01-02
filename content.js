@@ -29,12 +29,12 @@ export const modules = [
     icon: 'calendar',
     ar: {
       title: 'الحجوزات',
-      desc: 'موقع بيحجز منه العميل بنفسه: يختار الخدمة والوقت وياخد تأكيد، والمواعيد توصل لك مرتبة على تقويم واحد.'
+      desc: 'موقع بيحجز منه العميل بنفسه: يختار الخدمة والوقت، والطلب يوصلك على طول وتأكده بدوسة واحدة، والمواعيد توصل لك مرتبة على تقويم واحد.'
     },
     tagline: { ar: 'العميل يحجز لوحده، وكل المواعيد توصل لك على تقويم واحد.', en: 'Customers book themselves, and every appointment lands on one calendar.' },
     en: {
       title: 'Bookings',
-      desc: 'A site your customers book from: they pick a service and a time and get a confirmation, and every appointment lands on one calendar.'
+      desc: 'A site your customers book from: they pick a service and a time, the request reaches you and you confirm it with one tap, and every appointment lands on one calendar.'
     }
   },
   {
