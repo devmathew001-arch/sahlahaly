@@ -13,7 +13,7 @@ export const modules = [
     id: 'bookings',
     points: [
       { ar: 'العميل يختار الخدمة والوقت', en: 'Customers pick the service and time' },
-      { ar: 'تأكيد الحجز على طول', en: 'The booking is confirmed instantly' },
+      { ar: 'الطلب يوصلك وتأكده بدوسة واحدة', en: 'The request reaches you and you confirm it with one tap' },
       { ar: 'المواعيد على تقويم واحد', en: 'Every appointment on one calendar' },
     ],
     login: 'https://sahlahaly-booking.vercel.app/login',
