@@ -7,7 +7,7 @@
    reference the customer quotes back to us.
    ========================================================================== */
 
-import { modules, packages, launchOffer, bulk } from './content.js?v=2';
+import { modules, packages, launchOffer, bulk } from './content.js?v=3';
 
 const SB_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
@@ -44,7 +44,9 @@ function renderPick() {
   const box = document.getElementById('pick');
   if (!box) return;
 
-  const rows = modules.map(m => ({
+  /* a shelf that holds more than one service is not itself orderable: the
+     invitations inside «خدمات رقمية» are what a customer actually buys */
+  const rows = modules.filter(m => !(m.items && m.items.length)).map(m => ({
     id: m.id,
     ar: m.ar.title,
     en: m.en.title,
@@ -52,6 +54,15 @@ function renderPick() {
     subAr: '',
     subEn: ''
   }));
+
+  rows.push({
+    id: 'invites',
+    ar: 'الدعوات الإلكترونية',
+    en: 'Digital invitations',
+    soon: false,
+    subAr: 'دعوة بلينك، الضيوف يأكدوا الحضور من موبايلهم',
+    subEn: 'An invitation on a link, with guests confirming from their phone'
+  });
 
   /* the big numbers are their own path: priced by count, so a quote */
   rows.push({

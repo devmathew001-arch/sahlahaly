@@ -185,7 +185,7 @@ const ROLE = { owner: 'مالك', admin: 'أدمن', support: 'دعم', analyst:
    is worth showing, so no button here exists without a function behind it. */
 function can(c) { return (state.caps || []).indexOf(c) > -1; }
 const STATUS = { invited: ['warn', 'مدعو'], active: ['ok', 'مفعّل'], suspended: ['bad', 'موقوف'] };
-const PRODUCT = { invites: 'الدعوات', menu: 'المنيو', bookings: 'الحجوزات', teachers: 'مواقع المدرسين' };
+const PRODUCT = { invites: 'الدعوات', bookings: 'الحجوزات', teachers: 'مواقع المدرسين' };
 
 function pill(kind, label) {
   return '<span class="pill ' + kind + '">' + esc(label) + '</span>';
@@ -392,7 +392,7 @@ function dashboardCards(dash) {
         '<h2>الاشتراكات</h2>' +
         '<p class="cap">' + esc(num(s.total)) + ' اشتراك في القاعدة. الحالة زي ما هي متسجلة.' +
           (bp ? ' التقسيم: ' + bp + '.' : '') + '</p>' +
-        '<p class="cap">الصفوف دي مش اشتراكات مدفوعة. كل مدرس جديد، وكل منيو أو حجوزات بيتفتح، بيتولّد له صف تجريبي 7 أيام أوتوماتيك من قاعدة البيانات، ومحدش بيبقى مفعّل غير لما تقبل دفعه في الكونسول.</p>' +
+        '<p class="cap">الصفوف دي مش اشتراكات مدفوعة. كل مدرس جديد، وكل حجوزات بتتفتح، بيتولّد له صف تجريبي 7 أيام أوتوماتيك من قاعدة البيانات، ومحدش بيبقى مفعّل غير لما تقبل دفعه في الكونسول.</p>' +
         '<div class="list">' + subsRows + '</div>' +
       '</div>' +
 
@@ -744,8 +744,6 @@ const URLS = [
   { key: 'invite',   path: '/invite',         label: 'الدعوات' },
   { key: 'teachers', path: '/teachers/',      label: 'نظام المدرسين' },
   { key: 'tapp',     path: '/teachers/app',   label: 'تطبيق المدرسين' },
-  { key: 'menuapp',  path: '/menu/app',       label: 'لوحة المطعم' },
-  { key: 'dmenu',    path: '/digital-menu/',  label: 'المنيو الإلكتروني' },
   { key: 'tsites',   path: '/teacher-sites/', label: 'مواقع المدرسين' },
   { key: 'demo',     path: '/demo/',          label: 'الديمو' },
   { key: 'support',  path: '/support',        label: 'الدعم' },
@@ -1502,7 +1500,7 @@ function searchPage() {
       '<br /><span class="mono tiny">' + esc(d.error) + '</span></div></div>';
   } else if (!d.total) {
     body = '<div class="card"><div class="empty">مفيش حاجة اسمها «' + esc(d.q) + '» في اللي اللوحة بتشوفه.' +
-      '<br /><span class="tiny">المنيو والحجوزات في مشروع تاني، فمش داخلين في البحث.</span></div></div>';
+      '<br /><span class="tiny">الحجوزات في مشروع تاني، فمش داخلة في البحث.</span></div></div>';
   } else {
     body = (d.groups || []).filter(g => (g.items || []).length).map(g =>
       '<div class="card">' +

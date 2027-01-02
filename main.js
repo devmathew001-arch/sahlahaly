@@ -7,7 +7,7 @@
    - boots the WebGL background; the page works fine without it
    ========================================================================== */
 
-import { modules, icons, packages, launchOffer } from './content.js?v=6';
+import { modules, icons, packages, launchOffer } from './content.js?v=7';
 import { initLiquid } from './liquid.js';
 
 const root = document.documentElement;
@@ -20,12 +20,6 @@ const VISUALS = {
       <div class="vb-head"><b><span class="i18n-ar">الحجوزات</span><span class="i18n-en">Bookings</span></b><i></i></div>
       <div class="vb-week"><span>س</span><span>ح</span><span class="on">ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span></div>
       <div class="vb-slots"><i class="on">٩</i><i></i><i class="on">١١</i><i class="booked">١٢</i><i></i><i class="on">٣</i></div>
-    </div>`,
-  menu: `<div class="vis vis-menu" aria-hidden="true">
-      <div class="vm-head"><b><span class="i18n-ar">المنيو</span><span class="i18n-en">Menu</span></b><span class="vm-cart"></span></div>
-      <div class="vm-row"><span class="vm-thumb"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٤٥</span></div>
-      <div class="vm-row"><span class="vm-thumb alt"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٧٠</span></div>
-      <div class="vm-row"><span class="vm-thumb warm"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٣٥</span></div>
     </div>`,
   site: `<div class="vis vis-site" aria-hidden="true">
       <div class="vs-bar"><i></i><i></i><i></i><span class="vs-url"></span></div>
@@ -55,7 +49,7 @@ function renderModules() {
                data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}" data-demo="${m.demo || ''}" data-points='${JSON.stringify(m.points || [])}' data-login="${m.login || ''}"
                data-demo-label-ar="${(m.demoLabel || {}).ar || ''}" data-demo-label-en="${(m.demoLabel || {}).en || ''}"
                data-state-ar="${(m.state || {}).ar || ''}" data-state-en="${(m.state || {}).en || ''}"
-               data-note-ar="${(m.note || {}).ar || ''}" data-note-en="${(m.note || {}).en || ''}"
+               data-note-ar="${(m.note || {}).ar || ''}" data-note-en="${(m.note || {}).en || ''}" data-items='${JSON.stringify(m.items || [])}'
                aria-label="${m.en.title}" style="--d:${i}; --a:${accents[i % accents.length]}">
         <div class="card-tile">
           <span class="card-tile-sheen"></span>
@@ -260,7 +254,13 @@ function initSystems() {
         ? 'A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.'
         : 'This is a preview of how the system looks. Press Start, fill in your details, and you see the plans and prices; the request reaches the owner straight away.')
     };
-    const heroHtml = d.system === 'invites' ? INVITE_CARD : (VISUALS[visual] || '');
+    let items = [];
+    try { items = JSON.parse(d.items || '[]'); } catch (e) { items = []; }
+    const startHref = d.system === 'bookings' ? '/setup'
+      : d.system === 'digital' ? '/invite-setup'
+      : d.system === 'teachers' ? '/teacher-join'
+      : '/start?system=' + encodeURIComponent(d.system || '');
+    const heroHtml = d.system === 'digital' ? INVITE_CARD : (VISUALS[visual] || '');
     title.innerHTML = `<span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span>`;
     mount.dataset.system = d.system || '';
     mount.innerHTML = `
@@ -269,10 +269,21 @@ function initSystems() {
         <span class="system-state ${demo ? 'is-live' : ''}"><span class="i18n-ar">${stateLabel.ar}</span><span class="i18n-en">${stateLabel.en}</span></span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
         ${(() => { let pts = []; try { pts = JSON.parse(d.points || '[]'); } catch (e) { pts = []; } return pts.length ? `<ul class="system-points">${pts.map((p) => `<li><span class="tick" aria-hidden="true">&#10003;</span><span><span class="i18n-ar">${p.ar}</span><span class="i18n-en">${p.en}</span></span></li>`).join('')}</ul>` : ''; })()}
+        ${items.length ? `<div class="digital-list">${items.map((it) => `
+          <div class="digital-item">
+            <div class="digital-item-body">
+              <b><span class="i18n-ar">${it.ar}</span><span class="i18n-en">${it.en}</span></b>
+              <span><span class="i18n-ar">${it.arDesc}</span><span class="i18n-en">${it.enDesc}</span></span>
+            </div>
+            <div class="digital-item-acts">
+              ${it.demo ? `<a class="btn btn-glass btn-sm" href="${it.demo}" target="_blank" rel="noopener"><span class="i18n-ar">${(it.demoLabel || {}).ar || 'شوف نموذج'}</span><span class="i18n-en">${(it.demoLabel || {}).en || 'See a sample'}</span></a>` : ''}
+              <a class="btn btn-solid btn-sm" href="${it.href}"><span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span></a>
+            </div>
+          </div>`).join('')}</div>` : ''}
         <div class="system-actions">
-          <a class="btn btn-solid" href="${d.system === 'bookings' ? '/setup' : (d.system === 'invites' ? '/invite-setup' : (d.system === 'teachers' ? '/teacher-join' : '/start?system=' + encodeURIComponent(d.system || '')))}">
+          ${items.length ? '' : `<a class="btn btn-solid" href="${startHref}">
             <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
-          </a>
+          </a>`}
           ${d.login ? `<a class="btn btn-glass" href="${d.login}"><span class="i18n-ar">ادخل نظامي</span><span class="i18n-en">Open my system</span></a>` : ''}
           <button class="btn btn-glass" type="button" id="system-back">
             <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>

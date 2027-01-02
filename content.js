@@ -38,27 +38,6 @@ export const modules = [
     }
   },
   {
-    id: 'menu',
-    points: [
-      { ar: 'صور وأسعار لكل طبق', en: 'Photos and prices for every dish' },
-      { ar: 'العميل يطلب من نفس الصفحة', en: 'Customers order from the same page' },
-      { ar: 'الطلب يوصلك على طول', en: 'The order reaches you right away' },
-    ],
-    login: '/menu/app.html',
-    status: 'soon',
-    visual: 'menu',
-    icon: 'menu',
-    ar: {
-      title: 'المنيو',
-      desc: 'منيو أونلاين بصور الأطباق والأسعار، والعميل يطلب من الصفحة على طول والطلب يوصلك.'
-    },
-    tagline: { ar: 'منيو بصور وأسعار، والطلب يوصلك من نفس الصفحة.', en: 'A menu with photos and prices, and the order reaches you from the same page.' },
-    en: {
-      title: 'Menu',
-      desc: 'An online menu with dish photos and prices. The customer orders straight from the page and the order reaches you.'
-    }
-  },
-  {
     id: 'teachers',
     points: [
       { ar: 'اسمه ومادته وجدوله', en: 'Name, subject and timetable' },
@@ -80,27 +59,46 @@ export const modules = [
     }
   },
   {
-    id: 'invites',
+    id: 'digital',
+    /* the digital services are a shelf, not one product: today it holds the
+       invitations, and anything else sold as a link joins this list */
+    items: [
+      {
+        id: 'invites',
+        ar: 'الدعوات الإلكترونية',
+        en: 'Digital invitations',
+        arDesc: 'دعوات أفراح وأعياد ميلاد وكروت معايدة، بتتصمم وتوصل بلينك والضيوف يأكدوا من موبايلهم.',
+        enDesc: 'Wedding and birthday invitations and greeting cards, designed and sent as a link, with guests confirming from their phone.',
+        href: '/invite-setup',
+        demo: '/demo/silk-seal.html',
+        demoLabel: { ar: 'شوف دعوة حقيقية', en: 'See a real invitation' }
+      }
+    ],
     points: [
-      { ar: 'تأكيد الحضور من الموبايل', en: 'Guests confirm from their phone' },
-      { ar: 'عدّاد للفرح', en: 'A countdown to the day' },
-      { ar: 'تتبع ردود المدعوين', en: 'Every reply tracked for you' },
+      { ar: 'دعوات أفراح وأعياد ميلاد وكروت معايدة', en: 'Wedding invitations, birthdays and greeting cards' },
+      { ar: 'الضيوف يأكدوا الحضور من موبايلهم', en: 'Guests confirm from their phone' },
+      { ar: 'كل خدمة بتوصل بلينك، من غير تحميل', en: 'Every service arrives as a link, nothing to download' },
     ],
     status: 'soon',
     visual: 'invite',
     icon: 'mail',
-    demo: 'demo/silk-seal.html',
-    ar: {
-      title: 'الدعوات',
-      desc: 'دعوات بتتصمم وتتبعت بلينك: أعياد ميلاد، دعوات أفراح، وكروت معايدة زي ميري كريسماس.'
+    state: { ar: 'شغال', en: 'Live' },
+    note: {
+      ar: 'الدعوات شغالة دلوقتي، وكل خدمة رقمية جديدة بتنزل هنا.',
+      en: 'The invitations are live today, and every new digital service lands here.'
     },
-    tagline: { ar: 'دعوة بتتصمم وتوصل بلينك: ميلاد، فرح، أو كارت معايدة.', en: 'An invitation designed and sent as a link: a birthday, a wedding, or a greeting card.' },
+    ar: {
+      title: 'خدمات رقمية',
+      desc: 'الخدمات اللي بتتقدم أونلاين من غير نظام كامل: الدعوات الإلكترونية دلوقتي، وكل حاجة جديدة تنزل هنا.'
+    },
+    tagline: { ar: 'خدمات بتوصل بلينك: دعوات أفراح، أعياد ميلاد، وكروت معايدة.', en: 'Services that arrive as a link: wedding invitations, birthdays and greeting cards.' },
     en: {
-      title: 'Invitations',
-      desc: 'Invitations designed and sent as a link: birthdays, wedding invites, and greeting cards like Merry Christmas.'
+      title: 'Digital services',
+      desc: 'The services that arrive online without a full system: digital invitations for now, and anything new lands here.'
     }
   }
 ];
+
 
 /* The sector list is empty until he sends the new one. renderTrades() hides the
    section while this is empty and brings it back the moment it has entries. */
@@ -108,7 +106,6 @@ export const trades = [];
 
 export const icons = {
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/><path d="M8 14h2.5M13.5 14H16"/>',
-  menu: '<path d="M6 4.5h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/>',
   user: '<circle cx="12" cy="8.5" r="3.4"/><path d="M5.5 20c0-3 2.9-5.2 6.5-5.2s6.5 2.2 6.5 5.2"/>',
   mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.6 7.2 12 13l8.4-5.8"/>'
 };

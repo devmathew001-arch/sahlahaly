@@ -1,8 +1,8 @@
-/* Sahlahaly — one way into a system (teachers, menu).
+/* Sahlahaly — one way into a system (teachers).
    Signed in: the system button goes straight to the dashboard.
    Signed out: it opens a short email -> code sheet on the same page, then the dashboard.
    No separate login page, and nothing here prints the database host.
-   Load it with data-system="teachers" (default) or data-system="menu". */
+   Load it with data-system="teachers" (the default). */
 (function () {
   var SYS = {
     teachers: {
@@ -12,14 +12,6 @@
       dash: '/teachers/app#/teacher/overview',
       login: '/teachers/app#/teacher/login',
       alt: 'google'
-    },
-    menu: {
-      url: 'https://jnyyjbezwmmliosktxsa.supabase.co',
-      key: 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J',
-      skey: 'shm:session',
-      dash: '/menu/app.html',
-      login: '/menu/index.html?pw=1',
-      alt: 'password'
     }
   };
   var name = (document.currentScript && document.currentScript.getAttribute('data-system')) || 'teachers';
@@ -30,7 +22,6 @@
   function signedIn() {
     var s = readSess();
     if (!s) return false;
-    if (name === 'menu') return !!(s.access_token || s.user);
     return !!(s.tok || s.id);
   }
   function go() { location.href = signedIn() ? C.dash : C.login; }
@@ -39,7 +30,6 @@
   function relink() {
     var links = document.querySelectorAll('a[href^="/teachers/app"], a[data-system-entry]');
     for (var i = 0; i < links.length; i++) {
-      if (name === 'menu') continue;
       links[i].setAttribute('href', signedIn() ? C.dash : C.login);
     }
   }
@@ -158,16 +148,7 @@
 
   function finish(b, email) {
     var u = b.user || {};
-    var s;
-    if (name === 'menu') {
-      s = {
-        access_token: b.access_token, refresh_token: b.refresh_token || null,
-        expires_at: Math.floor(Date.now() / 1000) + (b.expires_in || 3600),
-        token_type: b.token_type || 'bearer', user: u
-      };
-    } else {
-      s = { role: 'teacher', id: '', tok: b.access_token, ref: b.refresh_token || null, uid: u.id || null, email: u.email || email };
-    }
+    var s = { role: 'teacher', id: '', tok: b.access_token, ref: b.refresh_token || null, uid: u.id || null, email: u.email || email };
     try { localStorage.setItem(C.skey, JSON.stringify(s)); } catch (e) {}
     if (typeof afterDone === 'function') { afterDone(s); return; }
     location.href = C.dash;

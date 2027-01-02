@@ -27,7 +27,6 @@
   var SERVICES = {
     teachers: { ar: 'موقع المدرس', en: 'teacher site', arTitle: 'موقعك كمدرس', enTitle: 'teacher site', arNum: 'المدرس', enNum: "The teacher's" },
     bookings: { ar: 'نظام الحجوزات', en: 'booking system', arTitle: 'نظام الحجوزات', enTitle: 'booking system', arNum: 'المطعم', enNum: "The restaurant's" },
-    menu: { ar: 'منيو وطلبات', en: 'menu and orders', arTitle: 'منيو وطلبات', enTitle: 'menu and orders', arNum: 'المطعم', enNum: "The restaurant's" },
     invitations: { ar: 'الدعوات', en: 'invitations', arTitle: 'الدعوات', enTitle: 'invitations', arNum: 'المناسبة', enNum: "The event's" }
   };
   var SERVICE = (function () {

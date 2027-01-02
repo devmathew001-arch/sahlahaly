@@ -280,7 +280,6 @@ export function productLabel(p) {
   return ({
     invites: 'الدعوات',
     teachers: 'مواقع المدرسين',
-    menu: 'المنيو',
     bookings: 'الحجوزات',
     bulk: 'دعوات بالجملة'
   })[p] || (p || '—');

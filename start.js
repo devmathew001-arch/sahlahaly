@@ -33,26 +33,6 @@ const SYS = {
       { name: 'guests', ar: 'عدد الضيوف المتوقع (اختياري)', type: 'number', required: false }
     ]
   },
-  menu: {
-    ar: 'منيو أونلاين',
-    provision: 'menu',
-    subAr: 'منيو بالصور والأسعار بلينك واحد، وطلباتك توصل في مكان واحد.',
-    fields: [
-      { name: 'business', ar: 'اسم المطعم أو الكافيه', type: 'text', required: true, min: 3 },
-      { name: 'kind', ar: 'النشاط', type: 'select', options: ['مطعم', 'كافيه', 'حلويات', 'مخبوزات', 'تاني'], required: true },
-      { name: 'area', ar: 'المنطقة', type: 'text', required: true },
-      { name: 'instagram', ar: 'لينك إنستجرام', type: 'url' },
-      { name: 'facebook', ar: 'لينك فيسبوك', type: 'url' },
-      { name: 'tiktok', ar: 'لينك تيك توك', type: 'url' },
-      { name: 'team_size', ar: 'عدد فريق العمل', type: 'select', options: ['من ١ لـ ٥', 'من ٥ لـ ١٠', 'أكتر من ١٠'], required: true },
-      { name: 'expected_orders', ar: 'عدد الطلبات المتوقع في اليوم', type: 'select', options: ['أقل من ٥٠', 'من ٥٠ لـ ٢٠٠', 'من ٢٠٠ لـ ٥٠٠', 'أكتر من ٥٠٠'], required: true },
-      { name: 'fulfilment', ar: 'إزاي بتوصّل الطلبات', type: 'checkboxes', required: true, options: [
-        { v: 'delivery', ar: 'توصيل' }, { v: 'takeaway', ar: 'تيك أواي' }, { v: 'pickup', ar: 'استلام في المكان' }
-      ] },
-      { name: 'logo', ar: 'اللوجو', type: 'file' },
-      { name: 'cover', ar: 'صورة الغلاف', type: 'file' }
-    ]
-  },
   bookings: {
     ar: 'حجوزات',
     provision: 'bookings',
@@ -151,7 +131,6 @@ const EN = {
   "صالون": "Salon",
   "مركز تعليمي": "Learning centre",
   "دعوة مناسبة بلينك، ضيوفك يفتحوها من أي موبايل من غير تحميل.": "An invitation as a link; your guests open it from any phone, with no download.",
-  "منيو بالصور والأسعار بلينك واحد، وطلباتك توصل في مكان واحد.": "A menu with photos and prices in one link, and your orders arrive in one place.",
   "صفحة حجز بلينك، المواعيد بتتظبط لوحدها وكل حجز يوصلك.": "A booking page as a link; the times sort themselves out and every booking reaches you.",
   "اختر صورة": "Choose an image",
   "مفيش صورة مختارة": "No image chosen",
@@ -617,56 +596,6 @@ function sessionBits() {
 }
 
 /* the logo and the cover go to the venue's own folder, so only its owner can write there */
-async function uploadVenueMedia(file, kind) {
-  const s = sessionBits();
-  if (!s.token || !s.uid || !file) return null;
-  if (file.size > 4 * 1024 * 1024) return null;
-  if (['image/png', 'image/jpeg', 'image/webp'].indexOf(file.type) === -1) return null;
-  const ext = (String(file.name).split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) || 'jpg';
-  const path = s.uid + '/' + kind + '-' + Date.now().toString(36) + '.' + ext;
-  const r = await fetch(SB_URL + '/storage/v1/object/venue-media/' + path, {
-    method: 'POST',
-    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.token, 'Content-Type': file.type, 'x-upsert': 'true' },
-    body: file
-  });
-  if (!r.ok) return null;
-  return SB_URL + '/storage/v1/object/public/venue-media/' + path;
-}
-
-async function saveVenueProfile(extra) {
-  const s = sessionBits();
-  if (!s.token) return null;
-  const r = await fetch(SB_URL + '/rest/v1/rpc/save_venue_profile', {
-    method: 'POST',
-    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_extra: extra })
-  });
-  return r.ok ? r.json().catch(() => null) : null;
-}
-
-/* the system itself, created as the signed-in customer, on the free first week */
-async function provisionSystem(d, plan, system) {
-  try {
-    const token = sessionBits().token;
-    if (!token) return null;
-
-    const fn = system === 'bookings' ? 'provision_bookings' : 'provision_menu_venue';
-    const args = system === 'bookings'
-      ? { p_name: d.business || d.name, p_plan_id: plan.id, p_country: 'EG', p_contact: d.phone }
-      : { p_name: d.business || d.name, p_plan_id: plan.id, p_country: 'EG', p_contact: d.phone, p_kind: d.kind || 'restaurant' };
-
-    const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {
-      method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(args)
-    });
-    if (!r.ok) return null;
-    const j = await r.json().catch(() => null);
-    return j && j.venue_id ? j : null;
-  } catch (e) {
-    return null;
-  }
-}
 
 async function send() {
   payErr('');
@@ -750,26 +679,9 @@ async function send() {
       }).catch(() => null);
     }
 
-    /* only the menu system lives in this database. bookings is its own system
-       with its own database and login, created by the setup wizard, so nothing
-       is provisioned here for it — the request and payment rows are the record. */
-    const prov = (state.account && SYS[state.system].provision === 'menu')
-      ? await provisionSystem(d, plan, 'menu')
-      : null;
-
-    if (prov && SYS[state.system].provision === 'menu') {
-      const logoEl = document.getElementById('f-logo');
-      const coverEl = document.getElementById('f-cover');
-      const logo = logoEl && logoEl.files && logoEl.files[0] ? await uploadVenueMedia(logoEl.files[0], 'logo') : null;
-      const cover = coverEl && coverEl.files && coverEl.files[0] ? await uploadVenueMedia(coverEl.files[0], 'cover') : null;
-      await saveVenueProfile({
-        instagram: d.instagram || '', facebook: d.facebook || '', tiktok: d.tiktok || '',
-        team_size: d.team_size || '', expected_orders: d.expected_orders || '',
-        fulfilment: d.fulfilment || [],
-        payment_methods: paymentMethodsFor(d.fulfilment || []),
-        logo_url: logo || '', cover_url: cover || ''
-      }).catch(() => null);
-    }
+    /* bookings is its own system with its own database and login, created by
+       the setup wizard, so nothing is provisioned here for it — the request and
+       payment rows are the record. */
 
     const id = String(out.request_id || '').slice(0, 8).toUpperCase();
     $('start-form').hidden = true;
@@ -789,21 +701,6 @@ async function send() {
       $('done-actions').innerHTML =
         '<a class="btn btn-solid" href="/setup">' +
         '<span class="i18n-ar">اضبط نظام الحجوزات</span><span class="i18n-en">Set up my booking system</span></a>' +
-        '<a class="btn btn-glass" href="/"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
-    } else if (prov) {
-      const until = prov.trial_ends_at ? new Date(prov.trial_ends_at) : null;
-      const when = until ? until.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : '';
-      const biz = esc(d.business || '');
-      $('done-head').textContent = 'نظامك فتح';
-      $('done-body').innerHTML =
-        'المنيو بتاع <b>' + biz + '</b> جاهز على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
-        'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، والدفع بيترتب مع فريق سهلهالي على الرقم اللي كتبته. لو مستعجل: ' + esc(support().local) + ' أو ' + esc(support().email) + '.') +
-        ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
-      $('done-actions').innerHTML =
-        '<a class="btn btn-solid" href="/demo/dashboard">' +
-        '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span></a>' +
-        '<a class="btn btn-glass" href="/demo/menu?v=' + encodeURIComponent(prov.slug || '') + '">' +
-        '<span class="i18n-ar">شوف المنيو</span><span class="i18n-en">See my menu</span></a>' +
         '<a class="btn btn-glass" href="/"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
     }
     $('done').hidden = false;
@@ -1097,7 +994,7 @@ function boot() {
     return;
   }
   if (!SYS[system]) {
-    warn('النظام ده مش معروف. ارجع للموقع واختار نظام من الأربعة.');
+    warn('النظام ده مش معروف. ارجع للموقع واختار نظام.');
     $('start-form').hidden = true;
     return;
   }

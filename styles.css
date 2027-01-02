@@ -21,3 +21,18 @@ input,textarea,select{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans
   .system-actions{flex-direction:column}
   .system-actions .btn{flex:1 1 auto;width:100%}
 }
+
+/* ---------- the digital services shelf inside an offer panel ---------- */
+.digital-list{display:grid;gap:12px;margin:20px 0 6px}
+.digital-item{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:18px 20px;border-radius:20px;border:1px solid var(--line);background:var(--glass);box-shadow:var(--glass-shadow)}
+.digital-item-body{display:grid;gap:6px;min-width:0}
+.digital-item-body b{font-size:1.04rem;font-weight:600;letter-spacing:0}
+.digital-item-body span{font-size:.92rem;line-height:1.75;color:var(--muted)}
+.digital-item-acts{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:560px){
+  .digital-item{flex-direction:column;align-items:stretch;gap:14px;padding:16px 16px}
+  .digital-item-acts .btn{flex:1 1 auto;justify-content:center}
+}
+
+/* three offerings on desktop: one row of three equal cards */
+@media (min-width:1080px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
