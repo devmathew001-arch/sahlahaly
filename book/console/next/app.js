@@ -676,7 +676,7 @@ async function viewOverview(v) {
       </tbody></table></div>` : '<p class="empty">مفيش حجوزات جاية.</p>'}
     </section>`;
 
-  v.querySelectorAll('[data-booking]').forEach((b) => b.addEventListener('click', () => openBooking(b.dataset.booking)));
+  v.querySelectorAll('[data-booking]').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.booking)));
 }
 
 /* ---------- bookings ---------- */
@@ -720,7 +720,7 @@ async function viewBookings(v) {
   const q = $('q');
   let timer;
   q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { bkFilter.q = q.value.trim(); viewBookings(v).then(() => $('q') && $('q').focus()); }, 450); });
-  v.querySelectorAll('[data-booking]').forEach((b) => b.addEventListener('click', () => openBooking(b.dataset.booking)));
+  v.querySelectorAll('[data-booking]').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.booking)));
 }
 
 async function openBooking(id) {
