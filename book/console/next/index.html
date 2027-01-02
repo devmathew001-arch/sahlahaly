@@ -9,63 +9,67 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="next.css" />
+<script>
+  /* assets carry the load time as their version, so a change always reaches the
+     browser without anyone remembering to bump a number here */
+  (function () {
+    var v = String(Date.now());
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'next.css?v=' + v;
+    document.head.appendChild(l);
+    window.__bkAssetVersion = v;
+  })();
+</script>
 </head>
 <body>
 
-<header class="topbar">
-  <a class="brand" href="#">
-    <span class="mark"></span>
-    <span>
-      <b>سهلها لي</b>
-      <small>لوحة الحجوزات</small>
-    </span>
-  </a>
-  <nav class="nav">
-    <a class="on" href="#">اليوم</a>
-    <a href="#">الحجوزات <span class="badge">8</span></a>
-    <a href="#">العملاء</a>
-    <a href="#">الخدمات</a>
-    <a href="#">الفريق</a>
-    <a href="#">المدفوعات <span class="badge">2</span></a>
-    <a href="#">الإعدادات</a>
-  </nav>
-  <div class="top-actions">
-    <button class="btn primary" id="new-booking">+ حجز جديد</button>
-    <span class="pill"><span class="dot"></span>صالون سهلها لي</span>
-    <span class="avatar">م</span>
-  </div>
-</header>
-
-<main class="page">
-  <div class="toolbar">
-    <h1>اليوم</h1>
-    <span class="weeklabel num" id="weeklabel">الأحد 3 يناير — السبت 9 يناير</span>
-    <div class="spacer"></div>
-    <div class="seg">
-      <button>يوم</button>
-      <button class="on">أسبوع</button>
-      <button>شهر</button>
+<div class="login-wrap" id="login" hidden>
+  <div class="login-card">
+    <div class="brand" style="justify-content:center">
+      <span class="mark"></span>
     </div>
-    <button class="btn sm ghost">◀ الأسبوع اللي فات</button>
-    <button class="btn sm">النهاردة</button>
+    <h1>لوحة الحجوزات</h1>
+    <p>سجّل دخولك بحساب البيزنس عشان تشوف يومك وحجوزاتك وفلوسك.</p>
+    <button class="btn primary wide" id="go-login">الدخول بحساب جوجل</button>
+    <p class="muted" style="font-size:.88rem;margin-top:12px">بنستخدم نفس حساب جوجل اللي بتدخل بيه على نظام الحجوزات.</p>
+    <p class="err" id="login-err" hidden></p>
   </div>
+</div>
 
-  <div class="legend">
-    <span class="pending"><i></i>مستني تأكيد</span>
-    <span class="confirmed"><i></i>مؤكد</span>
-    <span class="arrived"><i></i>وصل</span>
-    <span class="noshow"><i></i>عدم حضور</span>
-    <span class="paid"><i></i>مدفوع</span>
-  </div>
+<div class="shell" id="app" hidden>
+  <header class="topbar">
+    <a class="brand" href="#/today">
+      <span class="mark"></span>
+      <span><b>سهلها لي</b><small>لوحة الحجوزات</small></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#/today" data-r="today">اليوم</a>
+      <a href="#/bookings" data-r="bookings">الحجوزات <span class="badge" id="badge-bookings" hidden></span></a>
+      <a href="#/clients" data-r="clients">العملاء</a>
+      <a href="#/services" data-r="services">الخدمات</a>
+      <a href="#/staff" data-r="staff">الفريق</a>
+      <a href="#/payments" data-r="payments">المدفوعات <span class="badge" id="badge-payments" hidden></span></a>
+      <a href="#/settings" data-r="settings">الإعدادات</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn primary" id="new-booking">+ حجز جديد</button>
+      <span class="pill" id="biz-pill"><span class="dot"></span><span id="biz-name">—</span></span>
+      <a class="btn sm ghost" href="/book/" id="public-link" target="_blank" rel="noopener">صفحة الحجز</a>
+      <button class="btn sm ghost" id="logout">خروج</button>
+      <span class="avatar" id="who" title="">م</span>
+    </div>
+  </header>
+  <main class="page" id="view"></main>
+</div>
 
-  <div class="calendar" id="cal"></div>
-</main>
+<div id="modal-root"></div>
 
-<div class="scrim" id="scrim" hidden></div>
-<aside class="sheet" id="sheet" hidden></aside>
-<aside class="drawer" id="drawer" hidden></aside>
-
-<script src="next.js"></script>
+<script>
+  (function () {
+    var s = document.createElement('script');
+    s.src = 'app.js?v=' + (window.__bkAssetVersion || String(Date.now()));
+    document.body.appendChild(s);
+  })();
+</script>
 </body>
 </html>
