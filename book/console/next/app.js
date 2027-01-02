@@ -189,6 +189,19 @@ async function render() {
 }
 
 
+
+/* helpers carried over from the old console */
+function bars(series, key, labelFn) {
+  const max = Math.max(1, ...series.map((s) => Number(s[key] || 0)));
+  return `<div class="bars">${series.map((s) => {
+    const v = Number(s[key] || 0);
+    const h = Math.round((v / max) * 100);
+    return `<div class="bar" title="${esc(labelFn(s))}"><span class="n">${v || ''}</span><i style="height:${Math.max(v ? 6 : 2, h)}%"></i><b>${esc(labelFn(s))}</b></div>`;
+  }).join('')}</div>`;
+}
+
+function statusTag(s) { return `<span class="tag ${esc(s)}">${esc(STATUS_AR[s] || s)}</span>`; }
+
 /* ---------- today: the calendar is the product ---------- */
 
 const DAYS_AR = ['الأحد', 'الاتنين', 'التلاتا', 'الأربعا', 'الخميس', 'الجمعة', 'السبت'];
