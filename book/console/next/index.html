@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04050a" />
+<meta name="robots" content="noindex" />
+<title>لوحة الحجوزات — سهلها لي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="next.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#">
+    <span class="mark"></span>
+    <span>
+      <b>سهلها لي</b>
+      <small>لوحة الحجوزات</small>
+    </span>
+  </a>
+  <nav class="nav">
+    <a class="on" href="#">اليوم</a>
+    <a href="#">الحجوزات <span class="badge">8</span></a>
+    <a href="#">العملاء</a>
+    <a href="#">الخدمات</a>
+    <a href="#">الفريق</a>
+    <a href="#">المدفوعات <span class="badge">2</span></a>
+    <a href="#">الإعدادات</a>
+  </nav>
+  <div class="top-actions">
+    <button class="btn primary" id="new-booking">+ حجز جديد</button>
+    <span class="pill"><span class="dot"></span>صالون سهلها لي</span>
+    <span class="avatar">م</span>
+  </div>
+</header>
+
+<main class="page">
+  <div class="toolbar">
+    <h1>اليوم</h1>
+    <span class="weeklabel num" id="weeklabel">الأحد 3 يناير — السبت 9 يناير</span>
+    <div class="spacer"></div>
+    <div class="seg">
+      <button>يوم</button>
+      <button class="on">أسبوع</button>
+      <button>شهر</button>
+    </div>
+    <button class="btn sm ghost">◀ الأسبوع اللي فات</button>
+    <button class="btn sm">النهاردة</button>
+  </div>
+
+  <div class="legend">
+    <span class="pending"><i></i>مستني تأكيد</span>
+    <span class="confirmed"><i></i>مؤكد</span>
+    <span class="arrived"><i></i>وصل</span>
+    <span class="noshow"><i></i>عدم حضور</span>
+    <span class="paid"><i></i>مدفوع</span>
+  </div>
+
+  <div class="calendar" id="cal"></div>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" hidden></aside>
+<aside class="drawer" id="drawer" hidden></aside>
+
+<script src="next.js"></script>
+</body>
+</html>
